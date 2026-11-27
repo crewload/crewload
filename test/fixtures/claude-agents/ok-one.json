@@ -1,0 +1,11 @@
+[
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 1",
+    "pid": 5000001,
+    "sessionId": "st-ok-1",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  }
+]

@@ -15,8 +15,9 @@ import https from 'node:https';
 import module from 'node:module';
 import net from 'node:net';
 import tls from 'node:tls';
+import { promisify } from 'node:util';
 import workerThreads from 'node:worker_threads';
-import { LOG_ENV, armedLine, blockLine } from './net-log.mjs';
+import { LOG_ENV, allowLine, armedLine, blockLine } from './net-log.mjs';
 
 const logPath = process.env[LOG_ENV];
 
@@ -93,8 +94,63 @@ if (typeof globalThis.WebSocket === 'function') {
   };
 }
 
-// Starting another program or a worker: any child_process call and any Worker.
+// Starting another program or a worker. Exactly one program may be started: `claude agents --json --all`
+// (the documented way to list Claude Code sessions: code.claude.com/docs/en/agent-view, and the decision
+// Q-1 of card N1). The list is a literal HERE, not an import from src/: a mutant of the product argv must
+// not move the allow-list with it. Everything else (another program, another argv, a shell string, an
+// absolute path, `exec`, `fork`, a Worker) is blocked.
+const ALLOWED_CHILD = [{ file: 'claude', args: ['agents', '--json', '--all'] }];
+const originalChild = {};
 for (const name of ['exec', 'execFile', 'execFileSync', 'execSync', 'fork', 'spawn', 'spawnSync']) {
+  originalChild[name] = childProcess[name];
+}
+
+function childTarget(file, args) {
+  return describe([[file, ...(Array.isArray(args) ? args : [])].join('|')]);
+}
+
+// (file, args?, options?, callback?) -> [file, args | undefined, options | undefined]
+function splitChildArgs(a) {
+  const [file, second, third] = a;
+  if (Array.isArray(second)) return [file, second, third];
+  return [file, undefined, second];
+}
+
+function childAllowed(file, args, options) {
+  if (typeof file !== 'string' || !Array.isArray(args)) return false;
+  if (options && typeof options === 'object' && options.shell) return false;
+  return ALLOWED_CHILD.some((a) => a.file === file && a.args.length === args.length && a.args.every((x, i) => x === args[i]));
+}
+
+for (const name of ['spawn', 'spawnSync', 'execFile', 'execFileSync']) {
+  const orig = originalChild[name];
+  if (typeof orig !== 'function') continue;
+  const kind = `child_process.${name}`;
+  const wrapper = function guarded(...a) {
+    const [file, args, options] = splitChildArgs(a);
+    if (!childAllowed(file, args, options)) {
+      log(blockLine(kind, childTarget(file, args)));
+      throw new Error(`crewload net guard: ${kind} blocked`);
+    }
+    log(allowLine(kind, childTarget(file, args)));
+    return orig.apply(this, a);
+  };
+  // util.promisify(execFile) uses its own symbol: copying it from the original would bypass the wrapper.
+  if (name === 'execFile' && typeof orig[promisify.custom] === 'function') {
+    wrapper[promisify.custom] = function guardedPromisified(...a) {
+      const [file, args, options] = splitChildArgs(a);
+      if (!childAllowed(file, args, options)) {
+        log(blockLine(kind, childTarget(file, args)));
+        return Promise.reject(new Error(`crewload net guard: ${kind} blocked`));
+      }
+      log(allowLine(kind, childTarget(file, args)));
+      return orig[promisify.custom].apply(this, a);
+    };
+  }
+  childProcess[name] = wrapper;
+}
+// A shell string or a forked script proves nothing about the argv: always blocked.
+for (const name of ['exec', 'execSync', 'fork']) {
   guard(childProcess, name, `child_process.${name}`);
 }
 workerThreads.Worker = class GuardedWorker {

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -32,35 +32,165 @@ export function tempDir(): string {
   return mkdtempSync(join(tmpdir(), 'crewload test '));
 }
 
+// Settings of the stand-in for the `claude` program (test/fixtures/claude-stub.mjs).
+export interface StubOptions {
+  mode?: 'print' | 'big' | 'flood' | 'selfkill' | 'hang' | 'leak-fetch' | 'leak-connect' | 'leak-spawn';
+  fixture?: string; // absolute path of a JSON file the stub prints
+  stdout?: string;
+  stderr?: string;
+  exit?: number;
+  guarded?: boolean; // false: the wrapper does not preload the network guard (control of the witness)
+  executable?: boolean; // false: the wrapper has no execute bit (EACCES)
+  hold?: { ms: number; pidFile: string }; // a background process that keeps the stdout pipe open after the stub exits
+}
+
+export interface RunOptions {
+  stub?: StubOptions;
+  path?: string; // PATH of the run when there is no stub; default: a fresh empty directory
+  env?: NodeJS.ProcessEnv;
+  timeoutMs?: number;
+}
+
+export interface StubCall {
+  argv: string[];
+  stdin: string;
+  pid: number;
+  env: { disableNonessential: string | null; netLog: boolean };
+}
+
 export interface CliRun {
   status: number | null;
+  signal: NodeJS.Signals | null;
+  elapsedMs: number;
   stdout: string;
   stderr: string;
   armed: number;
+  armedPids: number[];
   blocks: { kind: string; target: string }[];
+  allows: { kind: string; target: string }[];
+  stubCalls: StubCall[];
+  homeEntries: string[];
   guardLog: string;
 }
 
+// Absolute path of a fixture answer of `claude agents --json --all` (invented samples, see test/fixtures).
+export function agentsFixture(name: string): string {
+  return join(root, 'test', 'fixtures', 'claude-agents', `${name}.json`);
+}
+
+// Single quotes for sh.
+function shq(text: string): string {
+  return `'${text.replace(/'/g, `'\\''`)}'`;
+}
+
+// Writes a `claude` wrapper into `binDir`; the stub logic stays in the tracked test/fixtures/claude-stub.mjs.
+// The wrapper is written at run time: it needs the absolute node and the absolute guard URL of this machine.
+export function writeStub(dir: string, binDir: string, stub: StubOptions): string {
+  mkdirSync(binDir, { recursive: true });
+  const argvLog = join(dir, 'calls.jsonl');
+  const configFile = join(dir, 'stub.json');
+  writeFileSync(configFile, JSON.stringify({ ...stub, argvLog }));
+  const stubFile = join(root, 'test', 'fixtures', 'claude-stub.mjs');
+  const guard = stub.guarded === false ? '' : ` --import ${shq(guardUrl)}`;
+  const hold = stub.hold
+    ? `${shq(process.execPath)} -e ${shq(`setTimeout(function(){},${stub.hold.ms})`)} & echo $! > ${shq(stub.hold.pidFile)}\n`
+    : '';
+  const wrapper = join(binDir, 'claude');
+  writeFileSync(
+    wrapper,
+    `#!/bin/sh\n${hold}export STUB_CONFIG=${shq(configFile)}\nexec ${shq(process.execPath)}${guard} ${shq(stubFile)} "$@"\n`,
+    { mode: stub.executable === false ? 0o644 : 0o755 },
+  );
+  return argvLog;
+}
+
+// Message for an `expect` on a run: what the CLI said and what the guard saw (without it a failure
+// reads only `expected 1 to be 0`).
+export function describeRun(run: CliRun): string {
+  return `stderr:\n${run.stderr}\nguard log:\n${run.guardLog}`;
+}
+
+export function readStubCalls(file: string): StubCall[] {
+  try {
+    return readFileSync(file, 'utf8')
+      .split('\n')
+      .filter((l) => l.length > 0)
+      .map((l) => JSON.parse(l) as StubCall);
+  } catch {
+    return [];
+  }
+}
+
 // Every run of the built CLI in the tests goes through here, under the network guard.
-export function runCli(cli: string, args: string[]): CliRun {
+// PATH is a fresh empty directory (or the directory of the stub, or `options.path`): the real `claude`
+// of the machine is unreachable. HOME and XDG_* are an empty directory too, handed back as `homeEntries`.
+export function runCli(cli: string, args: string[], options: RunOptions = {}): CliRun {
   const dir = tempDir();
   const logFile = join(dir, 'guard.log');
+  const home = join(dir, 'home');
+  mkdirSync(home);
   try {
+    let pathDir: string;
+    let stubLog = '';
+    if (options.stub) {
+      pathDir = join(dir, 'bin');
+      stubLog = writeStub(dir, pathDir, options.stub);
+    } else if (options.path !== undefined) {
+      pathDir = options.path;
+    } else {
+      pathDir = join(dir, 'empty-bin');
+      mkdirSync(pathDir);
+    }
+    const started = Date.now();
     const run = spawnSync(process.execPath, ['--import', guardUrl, cli, ...args], {
       encoding: 'utf8',
-      env: { ...process.env, [LOG_ENV]: logFile },
+      timeout: options.timeoutMs ?? 15000,
+      killSignal: 'SIGKILL',
+      maxBuffer: 64 * 1024 * 1024,
+      env: {
+        ...process.env,
+        PATH: pathDir,
+        HOME: home,
+        USERPROFILE: home,
+        XDG_CONFIG_HOME: join(home, '.config'),
+        XDG_DATA_HOME: join(home, '.local', 'share'),
+        XDG_CACHE_HOME: join(home, '.cache'),
+        ...options.env,
+        [LOG_ENV]: logFile,
+      },
     });
+    const elapsedMs = Date.now() - started;
     let guardLog = '';
     try {
       guardLog = readFileSync(logFile, 'utf8');
     } catch {
       guardLog = '';
     }
-    const { armed, blocks } = parseLog(guardLog);
-    return { status: run.status, stdout: run.stdout, stderr: run.stderr, armed, blocks, guardLog };
+    const { armed, armedPids, blocks, allows } = parseLog(guardLog);
+    return {
+      status: run.status,
+      signal: run.signal,
+      elapsedMs,
+      stdout: run.stdout ?? '',
+      stderr: run.stderr ?? '',
+      armed,
+      armedPids,
+      blocks,
+      allows,
+      stubCalls: stubLog ? readStubCalls(stubLog) : [],
+      homeEntries: readdirSync(home),
+      guardLog,
+    };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+// Environment of a probe of the guard (net-probe.mjs): PATH is an empty directory (the real `curl` and `claude`
+// are unreachable even under a broken guard) or the directory of a stub for the classes that must pass.
+export function probeEnv(logFile: string, stubDir?: string): { env: NodeJS.ProcessEnv; pathDir: string } {
+  const pathDir = stubDir ?? mkdtempSync(join(tmpdir(), 'crewload probe path '));
+  return { env: { ...process.env, PATH: pathDir, [LOG_ENV]: logFile }, pathDir };
 }
 
 export interface Run {
