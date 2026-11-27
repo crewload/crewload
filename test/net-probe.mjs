@@ -1,0 +1,62 @@
+// One attempt to reach a network or start another program, per leak class.
+// Run under the guard: node --import <guard URL> test/net-probe.mjs <class>
+// Targets are never real: 192.0.2.1 is TEST-NET-1 (RFC 5737), *.invalid is reserved (RFC 2606).
+// If the guard lets an attempt through, the probe exits 3 after a short wait, never hangs.
+import childProcess from 'node:child_process';
+import dgram from 'node:dgram';
+import dns from 'node:dns';
+import dnsPromises from 'node:dns/promises';
+import http from 'node:http';
+import http2 from 'node:http2';
+import https from 'node:https';
+import net from 'node:net';
+import { request as namedRequest } from 'node:http';
+import { pathToFileURL } from 'node:url';
+import tls from 'node:tls';
+import workerThreads from 'node:worker_threads';
+
+const IP = '192.0.2.1';
+
+// class -> [BLOCK kind the guard must write, attempt]
+export const CLASSES = {
+  'net.connect': ['net.connect', () => net.connect(80, IP)],
+  'net.createConnection': ['net.connect', () => net.createConnection(80, IP)],
+  'new Socket().connect': ['net.connect', () => new net.Socket().connect(80, IP)],
+  fetch: ['fetch', () => fetch(`http://${IP}/`)],
+  'fetch by name': ['fetch', () => fetch('http://crewload.invalid/')],
+  'http.request': ['http.request', () => http.request(`http://${IP}/`)],
+  'https.request': ['https.request', () => https.request(`https://${IP}/`)],
+  'http.get': ['http.get', () => http.get(`http://${IP}/`)],
+  'https.get': ['https.get', () => https.get(`https://${IP}/`)],
+  'tls.connect': ['tls.connect', () => tls.connect(443, IP)],
+  'http2.connect': ['http2.connect', () => http2.connect(`https://${IP}`)],
+  WebSocket: ['WebSocket', () => new WebSocket(`ws://${IP}/`)],
+  'dns.lookup': ['dns.lookup', () => dns.lookup('crewload.invalid', () => {})],
+  'dns.promises.lookup': ['dns.promises.lookup', () => dnsPromises.lookup('crewload.invalid')],
+  'Resolver.resolve4': ['dns.Resolver.resolve4', () => new dns.Resolver().resolve4('crewload.invalid', () => {})],
+  'dgram.send': ['dgram.send', () => dgram.createSocket('udp4').send('x', 9, IP)],
+  'child_process.spawn': ['child_process.spawn', () => childProcess.spawn('curl', [`http://${IP}/`])],
+  Worker: ['Worker', () => new workerThreads.Worker('1;', { eval: true })],
+  'ESM named import': ['http.request', () => namedRequest(`http://${IP}/`)],
+  'listen on all interfaces': ['net.listen', () => net.createServer().listen(0, '0.0.0.0')],
+};
+
+async function main(name) {
+  const entry = CLASSES[name];
+  if (!entry) {
+    console.error(`unknown class: ${name}`);
+    process.exit(2);
+  }
+  try {
+    await entry[1]();
+  } catch {
+    process.stdout.write('blocked\n');
+    process.exit(0);
+  }
+  // Nothing was thrown: the attempt went through. Give it a moment and fail loudly.
+  setTimeout(() => process.exit(3), 1500);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await main(process.argv.slice(2).join(' '));
+}

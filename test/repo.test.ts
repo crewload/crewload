@@ -1,0 +1,190 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { readPackage, readText, root } from './helpers.js';
+
+// F5: the repository as a whole: CI equals the local matrix, the right files are tracked and the wrong
+// ones are not, nothing private is in the public history, the texts and fields are filled in.
+// These read the git index, so they are green only after the files are added (design section 8, step 6).
+const CONTRACT = ['build', 'test', 'test:net', 'lint', 'typecheck', 'check:invariants', 'check:pack', 'check:paths'];
+
+// Read-only git on the real repository with the environment as git gave it (inside the pre-commit hook
+// that is the index of the commit being made).
+function git(args: string[]): { status: number | null; stdout: string } {
+  const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+  return { status: result.status, stdout: result.stdout ?? '' };
+}
+
+const tracked = (): string[] => git(['ls-files']).stdout.split('\n').filter(Boolean);
+
+// The `npm ...` commands of a text, comment lines dropped, as names (`test` for `npm test`).
+function npmNames(text: string): string[] {
+  const names: string[] = [];
+  for (const line of text.split('\n')) {
+    const stripped = line.trim().replace(/^- run:\s*/, '');
+    if (stripped.startsWith('#')) continue;
+    const name = /^npm (?:run )?([\w:-]+)/.exec(stripped)?.[1];
+    if (name && name !== 'ci') names.push(name);
+  }
+  return names;
+}
+
+interface Job {
+  strategy: { matrix: { node: number[] } };
+  steps: Record<string, unknown>[];
+  [key: string]: unknown;
+}
+interface Workflow {
+  on: { push: { branches: string[] }; pull_request: { branches: string[] } };
+  concurrency: Record<string, unknown>;
+  jobs: Record<string, Job>;
+}
+
+describe('ci.yml equals the local matrix (S16)', () => {
+  const workflow = parse(readText('.github/workflows/ci.yml')) as Workflow;
+  const job = Object.values(workflow.jobs)[0] as Job;
+  const steps = job.steps;
+
+  it('runs on push and pull request to main only, and cancels superseded runs', () => {
+    expect(workflow.on.push.branches).toEqual(['main']);
+    expect(workflow.on.pull_request.branches).toEqual(['main']);
+    expect(workflow.concurrency['cancel-in-progress']).toBe(true);
+  });
+  it('runs on Node 22 and 24 after `npm ci`', () => {
+    expect(job.strategy.matrix.node).toEqual([22, 24]);
+    expect(steps.some((s) => s.run === 'npm ci')).toBe(true);
+  });
+  it('no step can pass by being skipped or allowed to fail', () => {
+    for (const step of steps) {
+      expect(step).not.toHaveProperty('continue-on-error');
+      expect(step).not.toHaveProperty('if');
+    }
+    expect(job).not.toHaveProperty('continue-on-error');
+    expect(job).not.toHaveProperty('if');
+  });
+  it('the set of commands of the workflow equals the set of the pre-push hook, and holds the eight of the contract', () => {
+    const inCi = new Set(steps.map((s) => (typeof s.run === 'string' ? npmNames(s.run) : [])).flat());
+    const inHook = new Set(npmNames(readText('.husky/pre-push')));
+    expect([...inCi].sort()).toEqual([...inHook].sort());
+    for (const name of CONTRACT) expect(inCi.has(name)).toBe(true);
+    const scripts = Object.keys(readPackage().scripts as Record<string, string>);
+    for (const name of inCi) expect(scripts).toContain(name);
+  });
+  it('a commented-out step is not counted (the helper reads the YAML text without comment lines)', () => {
+    expect(npmNames('# - run: npm run check:pack\n- run: npm run lint\n')).toEqual(['lint']);
+  });
+});
+
+describe('manifest (S17)', () => {
+  it('tracks the files the contour stands on', () => {
+    const files = tracked();
+    for (const must of [
+      '.husky/pre-commit',
+      '.husky/pre-push',
+      '.github/workflows/ci.yml',
+      '.github/ISSUE_TEMPLATE/new-agent.yml',
+      'docs/e2e-paths.catalogue.json',
+      'scripts/check-invariants.mjs',
+      'scripts/check-pack.mjs',
+      'scripts/check-path-coverage.mjs',
+      'test/net-guard.mjs',
+      'package-lock.json',
+      'LICENSE',
+      'SECURITY.md',
+    ]) {
+      expect(files, must).toContain(must);
+    }
+    expect(files.some((f) => /^test\/mutants\/.+\.patch$/.test(f))).toBe(true);
+  });
+  it('tracks nothing of the build, the dependencies, the secrets or the logs', () => {
+    for (const file of tracked()) {
+      expect(file).not.toMatch(/^(dist|node_modules|coverage)\//);
+      expect(file).not.toMatch(/(^|\/)\.env/);
+      expect(file).not.toMatch(/\.log$/);
+    }
+  });
+  it('ignores the same things (a patch under test/mutants is not swallowed by .gitignore)', () => {
+    for (const path of ['dist/cli.js', 'node_modules/x/index.js', '.env', '.env.local', 'x.log']) {
+      expect(git(['check-ignore', '-q', path]).status, path).toBe(0);
+    }
+    expect(git(['check-ignore', '-q', 'test/mutants/net-fetch.patch']).status).toBe(1);
+  });
+});
+
+describe('public hygiene (S18)', () => {
+  // The words of a private setup. Built from pieces: this file must not contain them whole.
+  const forbidden = ['/Us' + 'ers/', '~/Pro' + 'jects', 'isaev' + 'ski', '@gma' + 'il.', 'webappski' + '-ops', '.cla' + 'ude/'];
+  const attribution = ['co-authored' + '-by', '\u{1F916}'];
+  const hits = (text: string, words: string[]): string[] => words.filter((w) => text.toLowerCase().includes(w.toLowerCase()));
+
+  it('the finder sees each planted word (positive control)', () => {
+    for (const word of [...forbidden, ...attribution]) {
+      expect(hits(`a ${word} b`, [...forbidden, ...attribution]), word).toEqual([word]);
+    }
+  });
+  it('no tracked file names a private path, address or workspace', () => {
+    expect(tracked().length, 'the index is empty: git add first').toBeGreaterThan(0);
+    for (const file of tracked()) {
+      if (file === 'test/repo.test.ts' || file === 'package-lock.json') continue;
+      const path = join(root, file);
+      if (!existsSync(path)) continue;
+      expect(hits(readFileSync(path, 'utf8'), forbidden), file).toEqual([]);
+    }
+  });
+  it('the history has no attribution lines and only the project address (an empty history is fine)', () => {
+    if (git(['rev-parse', '--verify', '-q', 'HEAD']).status !== 0) return;
+    const log = git(['log', '--format=%B%x00%ae%x00%ce']).stdout;
+    expect(hits(log, attribution)).toEqual([]);
+    const addresses = new Set(
+      log
+        .split('\n')
+        .map((l) => l.trim())
+        .filter((l) => /^[^\s@]+@[^\s@]+$/.test(l)),
+    );
+    for (const address of addresses) expect(address).toBe('info@webappski.com');
+  });
+  it('CLAUDE.md stays short', () => {
+    expect(readText('CLAUDE.md').trimEnd().split('\n').length).toBeLessThanOrEqual(40);
+  });
+});
+
+describe('texts and fields (S19)', () => {
+  it('LICENSE is a filled-in MIT text', () => {
+    const lines = readText('LICENSE').split('\n');
+    expect(lines[0]).toBe('MIT License');
+    expect(lines[2]).toMatch(/^Copyright \(c\) 20\d\d \S/);
+    expect(readText('LICENSE')).not.toMatch(/[[<]/);
+  });
+  it('SECURITY.md names an address to write to', () => {
+    expect(readText('SECURITY.md')).toMatch(/[\w.+-]+@[\w-]+\.[\w.-]+/);
+  });
+  it('the README says only what the product promises', () => {
+    const lines = readText('README.md')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l && l !== '# crewload');
+    expect(lines).toEqual(['Runs locally. Nothing is sent.']);
+  });
+  it('the issue template is a valid form that asks for three requests, not for votes', () => {
+    const form = parse(readText('.github/ISSUE_TEMPLATE/new-agent.yml')) as { name: string; description: string; body: { type: string; attributes: { value?: string } }[] };
+    expect(form.name).toBeTruthy();
+    expect(form.description).toBeTruthy();
+    expect(Array.isArray(form.body) && form.body.length > 0).toBe(true);
+    const note = form.body.find((b) => b.type === 'markdown')?.attributes.value ?? '';
+    expect(note).toMatch(/three or more|at least three|3/i);
+    expect(note.toLowerCase()).toContain('request');
+  });
+  it('package.json carries the fields the contour reads', () => {
+    const pkg = readPackage() as unknown as { private: boolean; type: string; license: string; engines: unknown; files: string[]; scripts: Record<string, string> };
+    expect(pkg.private).toBe(true);
+    expect(pkg.type).toBe('module');
+    expect(pkg.license).toBe('MIT');
+    expect(pkg.engines).toEqual({ node: '>=22' });
+    expect(pkg.files).toEqual(['dist', 'README.md', 'LICENSE', 'SECURITY.md']);
+    const scripts = Object.keys(pkg.scripts);
+    for (const name of [...CONTRACT, 'prepare']) expect(scripts, name).toContain(name);
+    for (const name of ['preinstall', 'install', 'postinstall']) expect(scripts).not.toContain(name);
+  });
+});

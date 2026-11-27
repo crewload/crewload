@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+// Product invariants guard (rules 1-5 of the product). Fails when the public surface of the repository
+// names something the product must never offer: a ranking of people, voting on estimates,
+// a person-level field, a code-access scope.
+// Scope: src/, README.md, test/fixtures/, package.json, SECURITY.md, .github/ISSUE_TEMPLATE/.
+// CLAUDE.md is not scanned: it names the forbidden words to forbid them.
+// Usage: node scripts/check-invariants.mjs [--root <dir>]. Exit 0 clean, 1 finding, 2 nothing to scan.
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+// Case-insensitive. `example` is a violation of the rule; the tests plant it in every place of the scope.
+export const RULES = [
+  {
+    id: 'ranking-of-people',
+    re: /leader[ _-]?boards?|top( \d+)? (performers?|developers?|contributors?)|best (developer|performer)|rank(ing|ed)? (of )?(people|developers|engineers)|(developer|productivity|velocity)[ _-]?score|velocity per (person|developer)/i,
+    example: 'leaderboard',
+  },
+  {
+    id: 'estimate-voting',
+    re: /planning.?poker|reveal(ed)? cards?|\bvotes?\b/i,
+    example: 'planning poker',
+  },
+  {
+    id: 'person-level-field',
+    re: /(assignee|owner|person|user)[_-]?(name|email|score|rank|velocity|load|productivity)|displayName|emailAddress|avatarUrls/i,
+    example: 'assignee_email',
+  },
+  {
+    id: 'code-access-scope',
+    re: /read:repo|write:jira|manage:jira|contents:read/i,
+    example: 'read:repo',
+  },
+];
+
+// Directories are walked, files are read as they are. Missing entries are skipped (the repository grows).
+export const SCOPE = {
+  dirs: ['src', 'test/fixtures', '.github/ISSUE_TEMPLATE'],
+  files: ['README.md', 'package.json', 'SECURITY.md'],
+};
+
+function walk(dir, out) {
+  for (const name of readdirSync(dir).sort()) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) walk(full, out);
+    else out.push(full);
+  }
+}
+
+export function scan(root) {
+  const files = [];
+  for (const dir of SCOPE.dirs) if (existsSync(join(root, dir))) walk(join(root, dir), files);
+  for (const file of SCOPE.files) if (existsSync(join(root, file))) files.push(join(root, file));
+  const findings = [];
+  for (const file of files) {
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .forEach((line, index) => {
+        for (const rule of RULES) {
+          const match = rule.re.exec(line);
+          if (match) findings.push({ file: relative(root, file), line: index + 1, rule: rule.id, text: match[0] });
+        }
+      });
+  }
+  return { scanned: files.length, findings };
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const at = args.indexOf('--root');
+  const root = resolve(at >= 0 ? args[at + 1] : fileURLToPath(new URL('..', import.meta.url)));
+  if (!existsSync(join(root, 'src')) || !existsSync(join(root, 'README.md'))) {
+    console.error(`check-invariants: nothing to scan: src/ or README.md is missing in ${root}`);
+    process.exit(2);
+  }
+  const { scanned, findings } = scan(root);
+  for (const f of findings) console.error(`${f.file}:${f.line}: ${f.rule}: "${f.text}"`);
+  console.log(`scanned ${scanned} files`);
+  if (findings.length > 0) {
+    console.error(`check-invariants: ${findings.length} finding(s)`);
+    process.exit(1);
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

@@ -1,0 +1,26 @@
+# crewload
+
+A radar of AI coding agents that runs on the developer's own machine. It reads local session
+data, shows it on a page served from 127.0.0.1, and sends nothing anywhere.
+
+## Commands
+
+- `npm run build` compiles `src/` to `dist/`; the `bin` target is `dist/cli.js`.
+- `npm test` builds and runs the Vitest set; `npm run test:net` runs the network guard suite.
+- `npm run lint`, `npm run typecheck`, `npm run check:invariants`, `npm run check:pack`, `npm run check:paths`.
+- `.husky/pre-commit` and `.husky/pre-push` run these; CI (`.github/workflows/ci.yml`) runs the same set.
+
+## Rules
+
+- Nothing leaves the machine: no network call, no telemetry. `test/net-guard.mjs` fails any attempt.
+- No runtime dependencies, no install scripts, no native addons in the package.
+- Never rank people, never vote on estimates, never keep a field about a person.
+- Every user path in `docs/e2e-paths.catalogue.json` has a test whose title carries its `@path:<id>` tag.
+- A bug fix comes with a test that fails on the old code.
+- No skipped tests, no `only`. A failing test is fixed, not silenced.
+- The package stays `private: true` until the publish card says otherwise.
+
+## Style
+
+- TypeScript, ES modules, Node 22 or newer. Relative imports carry the `.js` extension.
+- Plain English in comments and messages; no links to anything outside this repository.
