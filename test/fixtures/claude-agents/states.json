@@ -1,0 +1,340 @@
+[
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 1",
+    "pid": 5000100,
+    "sessionId": "st-busy-working",
+    "startedAt": 1700000000000,
+    "status": "busy",
+    "state": "working"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 2",
+    "pid": 5000101,
+    "sessionId": "st-busy-blocked",
+    "startedAt": 1700000000000,
+    "status": "busy",
+    "state": "blocked"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 3",
+    "pid": 5000102,
+    "sessionId": "st-busy-done",
+    "startedAt": 1700000000000,
+    "status": "busy",
+    "state": "done"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 4",
+    "pid": 5000103,
+    "sessionId": "st-busy-failed",
+    "startedAt": 1700000000000,
+    "status": "busy",
+    "state": "failed"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 5",
+    "pid": 5000104,
+    "sessionId": "st-busy-stopped",
+    "startedAt": 1700000000000,
+    "status": "busy",
+    "state": "stopped"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 6",
+    "pid": 5000105,
+    "sessionId": "st-busy-_",
+    "startedAt": 1700000000000,
+    "status": "busy"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 7",
+    "pid": 5000106,
+    "sessionId": "st-busy-weird",
+    "startedAt": 1700000000000,
+    "status": "busy",
+    "state": "weird"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 8",
+    "pid": 5000107,
+    "sessionId": "st-waiting-working",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "state": "working"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 9",
+    "pid": 5000108,
+    "sessionId": "st-waiting-blocked",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "state": "blocked"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 10",
+    "pid": 5000109,
+    "sessionId": "st-waiting-done",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "state": "done"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 11",
+    "pid": 5000110,
+    "sessionId": "st-waiting-failed",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "state": "failed"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 12",
+    "pid": 5000111,
+    "sessionId": "st-waiting-stopped",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "state": "stopped"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 13",
+    "pid": 5000112,
+    "sessionId": "st-waiting-_",
+    "startedAt": 1700000000000,
+    "status": "waiting"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 14",
+    "pid": 5000113,
+    "sessionId": "st-waiting-weird",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "state": "weird"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 15",
+    "pid": 5000114,
+    "sessionId": "st-idle-working",
+    "startedAt": 1700000000000,
+    "status": "idle",
+    "state": "working"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 16",
+    "pid": 5000115,
+    "sessionId": "st-idle-blocked",
+    "startedAt": 1700000000000,
+    "status": "idle",
+    "state": "blocked"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 17",
+    "pid": 5000116,
+    "sessionId": "st-idle-done",
+    "startedAt": 1700000000000,
+    "status": "idle",
+    "state": "done"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 18",
+    "pid": 5000117,
+    "sessionId": "st-idle-failed",
+    "startedAt": 1700000000000,
+    "status": "idle",
+    "state": "failed"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 19",
+    "pid": 5000118,
+    "sessionId": "st-idle-stopped",
+    "startedAt": 1700000000000,
+    "status": "idle",
+    "state": "stopped"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 20",
+    "pid": 5000119,
+    "sessionId": "st-idle-_",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 21",
+    "pid": 5000120,
+    "sessionId": "st-idle-weird",
+    "startedAt": 1700000000000,
+    "status": "idle",
+    "state": "weird"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 22",
+    "pid": 5000121,
+    "sessionId": "st-_-working",
+    "startedAt": 1700000000000,
+    "state": "working"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 23",
+    "pid": 5000122,
+    "sessionId": "st-_-blocked",
+    "startedAt": 1700000000000,
+    "state": "blocked"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 24",
+    "pid": 5000123,
+    "sessionId": "st-_-done",
+    "startedAt": 1700000000000,
+    "state": "done"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 25",
+    "pid": 5000124,
+    "sessionId": "st-_-failed",
+    "startedAt": 1700000000000,
+    "state": "failed"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 26",
+    "pid": 5000125,
+    "sessionId": "st-_-stopped",
+    "startedAt": 1700000000000,
+    "state": "stopped"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 27",
+    "pid": 5000126,
+    "sessionId": "st-_-_",
+    "startedAt": 1700000000000
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 28",
+    "pid": 5000127,
+    "sessionId": "st-_-weird",
+    "startedAt": 1700000000000,
+    "state": "weird"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 29",
+    "pid": 5000128,
+    "sessionId": "st-weird-working",
+    "startedAt": 1700000000000,
+    "status": "weird",
+    "state": "working"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 30",
+    "pid": 5000129,
+    "sessionId": "st-weird-blocked",
+    "startedAt": 1700000000000,
+    "status": "weird",
+    "state": "blocked"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 31",
+    "pid": 5000130,
+    "sessionId": "st-weird-done",
+    "startedAt": 1700000000000,
+    "status": "weird",
+    "state": "done"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 32",
+    "pid": 5000131,
+    "sessionId": "st-weird-failed",
+    "startedAt": 1700000000000,
+    "status": "weird",
+    "state": "failed"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 33",
+    "pid": 5000132,
+    "sessionId": "st-weird-stopped",
+    "startedAt": 1700000000000,
+    "status": "weird",
+    "state": "stopped"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 34",
+    "pid": 5000133,
+    "sessionId": "st-weird-_",
+    "startedAt": 1700000000000,
+    "status": "weird"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 35",
+    "pid": 5000134,
+    "sessionId": "st-weird-weird",
+    "startedAt": 1700000000000,
+    "status": "weird",
+    "state": "weird"
+  }
+]

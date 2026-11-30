@@ -1,0 +1,30 @@
+[
+  {
+    "cwd": "/work/SENTINEL-PARENT-9Q/leaf-project",
+    "kind": "interactive",
+    "name": "SENTINEL-NAME-9Q",
+    "pid": 7731777,
+    "sessionId": "p-1",
+    "startedAt": 1700000000000,
+    "status": "busy"
+  },
+  {
+    "cwd": "/work/SENTINEL-PARENT-9Q/second",
+    "kind": "interactive",
+    "name": "SENTINEL-NAME-9Q",
+    "pid": 7731778,
+    "sessionId": "p-2",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/SENTINEL-PARENT-9Q/third",
+    "kind": "interactive",
+    "name": "SENTINEL-NAME-9Q",
+    "pid": 5000179,
+    "sessionId": "p-3",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "waitingFor": "SENTINEL-NAME-9Q"
+  }
+]

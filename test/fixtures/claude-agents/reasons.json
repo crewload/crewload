@@ -1,0 +1,142 @@
+[
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 36",
+    "pid": 5000135,
+    "sessionId": "r-permission",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "waitingFor": "permission prompt"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 37",
+    "pid": 5000136,
+    "sessionId": "r-input",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "waitingFor": "input needed"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 38",
+    "pid": 5000137,
+    "sessionId": "r-sandbox",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "waitingFor": "sandbox request"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 39",
+    "pid": 5000138,
+    "sessionId": "r-worker",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "waitingFor": "worker request"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 40",
+    "pid": 5000139,
+    "sessionId": "r-dialog",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "waitingFor": "dialog open"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 41",
+    "pid": 5000140,
+    "sessionId": "r-empty",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "waitingFor": ""
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 42",
+    "pid": 5000141,
+    "sessionId": "r-number",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "waitingFor": 42
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 43",
+    "pid": 5000142,
+    "sessionId": "r-object",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "waitingFor": {}
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 44",
+    "pid": 5000143,
+    "sessionId": "r-unknown",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "waitingFor": "SENTINEL-WAITING-FOR-7Q"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 45",
+    "pid": 5000144,
+    "sessionId": "r-none",
+    "startedAt": 1700000000000,
+    "status": "waiting"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 46",
+    "pid": 5000145,
+    "sessionId": "r-null",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "waitingFor": null
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 47",
+    "pid": 5000146,
+    "sessionId": "r-blocked",
+    "startedAt": 1700000000000,
+    "state": "blocked",
+    "waitingFor": "permission prompt"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 48",
+    "pid": 5000147,
+    "sessionId": "r-done",
+    "startedAt": 1700000000000,
+    "status": "waiting",
+    "state": "done",
+    "waitingFor": "input needed"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 49",
+    "pid": 5000148,
+    "sessionId": "r-busy",
+    "startedAt": 1700000000000,
+    "status": "busy",
+    "waitingFor": "input needed"
+  }
+]

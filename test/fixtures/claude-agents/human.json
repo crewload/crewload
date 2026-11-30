@@ -1,0 +1,36 @@
+[
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 81",
+    "pid": 5000180,
+    "sessionId": "h-1",
+    "startedAt": 32503680000000,
+    "status": "busy"
+  },
+  {
+    "kind": "interactive",
+    "name": "synthetic name 82",
+    "pid": 5000181,
+    "sessionId": "h-2",
+    "startedAt": 32503680000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/beta",
+    "kind": "interactive",
+    "name": "synthetic name 83",
+    "pid": 5000182,
+    "sessionId": "h-3",
+    "status": "waiting",
+    "waitingFor": "input needed"
+  },
+  {
+    "cwd": "/work/gamma",
+    "kind": "interactive",
+    "name": "synthetic name 84",
+    "pid": 5000183,
+    "sessionId": "h-4",
+    "state": "done"
+  }
+]

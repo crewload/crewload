@@ -1,0 +1,98 @@
+[
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 50",
+    "pid": 5000149,
+    "sessionId": "x",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 51",
+    "pid": 5000150,
+    "sessionId": "x#2",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 52",
+    "pid": 5000151,
+    "sessionId": "x",
+    "startedAt": 1700000000000,
+    "status": "busy"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 53",
+    "pid": 5000152,
+    "sessionId": "x",
+    "startedAt": 1700000000000
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 54",
+    "startedAt": 1700000000000,
+    "id": "b-1",
+    "state": "working"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 55",
+    "sessionId": "",
+    "startedAt": 1700000000000,
+    "id": "b-2",
+    "state": "done"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 56",
+    "pid": 5000155,
+    "sessionId": "y",
+    "startedAt": 1700000000000,
+    "status": "idle",
+    "id": "b-9"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 57",
+    "pid": 5000156,
+    "startedAt": 1700000000000,
+    "id": "y"
+  },
+  {},
+  {
+    "sessionId": ""
+  },
+  null,
+  42,
+  "s",
+  [],
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 58",
+    "pid": 5000157,
+    "sessionId": "y#2",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 59",
+    "pid": 5000158,
+    "sessionId": 123,
+    "startedAt": 1700000000000,
+    "status": "idle"
+  }
+]

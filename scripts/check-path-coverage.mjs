@@ -11,7 +11,7 @@ import { join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const INPUTS = ['cli'];
-export const STATES = ['none'];
+export const STATES = ['none', 'claude-ok', 'claude-not-found', 'claude-version-too-old', 'claude-bad-output', 'claude-timeout'];
 export const STATUSES = ['covered', 'open', 'accepted'];
 export const FIELDS = ['id', 'path', 'input', 'state', 'tag', 'status', 'paid', 'touches'];
 export const TAG_RE = /@path:([\w-]+)/g;

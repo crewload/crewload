@@ -1,7 +1,14 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
+import { humanLine } from './format.js';
+import { toRecord } from './model.js';
+import { readClaudeSessions } from './sources/claude.js';
 
 const USAGE = `Usage: crewload [options]
+       crewload sessions [--json]
+
+Commands:
+  sessions   list the AI coding sessions on this machine (--json: one record per session)
 
 Options:
   --version  print the version and exit
@@ -14,8 +21,32 @@ function version(): string {
   return (JSON.parse(readFileSync(file, 'utf8')) as { version: string }).version;
 }
 
-function main(args: string[]): number {
-  const [first] = args;
+function unknownOption(arg: string): number {
+  process.stderr.write(`crewload: unknown option '${arg}'\nRun 'crewload --help'\n`);
+  return 2;
+}
+
+async function sessions(args: string[]): Promise<number> {
+  const stray = args.find((a) => a !== '--json');
+  if (stray !== undefined) return unknownOption(stray);
+  const result = await readClaudeSessions();
+  if (!result.ok) {
+    process.stderr.write(`crewload: source-error-claude: ${result.reason}\n`);
+    return 1;
+  }
+  if (args.includes('--json')) {
+    process.stdout.write(`${JSON.stringify(result.sessions.map(toRecord))}\n`);
+  } else if (result.sessions.length === 0) {
+    process.stdout.write('No sessions found.\n');
+  } else {
+    const now = Date.now();
+    process.stdout.write(`${result.sessions.map((s) => humanLine(s, now)).join('\n')}\n`);
+  }
+  return 0;
+}
+
+async function main(args: string[]): Promise<number> {
+  const [first, ...rest] = args;
   if (first === undefined || first === '--help' || first === '-h') {
     process.stdout.write(USAGE);
     return 0;
@@ -24,8 +55,8 @@ function main(args: string[]): number {
     process.stdout.write(`${version()}\n`);
     return 0;
   }
-  process.stderr.write(`crewload: unknown option '${first}'\nRun 'crewload --help'\n`);
-  return 2;
+  if (first === 'sessions') return sessions(rest);
+  return unknownOption(first);
 }
 
-process.exitCode = main(process.argv.slice(2));
+process.exitCode = await main(process.argv.slice(2));

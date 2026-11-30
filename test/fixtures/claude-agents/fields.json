@@ -1,0 +1,162 @@
+[
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 60",
+    "pid": 5000159,
+    "sessionId": "f-cwd-plain",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/alpha-service/",
+    "kind": "interactive",
+    "name": "synthetic name 61",
+    "pid": 5000160,
+    "sessionId": "f-cwd-slash",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "/",
+    "kind": "interactive",
+    "name": "synthetic name 62",
+    "pid": 5000161,
+    "sessionId": "f-cwd-root",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "",
+    "kind": "interactive",
+    "name": "synthetic name 63",
+    "pid": 5000162,
+    "sessionId": "f-cwd-empty",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  },
+  {
+    "kind": "interactive",
+    "name": "synthetic name 64",
+    "pid": 5000163,
+    "sessionId": "f-cwd-none",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": 7,
+    "kind": "interactive",
+    "name": "synthetic name 65",
+    "pid": 5000164,
+    "sessionId": "f-cwd-number",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/with space",
+    "kind": "interactive",
+    "name": "synthetic name 66",
+    "pid": 5000165,
+    "sessionId": "f-cwd-space",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/проект",
+    "kind": "interactive",
+    "name": "synthetic name 67",
+    "pid": 5000166,
+    "sessionId": "f-cwd-cyr",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "//work///x//",
+    "kind": "interactive",
+    "name": "synthetic name 68",
+    "pid": 5000167,
+    "sessionId": "f-cwd-multi",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "x/y",
+    "kind": "interactive",
+    "name": "synthetic name 69",
+    "pid": 5000168,
+    "sessionId": "f-cwd-rel",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 70",
+    "pid": 5000169,
+    "sessionId": "f-ts-ok",
+    "startedAt": 1700000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 71",
+    "pid": 5000170,
+    "sessionId": "f-ts-zero",
+    "startedAt": 0,
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 72",
+    "pid": 5000171,
+    "sessionId": "f-ts-max",
+    "startedAt": 8640000000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 73",
+    "pid": 5000172,
+    "sessionId": "f-ts-string",
+    "startedAt": "1700000000000",
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 74",
+    "pid": 5000173,
+    "sessionId": "f-ts-null",
+    "startedAt": null,
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 75",
+    "pid": 5000174,
+    "sessionId": "f-ts-huge",
+    "startedAt": 100000000000000000000,
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 76",
+    "pid": 5000175,
+    "sessionId": "f-ts-negative",
+    "startedAt": -5,
+    "status": "idle"
+  },
+  {
+    "cwd": "/work/alpha-service",
+    "kind": "interactive",
+    "name": "synthetic name 77",
+    "pid": 5000176,
+    "sessionId": "f-ts-absent",
+    "status": "idle"
+  }
+]

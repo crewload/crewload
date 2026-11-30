@@ -18,5 +18,25 @@
     "status": "covered",
     "paid": false,
     "touches": ["src/cli.ts"]
+  },
+  {
+    "id": "cli-sessions-json",
+    "path": "Developer runs `crewload sessions --json`: one record per Claude Code session from `claude agents --json --all` (provider, id, project folder name, state, optional reason and startedAt); a source that works, exit 0",
+    "input": "cli",
+    "state": "claude-ok",
+    "tag": "@path:cli-sessions-json",
+    "status": "covered",
+    "paid": false,
+    "touches": ["src/cli.ts", "src/model.ts", "src/sources/claude.ts"]
+  },
+  {
+    "id": "cli-sessions",
+    "path": "Developer runs `crewload sessions`: one line per Claude Code session (provider, project folder name, state, how long ago); an empty list prints `No sessions found.`; a source that works, exit 0",
+    "input": "cli",
+    "state": "claude-ok",
+    "tag": "@path:cli-sessions",
+    "status": "covered",
+    "paid": false,
+    "touches": ["src/cli.ts", "src/model.ts", "src/format.ts", "src/sources/claude.ts"]
   }
 ]
