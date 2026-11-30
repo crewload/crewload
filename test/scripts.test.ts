@@ -60,6 +60,48 @@ describe('check:invariants (S11)', () => {
     }
   }
 
+  // S42 (finding C0-05): the forms the first edition of the regular expressions missed, per rule, written here from
+  // the list of the product rules (not taken from `rule.example`). Every positive form sits on its own line of
+  // src/planted.ts; the prose forms that must stay allowed are planted in a second tree.
+  const FORMS: Record<string, string[]> = {
+    'ranking-of-people': [
+      'leaderboard', 'leader board', 'leader_board', 'leader-boards', 'top performers', 'top 10 developers',
+      'top 5 contributors', 'best developer', 'best performer', 'ranking of people', 'ranked developers',
+      'rank engineers', 'developer score', 'productivity_score', 'velocity-score', 'velocity per person',
+      'velocity per developer',
+    ],
+    'estimate-voting': ['planning poker', 'planning-poker', 'planningpoker', 'reveal cards', 'revealed card', 'vote', 'votes'],
+    'person-level-field': [
+      'assignee_email', 'owner-name', 'userName', 'user-email', 'person_load', 'assigneeVelocity', 'displayName',
+      'emailAddress', 'avatarUrls',
+    ],
+    'code-access-scope': ['read:repo', 'write:jira', 'manage:jira', 'contents:read', 'READ:REPO'],
+  };
+  const PROSE = ['user email', 'userland', 'owner', 'top-level', 'leaders of the pack', 'ranking', 'devote', 'revealed'];
+
+  it('S42 every rule of the script has forms in the table', () => {
+    expect(Object.keys(FORMS).sort()).toEqual(RULES.map((rule) => rule.id).sort());
+  });
+  for (const [ruleId, forms] of Object.entries(FORMS)) {
+    describe(`S42 rule ${ruleId}`, () => {
+      let result: ReturnType<typeof node>;
+      beforeAll(() => {
+        result = node('check-invariants.mjs', tree({ ...clean, 'src/planted.ts': `${forms.map((form) => `say ${form} here`).join('\n')}\n` }));
+      });
+      forms.forEach((form, index) => {
+        it(`finds "${form}" with its line`, () => {
+          expect(result.status).toBe(1);
+          expect(result.stderr).toContain(`src/planted.ts:${index + 1}:`);
+        });
+      });
+    });
+  }
+  it('S42 prose that is not a violation passes', () => {
+    const result = node('check-invariants.mjs', tree({ ...clean, 'src/planted.ts': `${PROSE.map((text) => `say ${text} here`).join('\n')}\n` }));
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
   it('exits 2 when src/ is missing', () => {
     expect(node('check-invariants.mjs', tree({ 'README.md': '# x\n' })).status).toBe(2);
   });
@@ -202,6 +244,19 @@ describe('check:paths (S13)', () => {
       expect(result.stderr).toContain(expected);
     });
   }
+
+  // S43: the five states of the source of Claude Code are known to the guard; a typo is refused.
+  for (const state of ['claude-ok', 'claude-not-found', 'claude-version-too-old', 'claude-bad-output', 'claude-timeout']) {
+    it(`S43 accepts the state ${state}`, () => {
+      const result = node('check-path-coverage.mjs', pathsTree([{ ...row, state }], { 'test/a.test.ts': goodTest }));
+      expect(result.status).toBe(0);
+    });
+  }
+  it('S43 refuses a state with a trailing space', () => {
+    const result = node('check-path-coverage.mjs', pathsTree([{ ...row, state: 'claude-timeout ' }], { 'test/a.test.ts': goodTest }));
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('state must be');
+  });
 
   it('accepts a row the founder accepted in writing (positive control)', () => {
     const accepted = [{ ...row, status: 'accepted', accepted: { by: 'founder', date: '2026-11-27', reason: 'no test yet' } }];
