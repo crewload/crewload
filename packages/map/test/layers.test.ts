@@ -44,6 +44,7 @@ const drawOf = (input: LayoutInput, theme: Theme = 'dark', open?: string): strin
     ...(open === undefined ? {} : { open }),
     ...(input.aria === undefined ? {} : { aria: input.aria }),
     ...(input.stale === undefined ? {} : { stale: input.stale }),
+    ...(input.list === undefined ? {} : { list: input.list }),
   });
 
 const count = (text: string, re: RegExp): number => (text.match(re) ?? []).length;
@@ -428,5 +429,43 @@ describe('a picture of a branch only, of nothing, and of a state outside the voc
     const one: BranchIn = { id: 'weird id.1', name: 'Weird', open: 1, going: true, dots: dots('x', ['working']) };
     const html = drawOf({ ...radial(), branches: [one] });
     expect(html).toContain('<linearGradient id="cl-th-weird id.1"');
+  });
+});
+
+// S8j: the list of links under the picture (the small screen shows it in place of the picture; the CSS of the map hides or shows it).
+describe('the list of links (S8j)', () => {
+  const listed = (): LayoutInput => ({
+    ...radial(),
+    list: [
+      { id: 'north', name: 'North', state: 'waiting', text: 'north item' },
+      { id: 'east', name: 'East', state: 'working', text: 'east item' },
+      { id: 'west', name: 'West', state: 'done', text: 'west item' },
+      { id: 'south', name: 'South', state: 'working', text: 'south item' },
+    ],
+  });
+  it('stands after the stage of the picture and before the windows: one item for each branch of the input, in its order', () => {
+    const html = drawOf(listed());
+    const stageEnd = html.indexOf('</div>', html.indexOf('class="cl-stage"'));
+    const at = html.indexOf('<ul class="cl-blist">');
+    expect(at).toBeGreaterThan(stageEnd);
+    expect(at).toBeLessThan(html.indexOf('class="cl-pop"'));
+    expect(html.slice(at, html.indexOf('</ul>', at)).match(/<li class="cl-bl">/g)?.length).toBe(4);
+    expect([...html.matchAll(/class="cl-lk" data-branch="([^"]*)">/g)].map((m) => m[1])).toEqual(['north', 'east', 'west', 'south']);
+  });
+  it('without a list nothing of it is drawn: no `ul`, no item', () => {
+    const html = drawOf(radial());
+    expect(html).not.toContain('cl-blist');
+    expect(html).not.toContain('class="cl-bl"');
+  });
+  it('the list is not a window go-between: a window still has its hidden `cl-proxy`, the list item is a button with the same `data-branch`', () => {
+    const html = drawOf(listed());
+    expect(count(html, /class="cl-proxy" data-branch="/g)).toBe(2);
+    expect(count(html, /class="cl-lk" data-branch="/g)).toBe(4);
+  });
+  it('a word of the caller never reaches the markup as markup, in the name or in the line of an item', () => {
+    const evil = '<img src=x onerror=1>';
+    const html = drawOf({ ...radial(), list: [{ id: 'north', name: `N ${evil}`, state: 'idle', text: `T ${evil}` }] });
+    expect(html).not.toContain(evil);
+    expect(html).toContain('N &lt;img src=x onerror=1&gt;');
   });
 });

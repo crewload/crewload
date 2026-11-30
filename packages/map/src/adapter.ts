@@ -71,6 +71,18 @@ export function toLayoutInput(model: TreeModel, options: MapOptions): LayoutInpu
       throw new Error(`map: node "${node.id}" has a line but is not a leaf of a branch (a line is the words of a leaf in the window of its branch)`);
     }
   }
+  // A `list` is the item of a branch in the list of links. On the core, on a leaf or on a small leaf nothing would draw it, so it is refused by name;
+  // and a list that has the items of some branches and not of others would show part of the map, so that is refused too.
+  for (const node of model.nodes) {
+    if (node.list !== undefined && !branchIds.has(node.id)) {
+      throw new Error(`map: node "${node.id}" has a list item but is not a branch (only a child of the root has an item in the list of links)`);
+    }
+  }
+  const listed = branchNodes.filter((b) => b.list !== undefined);
+  if (listed.length > 0 && listed.length < branchNodes.length) {
+    const missing = branchNodes.find((b) => b.list === undefined);
+    throw new Error(`map: the branch "${missing?.id ?? ''}" has no list item, but ${listed.length} of ${branchNodes.length} branches have one (the list of links would show part of the map)`);
+  }
   const tiers = new Set(branchNodes.map((b) => b.tier));
   if (tiers.size > 1) throw new Error(`map: the branches are in more than one tier (${[...tiers].map((t) => `"${t}"`).join(', ')}); the picture lays out one`);
   const kind = model.tiers.find((t) => t.id === branchNodes[0]?.tier)?.kind ?? 'radial';
@@ -122,6 +134,7 @@ export function toLayoutInput(model: TreeModel, options: MapOptions): LayoutInpu
     bins: options.bins ?? BINS,
     core: { t: root.label, ...opt('s', root.sub) },
     branches: branchNodes.map(branchOf),
+    ...(listed.length === 0 ? {} : { list: branchNodes.flatMap((b) => (b.list === undefined ? [] : [{ id: b.id, name: b.label, state: b.list.state, text: b.list.text }])) }),
     aria: root.aria ?? root.label,
   };
 }

@@ -26,6 +26,12 @@ export interface QueueNumbers {
   readonly unassigned: number;
 }
 
+// The item of a branch in the list of links: the state its mark shows, and the second line under the name (the name is the label of the branch).
+export interface ListEntry {
+  readonly state: NodeState;
+  readonly text: string;
+}
+
 export interface TreeNode {
   readonly id: string;
   // The `id` of one of `TreeModel.tiers`.
@@ -60,6 +66,9 @@ export interface TreeNode {
   readonly hubAria?: string;
   // Branch only. The window the branch opens: every word in it is the caller's. A window on any other node is refused.
   readonly window?: BranchWindow;
+  // Branch only. The item of the branch in the list of links under the picture: every word in it is the caller's. A branch that has one needs
+  // every other branch to have one (a list that shows part of the map is refused); on any other node it is refused by name.
+  readonly list?: ListEntry;
   // Leaf only: the words of this leaf in the window of its branch. A branch with a window needs one on each of its leaves (no fall back to
   // `label`); on a leaf of a branch with no window it is never read. On the core, on a branch or on a small leaf it is refused by name.
   readonly line?: string;

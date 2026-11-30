@@ -2,7 +2,7 @@
   "_source": {
     "file": "mock npm.mjs (Show v5)",
     "sha256": "ced1c05659104279e83db639db4cb00ba54594af86dcb5d17ca571bb5681e746",
-    "call": "n1('many') -> bloomMap input, without `list`"
+    "call": "n1('many') -> bloomMap input; `list` of each branch from its sub and open (the mock's own list line)"
   },
   "model": {
     "tiers": [
@@ -50,7 +50,11 @@
           "7 working · 1 waiting for you · 1 exited with an error"
         ],
         "groupAria": "Folder web-app",
-        "hubAria": "Folder web-app: 7 working · 1 waiting for you · 1 exited with an error. Arrow keys move between its sessions."
+        "hubAria": "Folder web-app: 7 working · 1 waiting for you · 1 exited with an error. Arrow keys move between its sessions.",
+        "list": {
+          "state": "waiting",
+          "text": "9 sessions · 8 active · 1 waiting"
+        }
       },
       {
         "id": "m-web-app-7",
@@ -97,7 +101,11 @@
           "4 working · 1 waiting for you · 1 done"
         ],
         "groupAria": "Folder billing-api",
-        "hubAria": "Folder billing-api: 4 working · 1 waiting for you · 1 done. Arrow keys move between its sessions."
+        "hubAria": "Folder billing-api: 4 working · 1 waiting for you · 1 done. Arrow keys move between its sessions.",
+        "list": {
+          "state": "waiting",
+          "text": "6 sessions · 5 active · 1 waiting"
+        }
       },
       {
         "id": "m-billing-api-4",
@@ -129,7 +137,11 @@
           "3 working · 1 waiting for you · 1 done"
         ],
         "groupAria": "Folder mobile-app",
-        "hubAria": "Folder mobile-app: 3 working · 1 waiting for you · 1 done. Arrow keys move between its sessions."
+        "hubAria": "Folder mobile-app: 3 working · 1 waiting for you · 1 done. Arrow keys move between its sessions.",
+        "list": {
+          "state": "waiting",
+          "text": "5 sessions · 4 active · 1 waiting"
+        }
       },
       {
         "id": "m-mobile-app-3",
@@ -160,7 +172,11 @@
           "1 exited with an error · 2 done"
         ],
         "groupAria": "Folder infra",
-        "hubAria": "Folder infra: 1 exited with an error · 2 done. Arrow keys move between its sessions."
+        "hubAria": "Folder infra: 1 exited with an error · 2 done. Arrow keys move between its sessions.",
+        "list": {
+          "state": "working",
+          "text": "3 sessions · 0 active"
+        }
       },
       {
         "id": "m-infra-0",
@@ -221,7 +237,11 @@
           "2 done"
         ],
         "groupAria": "Folder docs-site",
-        "hubAria": "Folder docs-site: 2 done. Arrow keys move between its sessions."
+        "hubAria": "Folder docs-site: 2 done. Arrow keys move between its sessions.",
+        "list": {
+          "state": "working",
+          "text": "2 sessions · 0 active"
+        }
       },
       {
         "id": "m-docs-site-0",
@@ -267,7 +287,11 @@
           "1 waiting for you · 1 done"
         ],
         "groupAria": "Folder data-jobs",
-        "hubAria": "Folder data-jobs: 1 waiting for you · 1 done. Arrow keys move between its sessions."
+        "hubAria": "Folder data-jobs: 1 waiting for you · 1 done. Arrow keys move between its sessions.",
+        "list": {
+          "state": "waiting",
+          "text": "2 sessions · 1 active · 1 waiting"
+        }
       },
       {
         "id": "m-data-jobs-0",
@@ -313,7 +337,11 @@
           "2 working · 1 waiting for you"
         ],
         "groupAria": "Folder search-svc",
-        "hubAria": "Folder search-svc: 2 working · 1 waiting for you. Arrow keys move between its sessions."
+        "hubAria": "Folder search-svc: 2 working · 1 waiting for you. Arrow keys move between its sessions.",
+        "list": {
+          "state": "waiting",
+          "text": "3 sessions · 3 active · 1 waiting"
+        }
       },
       {
         "id": "m-search-svc-0",
@@ -374,7 +402,11 @@
           "2 working · 2 done"
         ],
         "groupAria": "Folder 4 more folders",
-        "hubAria": "Folder 4 more folders: 2 working · 2 done. Arrow keys move between its sessions."
+        "hubAria": "Folder 4 more folders: 2 working · 2 done. Arrow keys move between its sessions.",
+        "list": {
+          "state": "working",
+          "text": "4 sessions · 2 active"
+        }
       },
       {
         "id": "m-4-more-folders-0",

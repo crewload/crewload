@@ -7,9 +7,10 @@ import { PULSE, qpt, qtan } from './geometry.js';
 import type { Branch, Layout, LayoutInput, LabelSpot, Leaf, Pt, SubLeaf } from './geometry.js';
 import { defs, glow, POOL, sun, tmark } from './marks.js';
 import { esc, f1, rng } from './svg.js';
+import { listHtml } from './list.js';
 import { windowHtml } from './window.js';
 
-export interface DrawInput extends Pick<LayoutInput, 'core' | 'aria' | 'stale'> {
+export interface DrawInput extends Pick<LayoutInput, 'core' | 'aria' | 'stale' | 'list'> {
   // The theme goes on the root of the picture; the CSS of the picture is bound to that root.
   readonly theme: Theme;
   // The id of the branch whose window is drawn open (without `hidden`); the others stay closed. The adapter refuses an id that opens nothing.
@@ -324,5 +325,5 @@ export function drawMap(L: Layout, o: DrawInput): string {
     return `<div class="cl-pop" data-pop="${esc(b.id)}" role="group" aria-label="${esc(b.name)}"${b.id === o.open ? '' : ' hidden'} style="left:${f1(left)}%;top:${f1(top)}%;transform:${tf}">${b.win ? windowHtml(b.win.window, b.win.lines) : ''}</div>`;
   }).join('');
   const proxies = T.filter((b) => b.win).map((b) => `<span class="cl-proxy" data-branch="${esc(b.id)}" hidden></span>`).join('');
-  return `<div class="cl-map cl-artmap${o.stale ? ' stale' : ''}" data-theme="${o.theme}" data-minleaf="${f1(L.minD)}">${defs(gradDefs)}<div class="cl-stage">${svgFor(L, o, false)}${svgFor(L, o, true)}</div>${pops}${proxies}</div>`;
+  return `<div class="cl-map cl-artmap${o.stale ? ' stale' : ''}" data-theme="${o.theme}" data-minleaf="${f1(L.minD)}">${defs(gradDefs)}<div class="cl-stage">${svgFor(L, o, false)}${svgFor(L, o, true)}</div>${listHtml(o.list ?? [])}${pops}${proxies}</div>`;
 }

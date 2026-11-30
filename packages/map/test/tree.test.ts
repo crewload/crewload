@@ -264,3 +264,37 @@ describe('renderMap, the words of a window are text, never markup (S8e, 2-i-b2)'
     expect(() => draw(fx, 'dark', model)).toThrow(/bad-id|outside letters/);
   });
 });
+
+// S8j: the list of links of a fixture. Every expectation is read from the fixture: its branches, their ids, their labels, their `list`.
+describe('renderMap, the list of links of a fixture (S8j)', () => {
+  for (const name of NAMES) {
+    describe(`the fixture ${name}`, () => {
+      const fx = load(name);
+      const root = rootOf(fx.model);
+      const branches = childrenOf(fx.model, root.id);
+      for (const theme of THEMES) {
+        const html = renderMap(fx.model, { ...fx.options, theme }).html;
+        it(`${theme}: every branch has its words in the fixture, and the list has one item for each, in the order of the model, asking by the id`, () => {
+          expect(branches.every((b) => b.list !== undefined)).toBe(true);
+          const at = html.indexOf('<ul class="cl-blist">');
+          expect(at).toBeGreaterThan(-1);
+          const list = html.slice(at, html.indexOf('</ul>', at));
+          expect([...list.matchAll(/data-branch="([^"]*)"/g)].map((m) => m[1])).toEqual(branches.map((b) => esc(b.id)));
+          expect([...list.matchAll(/<span class="t2 sm">([^<]*)<\/span>/g)].map((m) => m[1])).toEqual(branches.map((b) => esc(b.list?.text ?? '')));
+          expect([...list.matchAll(/class="cl-lk" data-branch="[^"]*">([^<]*)<\/button>/g)].map((m) => m[1])).toEqual(branches.map((b) => esc(b.label)));
+        });
+      }
+    });
+  }
+  it('a name with spaces asks by the id of the branch, not by the name: the fixture `many` has a branch whose label and id differ', () => {
+    const fx = load('many');
+    const odd = childrenOf(fx.model, rootOf(fx.model).id).filter((b) => b.label !== b.id);
+    expect(odd.length).toBeGreaterThan(0);
+    const html = renderMap(fx.model, { ...fx.options, theme: 'dark' }).html;
+    for (const b of odd) expect(html).toContain(`class="cl-lk" data-branch="${esc(b.id)}">${esc(b.label)}</button>`);
+  });
+  it('a model with no list draws none (the fixture of a root alone, and `empty`)', () => {
+    const fx = load('empty');
+    expect(renderMap(fx.model, { ...fx.options, theme: 'dark' }).html).not.toContain('cl-blist');
+  });
+});

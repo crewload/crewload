@@ -172,6 +172,46 @@ describe('toLayoutInput: the open window (`options.open`)', () => {
   });
 });
 
+// The list of links (S8j): a branch carries the mark of its state and the second line of its item in the list under the picture.
+const withList = (extra: Readonly<Record<string, Partial<TreeNode>>> = {}): TreeNode[] =>
+  nodes.map((n) => {
+    const own: Partial<TreeNode> = n.id === 'b1' ? { list: { state: 'waiting', text: 'north item line' } } : n.id === 'b2' ? { list: { state: 'working', text: 'south item line' } } : {};
+    return { ...n, ...own, ...(extra[n.id] ?? {}) };
+  });
+
+describe('toLayoutInput: the list of links (data in, data out)', () => {
+  it('gives one item for each branch, in the order of the model: the id, the label as the name, the state, the words of `list`', () => {
+    expect(toLayoutInput({ tiers, nodes: withList() }, opts).list).toEqual([
+      { id: 'b1', name: 'North', state: 'waiting', text: 'north item line' },
+      { id: 'b2', name: 'South', state: 'working', text: 'south item line' },
+    ]);
+  });
+  it('the order of the items is the order the branches are listed in the model: listed the other way round, they come out the other way round', () => {
+    expect(toLayoutInput({ tiers, nodes: withList() }, opts).list?.map((i) => i.id)).toEqual(['b1', 'b2']);
+    const swapped = [...withList()].reverse();
+    expect(toLayoutInput({ tiers, nodes: swapped }, opts).list?.map((i) => i.id)).toEqual(['b2', 'b1']);
+  });
+  it('a model with no `list` on any branch has no list at all: no key, so the picture draws no `ul`', () => {
+    expect('list' in toLayoutInput(model, opts)).toBe(false);
+  });
+  it('changes nothing else: the branches, the dots and the hints are the same with and without the list', () => {
+    const a = toLayoutInput(model, opts);
+    const b = toLayoutInput({ tiers, nodes: withList() }, opts);
+    const { list, ...rest } = b;
+    expect(list).toHaveLength(2);
+    expect(rest).toEqual(a);
+  });
+  it('refuses a `list` on the root, on a leaf and on a small leaf, naming the node (an item the picture would drop is worse than a refused one)', () => {
+    for (const id of ['r', 'l1', 'l1-s0']) {
+      expect(() => toLayoutInput({ tiers, nodes: withList({ [id]: { list: { state: 'idle', text: 'no place' } } }) }, opts)).toThrow(new RegExp(`"${id}".*list`));
+    }
+  });
+  it('refuses a list that some branches have and others have not, naming the branch with no item (the list would show part of the map)', () => {
+    const half = nodes.map((n) => (n.id === 'b1' ? { ...n, list: { state: 'waiting' as const, text: 'only one' } } : n));
+    expect(() => toLayoutInput({ tiers, nodes: half }, opts)).toThrow(/"b2".*list/);
+  });
+});
+
 describe('toLayoutInput: what it refuses', () => {
   it('refuses a tree that is not a tree (the error names the node), before anything else', () => {
     expect(() => toLayoutInput({ tiers, nodes: [...nodes, { id: 'x', tier: 'b', parent: 'ghost', label: 'X' }] }, opts)).toThrow(/"x"/);

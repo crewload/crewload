@@ -31,7 +31,7 @@ export function findings(dir: string): string[] {
 interface FixtureWords {
   readonly model: {
     readonly tiers: readonly { readonly label: string }[];
-    readonly nodes: readonly { readonly label: string; readonly line?: string; readonly window?: unknown }[];
+    readonly nodes: readonly { readonly label: string; readonly line?: string; readonly window?: unknown; readonly list?: { readonly text: string } }[];
   };
 }
 const STATES = ['blocked', 'review', 'working', 'idle', 'waiting', 'burning', 'failed', 'done'];
@@ -49,7 +49,7 @@ export function labelsOf(dir: string): string[] {
   const out: string[] = [];
   for (const name of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
     const fx = JSON.parse(readFileSync(join(dir, name), 'utf8')) as FixtureWords;
-    const words = fx.model.nodes.flatMap((n) => [n.label, ...(n.line === undefined ? [] : [n.line]), ...stringsOf(n.window).filter(isPhrase)]);
+    const words = fx.model.nodes.flatMap((n) => [n.label, ...(n.line === undefined ? [] : [n.line]), ...(n.list === undefined ? [] : [n.list.text].filter(isPhrase)), ...stringsOf(n.window).filter(isPhrase)]);
     for (const l of [...fx.model.tiers.map((t) => t.label), ...words]) out.push(l);
   }
   return [...new Set(out)];
@@ -120,6 +120,12 @@ describe('no label of a fixture in the source of the module (S6b, Н4-09)', () =
     expect(labels).toContain('14 days ago');
     expect(labels.some((l) => l.startsWith('~/work/'))).toBe(true);
     expect(labels.some((l) => !/^[\p{L}-]+$/u.test(l) && /\p{L}{4,}/u.test(l) && l.includes(' '))).toBe(true);
+  });
+  // The second line of an item of the list of links is the caller's text too (2-ii): a whole phrase of a fixture, not the state of the item.
+  it('the second line of an item of the list of links is in the scan', () => {
+    const labels = labelsOf(fixtures);
+    expect(labels).toContain('3 sessions · 2 active · 1 waiting');
+    expect(labels).not.toContain('waiting');
   });
   it('leaves out of the scan what is no phrase: a number, a sum, a dash, a value of a state', () => {
     const labels = labelsOf(fixtures);

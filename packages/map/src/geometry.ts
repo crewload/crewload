@@ -4,6 +4,7 @@
 import type { NodeState, Shape, TierKind } from './types.js';
 import { need } from './marks.js';
 import { rng } from './svg.js';
+import type { ListItem } from './list.js';
 import type { BranchWin } from './window.js';
 
 const D2R = Math.PI / 180;
@@ -91,6 +92,8 @@ export interface LayoutInput {
   readonly bins: readonly (readonly [number, number])[];
   readonly core: { readonly t: string; readonly s?: string };
   readonly branches: readonly BranchIn[];
+  // The list of links, one item for each branch in the order of the model; the layout does not read it, the picture draws it.
+  readonly list?: readonly ListItem[];
   readonly stale?: boolean;
   readonly aria?: string;
   readonly dotR?: number;

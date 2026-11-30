@@ -19,6 +19,6 @@ export function renderMap(model: TreeModel, options: MapOptions): MapOutput {
   // A tree of the root alone is the core of the map: the sun and its words, the picture of a map with no data yet.
   const html = input.branches.length === 0
     ? bloomCore({ t: core.t, ...(core.s === undefined ? {} : { s: core.s }), ...named, theme: options.theme })
-    : drawMap(layoutMap(input), { core, ...named, theme: options.theme, ...(options.open === undefined ? {} : { open: options.open }) });
+    : drawMap(layoutMap(input), { core, ...named, theme: options.theme, ...(options.open === undefined ? {} : { open: options.open }), ...(input.list === undefined ? {} : { list: input.list }) });
   return { html, css: ART_CSS };
 }

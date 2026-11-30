@@ -1,7 +1,7 @@
-// Type tests of the map module (S3, S8h). Compiled by `npm run typecheck` (tsconfig.test.json) and read by
+// Type tests of the map module (S3, S8h; the list of links S8j). Compiled by `npm run typecheck` (tsconfig.test.json) and read by
 // types.test.ts, which strips every `@ts-expect-error` line and demands that exactly the guarded line fails with TS2353
 // and names the field written after `-- field:`. The rule: a node, a tier or the queue numbers carry no field about a person.
-import type { BranchLayout, BranchWindow, MapOptions, QueueNumbers, Scene, TierDef, TreeModel, TreeNode, WindowCell, WindowChart } from '../src/index.js';
+import type { BranchLayout, BranchWindow, ListEntry, MapOptions, QueueNumbers, Scene, TierDef, TreeModel, TreeNode, WindowCell, WindowChart } from '../src/index.js';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 const pin = <T extends true>(): readonly T[] => [];
@@ -10,7 +10,7 @@ const pin = <T extends true>(): readonly T[] => [];
 pin<Equal<keyof QueueNumbers, 'open' | 'unassigned'>>();
 pin<Equal<keyof TierDef, 'id' | 'label' | 'kind'>>();
 pin<Equal<TierDef['kind'], 'grouped' | 'radial'>>();
-pin<Equal<keyof TreeNode, 'id' | 'tier' | 'parent' | 'label' | 'sub' | 'state' | 'more' | 'queue' | 'aria' | 'tip' | 'shape' | 'cap' | 'card' | 'active' | 'going' | 'groupAria' | 'hubAria' | 'window' | 'line'>>();
+pin<Equal<keyof TreeNode, 'id' | 'tier' | 'parent' | 'label' | 'sub' | 'state' | 'more' | 'queue' | 'aria' | 'tip' | 'shape' | 'cap' | 'card' | 'active' | 'going' | 'groupAria' | 'hubAria' | 'window' | 'list' | 'line'>>();
 // The window of a branch: the first types of the module with free text in them. A field about a person would slip in here first.
 pin<Equal<keyof BranchWindow, 'title' | 'sub' | 'cells' | 'chart' | 'closing'>>();
 pin<Equal<keyof WindowCell, 'label' | 'value'>>();
@@ -20,6 +20,9 @@ pin<Equal<keyof Extract<WindowChart, { kind: 'note' }>, 'kind' | 'text'>>();
 pin<Equal<WindowChart['kind'], 'bars' | 'note'>>();
 pin<Equal<TreeNode['window'], BranchWindow | undefined>>();
 pin<Equal<TreeNode['line'], string | undefined>>();
+// The item of a branch in the list of links: the state of its mark and the second line, nothing about a person (S8j).
+pin<Equal<keyof ListEntry, 'state' | 'text'>>();
+pin<Equal<TreeNode['list'], ListEntry | undefined>>();
 pin<Equal<keyof TreeModel, 'tiers' | 'nodes'>>();
 pin<Equal<keyof BranchLayout, 'angle' | 'bend' | 'reach' | 'label' | 'fan' | 'window'>>();
 pin<Equal<keyof Scene, 'width' | 'cx' | 'cy' | 'rx' | 'ry' | 'start' | 'dotR'>>();
@@ -58,3 +61,5 @@ export const bad11: BranchWindow = { title: 'T', sub: 's', cells: [], chart: { k
 export const bad12: WindowCell = { label: 'l', value: 'v', assignee: 'Alice Example' };
 // @ts-expect-error -- field: owner
 export const bad13: TreeNode = { id: 'a', tier: 't', label: 'A', window: { title: 'T', sub: 's', cells: [], chart: { kind: 'note', text: 'x' }, closing: 'c', owner: 'Alice Example' } };
+// @ts-expect-error -- field: assignee
+export const bad14: TreeNode = { id: 'a', tier: 't', label: 'A', list: { state: 'idle', text: 'x', assignee: 'Alice Example' } };

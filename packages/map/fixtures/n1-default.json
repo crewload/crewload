@@ -2,7 +2,7 @@
   "_source": {
     "file": "mock npm.mjs (Show v5)",
     "sha256": "ced1c05659104279e83db639db4cb00ba54594af86dcb5d17ca571bb5681e746",
-    "call": "mapCard(S0) -> bloomMap input, without `list`; `window` and `line` from the data of the mock (window-data.mjs), not from the markup in `pop`"
+    "call": "mapCard(S0) -> bloomMap input; `list` of each branch from its sub, open and going (the mock's own list line); `window` and `line` from the data of the mock (window-data.mjs), not from the markup in `pop`"
   },
   "model": {
     "tiers": [
@@ -96,6 +96,10 @@
             "aria": "Spend per day for billing-api over 14 days, today about 4.80 dollars"
           },
           "closing": "Esc closes"
+        },
+        "list": {
+          "state": "waiting",
+          "text": "3 sessions · 2 active · 1 waiting"
         }
       },
       {
@@ -242,6 +246,10 @@
             "aria": "Spend per day for web-app over 14 days, today about 8.00 dollars"
           },
           "closing": "Esc closes"
+        },
+        "list": {
+          "state": "waiting",
+          "text": "4 sessions · 4 active · 1 waiting"
         }
       },
       {
@@ -419,6 +427,10 @@
             "aria": "Spend per day for mobile-app over 14 days, today about 0.90 dollars"
           },
           "closing": "Esc closes"
+        },
+        "list": {
+          "state": "working",
+          "text": "1 sessions · 1 active"
         }
       },
       {
@@ -517,6 +529,10 @@
             "aria": "Spend per day for infra over 14 days, today about 0.40 dollars"
           },
           "closing": "Esc closes"
+        },
+        "list": {
+          "state": "done",
+          "text": "1 sessions · 0 active"
         }
       },
       {
@@ -597,6 +613,10 @@
             "aria": "Spend per day for docs-site over 14 days, today about 0.20 dollars"
           },
           "closing": "Esc closes"
+        },
+        "list": {
+          "state": "done",
+          "text": "2 sessions · 0 active"
         }
       },
       {
@@ -671,6 +691,10 @@
             "text": "Codex doesn’t report spend, so there is no spend chart for this folder."
           },
           "closing": "Esc closes"
+        },
+        "list": {
+          "state": "waiting",
+          "text": "1 sessions · 1 active · 1 waiting"
         }
       },
       {
