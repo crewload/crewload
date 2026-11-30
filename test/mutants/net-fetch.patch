@@ -1,11 +1,10 @@
 diff --git a/src/cli.ts b/src/cli.ts
-index f29b90f..dee012b 100644
 --- a/src/cli.ts
 +++ b/src/cli.ts
-@@ -28,4 +28,6 @@ function main(args: string[]): number {
-   return 2;
+@@ -59,4 +59,6 @@
+   return unknownOption(first);
  }
  
 +// Mutant M1: a network call at start-up. The network guard must catch it for every input of the CLI.
 +void fetch('http://192.0.2.1/');
- process.exitCode = main(process.argv.slice(2));
+ process.exitCode = await main(process.argv.slice(2));

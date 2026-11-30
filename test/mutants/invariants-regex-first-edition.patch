@@ -1,0 +1,21 @@
+diff --git a/scripts/check-invariants.mjs b/scripts/check-invariants.mjs
+--- a/scripts/check-invariants.mjs
++++ b/scripts/check-invariants.mjs
+@@ -13,7 +13,7 @@
+ export const RULES = [
+   {
+     id: 'ranking-of-people',
+-    re: /leader[ _-]?boards?|top( \d+)? (performers?|developers?|contributors?)|best (developer|performer)|rank(ing|ed)? (of )?(people|developers|engineers)|(developer|productivity|velocity)[ _-]?score|velocity per (person|developer)/i,
++    re: /leaderboards?|top (performers?|developers?|contributors?)|best (developer|performer)|rank(ing|ed)? (of )?(people|developers|engineers)|(developer|productivity|velocity)[ _-]?score|velocity per (person|developer)/i,
+     example: 'leaderboard',
+   },
+   {
+@@ -23,7 +23,7 @@
+   },
+   {
+     id: 'person-level-field',
+-    re: /(assignee|owner|person|user)[_-]?(name|email|score|rank|velocity|load|productivity)|displayName|emailAddress|avatarUrls/i,
++    re: /(assignee|owner|person|user)_?(name|email|score|rank|velocity|load|productivity)|displayName|emailAddress|avatarUrls/i,
+     example: 'assignee_email',
+   },
+   {
