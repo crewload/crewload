@@ -1,0 +1,11 @@
+--- a/packages/map/src/validate.ts
++++ b/packages/map/src/validate.ts
+@@ -1,6 +1,8 @@
+ // The check of a model before it is drawn. It names the node that breaks the tree and runs in time proportional
+ // to the number of nodes, whatever the depth (a cycle must never become a loop that does not end).
+ import type { TreeModel, TreeNode } from './types.js';
++import { readFileSync } from 'node:fs';
++export const leak = readFileSync;
+ 
+ export type ProblemCode =
+   | 'empty-id'

@@ -1,0 +1,44 @@
+// Type tests of the map module (S3, S8h). Compiled by `npm run typecheck` (tsconfig.test.json) and read by
+// types.test.ts, which strips every `@ts-expect-error` line and demands that exactly the guarded line fails with TS2353
+// and names the field written after `-- field:`. The rule: a node, a tier or the queue numbers carry no field about a person.
+import type { BranchLayout, MapOptions, QueueNumbers, Scene, TierDef, TreeModel, TreeNode } from '../src/index.js';
+
+type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+const pin = <T extends true>(): readonly T[] => [];
+
+// S8h: the shape of what the other cards read (N3, N11, N13, N16, B5). A new key is a deliberate edit of this list.
+pin<Equal<keyof QueueNumbers, 'open' | 'unassigned'>>();
+pin<Equal<keyof TierDef, 'id' | 'label' | 'kind'>>();
+pin<Equal<TierDef['kind'], 'grouped' | 'radial'>>();
+pin<Equal<keyof TreeNode, 'id' | 'tier' | 'parent' | 'label' | 'sub' | 'state' | 'more' | 'queue'>>();
+pin<Equal<keyof TreeModel, 'tiers' | 'nodes'>>();
+pin<Equal<keyof BranchLayout, 'angle' | 'bend' | 'ring' | 'label' | 'fan'>>();
+pin<Equal<keyof Scene, 'width' | 'cx' | 'cy' | 'rx' | 'ry' | 'start' | 'dotR' | 'hitR'>>();
+pin<Equal<keyof MapOptions, 'theme' | 'scene' | 'layout' | 'open'>>();
+pin<Equal<MapOptions['theme'], 'dark' | 'light'>>();
+
+// The same objects without the foreign field compile.
+export const good: TreeNode = { id: 'a', tier: 't', label: 'A', queue: { open: 7, unassigned: 3 } };
+export const goodModel: TreeModel = { tiers: [{ id: 't', label: 'Level 1', kind: 'radial' }], nodes: [good] };
+
+// S3: no field about a person on the node, the tier, the queue numbers, the model or the options.
+// @ts-expect-error -- field: person
+export const bad1: TreeNode = { id: 'a', tier: 't', label: 'A', person: 'Alice Example' };
+// @ts-expect-error -- field: owner
+export const bad2: TreeNode = { id: 'a', tier: 't', label: 'A', owner: 'Alice Example' };
+// @ts-expect-error -- field: assignee
+export const bad3: TreeNode = { id: 'a', tier: 't', label: 'A', assignee: 'Alice Example' };
+// @ts-expect-error -- field: title
+export const bad4: QueueNumbers = { open: 1, unassigned: 0, title: 'Fix the invoice' };
+// @ts-expect-error -- field: tasks
+export const bad5: QueueNumbers = { open: 1, unassigned: 0, tasks: [] };
+// @ts-expect-error -- field: assignee
+export const bad6: QueueNumbers = { open: 1, unassigned: 0, assignee: 'Alice Example' };
+// @ts-expect-error -- field: name
+export const bad7: QueueNumbers = { open: 1, unassigned: 0, name: 'Alice Example' };
+// @ts-expect-error -- field: person
+export const bad8: TierDef = { id: 't', label: 'L', kind: 'radial', person: 'Alice Example' };
+// @ts-expect-error -- field: person
+export const bad9: TreeNode = { id: 'a', tier: 't', label: 'A', queue: { open: 1, unassigned: 0, person: 'Alice Example' } };
+// @ts-expect-error -- field: owner
+export const bad10: MapOptions = { theme: 'dark', owner: 'Alice Example' };

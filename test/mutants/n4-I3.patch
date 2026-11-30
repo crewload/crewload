@@ -1,0 +1,11 @@
+--- a/scripts/check-invariants.mjs
++++ b/scripts/check-invariants.mjs
+@@ -47,7 +47,7 @@
+   ],
+   files: ['README.md', 'package.json', 'SECURITY.md'],
+   // Not source: pages the stand builds.
+-  skip: ['packages/map/harness/out'],
++  skip: [],
+   // Under `packages/` only these kinds are read (a font or an unknown file is not text of the product).
+   packagesText: ['.ts', '.mjs', '.js', '.json', '.html', '.css', '.md'],
+ };

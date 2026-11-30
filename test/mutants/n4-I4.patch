@@ -1,0 +1,11 @@
+--- a/scripts/check-invariants.mjs
++++ b/scripts/check-invariants.mjs
+@@ -49,7 +49,7 @@
+   // Not source: pages the stand builds.
+   skip: ['packages/map/harness/out'],
+   // Under `packages/` only these kinds are read (a font or an unknown file is not text of the product).
+-  packagesText: ['.ts', '.mjs', '.js', '.json', '.html', '.css', '.md'],
++  packagesText: ['.ts', '.mjs', '.js', '.json', '.html', '.css', '.md', '.woff2', '.bin'],
+ };
+ 
+ function walk(root, dir, out) {

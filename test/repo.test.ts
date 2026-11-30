@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import config from '../vitest.config.js';
 import { readPackage, readText, root } from './helpers.js';
 
 // F5: the repository as a whole: CI equals the local matrix, the right files are tracked and the wrong
@@ -245,5 +246,19 @@ describe('texts and fields (S19)', () => {
     const scripts = Object.keys(pkg.scripts);
     for (const name of [...CONTRACT, 'prepare']) expect(scripts, name).toContain(name);
     for (const name of ['preinstall', 'install', 'postinstall']) expect(scripts).not.toContain(name);
+  });
+});
+
+// N4 (S8g): the tests of the map module live in packages/map/test; Vitest has to reach them.
+describe('the tests of the map module are in the run (S8g)', () => {
+  it('the include of the config names packages/*/test and `vitest list packages/map` finds files', () => {
+    expect(config.test?.include).toContain('packages/*/test/**/*.test.ts');
+    const list = spawnSync(process.execPath, [join(root, 'node_modules', 'vitest', 'vitest.mjs'), 'list', 'packages/map'], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    expect(list.stderr).not.toContain('No test files found');
+    expect(list.status).toBe(0);
+    expect(list.stdout).toContain('packages/map/test/');
   });
 });

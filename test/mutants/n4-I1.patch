@@ -1,0 +1,8 @@
+--- a/packages/map/src/types.ts
++++ b/packages/map/src/types.ts
+@@ -1,4 +1,4 @@
+-// The model the map draws: a tree of any depth. What a node means (a folder, a team, a task) is not known here:
++// The model the map draws (a leaderboard of nodes): a tree of any depth. What a node means (a folder, a team, a task) is not known here:
+ // the caller names every tier and every node, the module only draws them. Nothing in these types describes a person.
+ 
+ export type Theme = 'dark' | 'light';

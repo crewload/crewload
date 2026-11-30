@@ -10,7 +10,17 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "noEmit": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "e2e/**/*.ts", "vitest.config.ts", "vitest.net.config.ts", "playwright.config.ts"]
+  "include": [
+    "src/**/*.ts",
+    "test/**/*.ts",
+    "e2e/**/*.ts",
+    "packages/*/test/**/*.ts",
+    "vitest.config.ts",
+    "vitest.net.config.ts",
+    "playwright.config.ts"
+  ]
 }

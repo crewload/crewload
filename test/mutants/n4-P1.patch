@@ -1,0 +1,10 @@
+--- a/packages/map/src/types.ts
++++ b/packages/map/src/types.ts
+@@ -35,6 +35,7 @@
+   // Leaves folded into the number "+N" on this branch.
+   readonly more?: number;
+   readonly queue?: QueueNumbers;
++  readonly owner?: string;
+ }
+ 
+ export interface TreeModel {

@@ -1,0 +1,10 @@
+--- a/packages/map/src/validate.ts
++++ b/packages/map/src/validate.ts
+@@ -68,7 +68,6 @@
+         add('cycle', current.id, `node "${current.id}" is its own ancestor`);
+         break;
+       }
+-      mark.set(current.id, 'open');
+       walked.push(current.id);
+       current = current.parent === undefined ? undefined : byId.get(current.parent);
+     }

@@ -1,0 +1,10 @@
+{
+  "name": "@crewload/map",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "The map module of Crewload: draws a tree of any depth as a map. Plain browser code, no Node API.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts"
+}

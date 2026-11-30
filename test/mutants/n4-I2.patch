@@ -1,0 +1,10 @@
+--- a/scripts/check-invariants.mjs
++++ b/scripts/check-invariants.mjs
+@@ -41,7 +41,6 @@
+     'src',
+     'test/fixtures',
+     '.github/ISSUE_TEMPLATE',
+-    'packages/map/src',
+     'packages/map/fixtures',
+     'packages/map/harness',
+   ],

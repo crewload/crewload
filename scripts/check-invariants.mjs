@@ -2,11 +2,13 @@
 // Product invariants guard (rules 1-5 of the product). Fails when the public surface of the repository
 // names something the product must never offer: a ranking of people, voting on estimates,
 // a person-level field, a code-access scope.
-// Scope: src/, README.md, test/fixtures/, package.json, SECURITY.md, .github/ISSUE_TEMPLATE/.
+// Scope: src/, README.md, test/fixtures/, package.json, SECURITY.md, .github/ISSUE_TEMPLATE/ and the module of the
+// map (packages/map/src, fixtures, harness): of `packages/` only text of a known kind is read, built pages of the
+// stand (packages/map/harness/out) and binary files (fonts) are not source.
 // CLAUDE.md is not scanned: it names the forbidden words to forbid them.
 // Usage: node scripts/check-invariants.mjs [--root <dir>]. Exit 0 clean, 1 finding, 2 nothing to scan.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Case-insensitive. `example` is a violation of the rule; the tests plant it in every place of the scope.
@@ -35,21 +37,36 @@ export const RULES = [
 
 // Directories are walked, files are read as they are. Missing entries are skipped (the repository grows).
 export const SCOPE = {
-  dirs: ['src', 'test/fixtures', '.github/ISSUE_TEMPLATE'],
+  dirs: [
+    'src',
+    'test/fixtures',
+    '.github/ISSUE_TEMPLATE',
+    'packages/map/src',
+    'packages/map/fixtures',
+    'packages/map/harness',
+  ],
   files: ['README.md', 'package.json', 'SECURITY.md'],
+  // Not source: pages the stand builds.
+  skip: ['packages/map/harness/out'],
+  // Under `packages/` only these kinds are read (a font or an unknown file is not text of the product).
+  packagesText: ['.ts', '.mjs', '.js', '.json', '.html', '.css', '.md'],
 };
 
-function walk(dir, out) {
+function walk(root, dir, out) {
   for (const name of readdirSync(dir).sort()) {
     const full = join(dir, name);
-    if (statSync(full).isDirectory()) walk(full, out);
-    else out.push(full);
+    const rel = relative(root, full).split(sep).join('/');
+    if (statSync(full).isDirectory()) {
+      if (!SCOPE.skip.includes(rel)) walk(root, full, out);
+    } else if (!rel.startsWith('packages/') || SCOPE.packagesText.includes(extname(name))) {
+      out.push(full);
+    }
   }
 }
 
 export function scan(root) {
   const files = [];
-  for (const dir of SCOPE.dirs) if (existsSync(join(root, dir))) walk(join(root, dir), files);
+  for (const dir of SCOPE.dirs) if (existsSync(join(root, dir))) walk(root, join(root, dir), files);
   for (const file of SCOPE.files) if (existsSync(join(root, file))) files.push(join(root, file));
   const findings = [];
   for (const file of files) {

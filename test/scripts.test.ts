@@ -48,6 +48,10 @@ describe('check:invariants (S11)', () => {
     ['package.json', 'package.json'],
     ['SECURITY', 'SECURITY.md'],
     ['issue template', '.github/ISSUE_TEMPLATE/planted.yml'],
+    // N4 (S4i): the module of the map is public surface too.
+    ['packages/map/src', 'packages/map/src/planted.ts'],
+    ['packages/map/fixtures', 'packages/map/fixtures/planted.json'],
+    ['packages/map/harness', 'packages/map/harness/planted.mjs'],
   ];
   for (const rule of RULES) {
     for (const [place, path] of places) {
@@ -59,6 +63,30 @@ describe('check:invariants (S11)', () => {
       });
     }
   }
+
+  // N4 (S4i): the built pages of the stand and the binary fonts are not source; only text of a known kind is read.
+  it('S4i does not read packages/map/harness/out, nor a binary file, nor an unknown kind of file', () => {
+    const planted = 'say leaderboard here\n';
+    const dir = tree({
+      ...clean,
+      'packages/map/src/ok.ts': 'export const x = 1;\n',
+      'packages/map/harness/out/page.html': planted,
+      'packages/map/harness/fonts/face.woff2': planted,
+      'packages/map/harness/notes.bin': planted,
+    });
+    const result = node('check-invariants.mjs', dir);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
+  it('S4i reads every text kind of the module: .ts .mjs .js .json .html .css .md', () => {
+    for (const ext of ['ts', 'mjs', 'js', 'json', 'html', 'css', 'md']) {
+      const path = `packages/map/harness/planted.${ext}`;
+      const result = node('check-invariants.mjs', tree({ ...clean, [path]: 'say leaderboard here\n' }));
+      expect(result.status, ext).toBe(1);
+      expect(result.stderr, ext).toContain(`${path}:1:`);
+    }
+  });
 
   // S42 (finding C0-05): the forms the first edition of the regular expressions missed, per rule, written here from
   // the list of the product rules (not taken from `rule.example`). Every positive form sits on its own line of
