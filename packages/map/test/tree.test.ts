@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ART_CSS } from '../src/art.js';
+import { MAP_CSS } from '../src/map-css.js';
 import { renderMap } from '../src/render.js';
 import type { MapOptions, Theme, TreeModel, TreeNode } from '../src/types.js';
 import { MAP_DIR } from './tsc-helper.js';
@@ -81,7 +82,7 @@ describe.each(NAMES)('renderMap draws the tree of the fixture "%s"', (name) => {
         if (folded.length === 0) expect(html()).not.toContain('class="more"');
       });
       it('hands the page the CSS of the picture with the markup', () => {
-        expect(draw(fx, theme).css).toBe(ART_CSS);
+        expect(draw(fx, theme).css).toBe(MAP_CSS + ART_CSS);
       });
       it('draws the same picture twice from the same tree', () => {
         expect(draw(fx, theme).html).toBe(html());

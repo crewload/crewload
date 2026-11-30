@@ -6,6 +6,7 @@ import { ART_CSS } from './art.js';
 import { bloomCore } from './core.js';
 import { layoutMap } from './geometry.js';
 import { drawMap } from './layers.js';
+import { MAP_CSS } from './map-css.js';
 
 export interface MapOutput {
   readonly html: string;
@@ -20,5 +21,6 @@ export function renderMap(model: TreeModel, options: MapOptions): MapOutput {
   const html = input.branches.length === 0
     ? bloomCore({ t: core.t, ...(core.s === undefined ? {} : { s: core.s }), ...named, theme: options.theme })
     : drawMap(layoutMap(input), { core, ...named, theme: options.theme, ...(options.open === undefined ? {} : { open: options.open }), ...(input.list === undefined ? {} : { list: input.list }) });
-  return { html, css: ART_CSS };
+  // The order of the page of the mock: the base rules of the map first, then the CSS of the picture.
+  return { html, css: MAP_CSS + ART_CSS };
 }

@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { ART_CSS } from '../src/art.js';
 import { bloomCore } from '../src/core.js';
+import { MAP_CSS } from '../src/map-css.js';
 import { renderMap } from '../src/render.js';
 import { ModelError } from '../src/validate.js';
 import type { Theme, TreeModel } from '../src/types.js';
@@ -27,7 +28,7 @@ describe('the theme is an option, written on the root of the picture (S1, V6)', 
 
   it('the CSS answers to that attribute on the root and to nothing on the page', () => {
     const { css } = renderMap(one('x'), { theme: 'dark' });
-    expect(css).toBe(ART_CSS);
+    expect(css).toBe(MAP_CSS + ART_CSS);
     expect(css).toContain('.cl-artmap[data-theme="dark"]{');
   });
 });
