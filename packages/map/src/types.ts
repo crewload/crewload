@@ -14,7 +14,7 @@ export interface TierDef {
   readonly kind: TierKind;
 }
 
-// What a node is doing; a node without a state is drawn quiet.
+// What a node is doing; a node without a state is drawn quiet (idle).
 export type NodeState = 'blocked' | 'review' | 'working' | 'idle' | 'waiting' | 'burning' | 'failed' | 'done';
 
 // The shape of a mark next to its colour: `c` a circle, `q` a rounded square (a second kind of node on one picture).
@@ -32,6 +32,7 @@ export interface TreeNode {
   readonly tier: string;
   // Absent only on the one root: the core of the map.
   readonly parent?: string;
+  // On the root and on a branch the name drawn on the picture; on a leaf it is read aloud when `aria` is missing.
   readonly label: string;
   // The second line under the label.
   readonly sub?: string;
@@ -39,6 +40,24 @@ export interface TreeNode {
   // Leaves folded into the number "+N" on this branch.
   readonly more?: number;
   readonly queue?: QueueNumbers;
+  // What a screen reader says about the node. On the root: the name of the whole picture.
+  readonly aria?: string;
+  // The lines of the tip shown when the node is pointed at.
+  readonly tip?: readonly string[];
+  // The shape of the mark of a leaf (a second kind of node on one picture).
+  readonly shape?: Shape;
+  // The two lines of a leaf that has its own live caption.
+  readonly cap?: readonly [string, string];
+  // The leaf opens a card of its own (the page draws the card, the map only marks the leaf).
+  readonly card?: boolean;
+  // Branch only. How many of its leaves are running: it sets the thickness of its thread. Not counted from the leaves:
+  // a branch that folds its leaves into "+N" has more running than it shows.
+  readonly active?: number;
+  // Branch only. Something on it is moving: its thread flows.
+  readonly going?: boolean;
+  // Branch only. The name of the group of its leaves, and of its hub, read aloud.
+  readonly groupAria?: string;
+  readonly hubAria?: string;
 }
 
 export interface TreeModel {
@@ -49,11 +68,16 @@ export interface TreeModel {
 
 // Where a branch sits on the picture; every field is a hint, a missing one is computed.
 export interface BranchLayout {
+  // Degrees round the core.
   readonly angle?: number;
   readonly bend?: number;
-  readonly ring?: number;
+  // How far from the core, as a multiple of the radius of the scene.
+  readonly reach?: number;
+  // Where the name sits: inside the picture or standing upright.
   readonly label?: 'in' | 'v';
   readonly fan?: 'fwd' | 'rev';
+  // The side the window of the branch opens to.
+  readonly window?: 'left' | 'right';
 }
 
 // The scene the tree is drawn on (units of the picture, not pixels).
@@ -65,14 +89,15 @@ export interface Scene {
   readonly ry: number;
   readonly start?: number;
   readonly dotR?: number;
-  readonly hitR?: number;
 }
 
 export interface MapOptions {
   readonly theme: Theme;
   readonly scene?: Scene;
-  // Per `TreeNode.id`.
+  // Per `TreeNode.id` of a branch.
   readonly layout?: Readonly<Record<string, BranchLayout>>;
+  // The steps of the thickness of a thread, by the `active` of the branch: [from, to] each, the last may be open-ended.
+  readonly bins?: readonly (readonly [number, number])[];
   // The `id` of the node whose window is open.
   readonly open?: string;
 }

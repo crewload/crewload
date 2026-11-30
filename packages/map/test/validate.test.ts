@@ -84,3 +84,19 @@ describe('validateModel (S8i)', () => {
     expect(out.ms).toBeLessThan(1000);
   });
 });
+
+describe('the id of a node is a key of the picture (bad-id)', () => {
+  const withId = (id: string): TreeModel => model([node('root', 'l1'), node(id, 'l2', 'root')]);
+  it('accepts letters, digits, a dash and an underscore, in either case', () => {
+    for (const id of ['a', 'Billing_API-2', '4-more-folders', 'x_1', '-', '_']) expect(brief(withId(id)), id).toEqual([]);
+  });
+  // A space or a bracket would break `url(#cl-th-<id>)` of a thread without a word; a quote or an angle bracket ends an attribute.
+  for (const id of ['a b', 'a)b', 'a(b', 'a"b', 'a<b', 'a/b', 'a.b', 'é', 'a\nb', 'a#b']) {
+    it(`names the node whose id is ${JSON.stringify(id)}`, () => {
+      expect(brief(withId(id))).toEqual([`bad-id:${id}`]);
+    });
+  }
+  it('keeps the empty id a different problem from a bad one', () => {
+    expect(brief(model([node('root', 'l1'), node('', 'l2', 'root')]))).toEqual(['empty-id:']);
+  });
+});

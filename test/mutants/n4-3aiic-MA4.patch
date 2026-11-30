@@ -1,0 +1,9 @@
+--- a/packages/map/src/adapter.ts
++++ b/packages/map/src/adapter.ts
+@@ -70,5 +70,5 @@
+     ...opt('sub', b.sub),
+     open: b.active ?? 0,
+-    going: b.going ?? false,
++    going: childrenOf(b.id).length > 0,
+     dots: childrenOf(b.id).map(dotOf),
+     ...opt('more', b.more),

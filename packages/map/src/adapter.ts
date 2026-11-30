@@ -1,0 +1,93 @@
+// The adapter: the tree the caller gives -> the input of the layout. It is the one place that knows both shapes. A tree is nodes that
+// name their parents; the layout wants branches with their leaves in a list, and the helpers of a leaf as a list of states.
+// Nothing here knows what a tier or a node means: the order of the nodes in the model is the order on the picture.
+import type { BranchIn, DotIn, LayoutHint, LayoutInput } from './geometry.js';
+import type { BranchLayout, MapOptions, Scene, TreeModel, TreeNode } from './types.js';
+import { assertModel } from './validate.js';
+
+// The steps of the thickness of a thread by how many leaves of a branch run: one, two, three or four, five and more.
+export const BINS: readonly (readonly [number, number])[] = [[1, 1], [2, 2], [3, 4], [5, Infinity]];
+
+// The scene when the caller gives none: the size the first picture was drawn on (the layout fills the rest).
+const SCENE: Scene = { rx: 262, ry: 158 };
+
+// The picture draws four levels: the core, a branch, a leaf and a small leaf on a leaf.
+const LEVELS = 4;
+
+// A key that is there only when the value is: with `exactOptionalPropertyTypes` a missing key and an undefined one differ.
+const opt = <K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } => (value === undefined ? {} : ({ [key]: value } as { [P in K]?: V }));
+
+const hintOf = (h: BranchLayout): LayoutHint => ({
+  ...opt('angle', h.angle), ...opt('bend', h.bend), ...opt('rr', h.reach), ...opt('lbl', h.label), ...opt('fan', h.fan), ...opt('pop', h.window),
+});
+
+export function toLayoutInput(model: TreeModel, options: MapOptions): LayoutInput {
+  assertModel(model);
+  if (options.open !== undefined) throw new Error('map: the open window is drawn by the slice of the module that draws windows');
+
+  const kids = new Map<string, TreeNode[]>();
+  for (const node of model.nodes) {
+    if (node.parent === undefined) continue;
+    const list = kids.get(node.parent) ?? [];
+    list.push(node);
+    kids.set(node.parent, list);
+  }
+  const childrenOf = (id: string): readonly TreeNode[] => kids.get(id) ?? [];
+  const root = model.nodes.find((n) => n.parent === undefined);
+  if (root === undefined) throw new Error('map: the model has no root');
+
+  // Level by level from the root, so a tree of any width is walked once.
+  let level: readonly TreeNode[] = [root];
+  for (let depth = 0; level.length > 0; depth++) {
+    const next = level.flatMap((n) => childrenOf(n.id));
+    if (depth + 1 >= LEVELS && next.length > 0) {
+      throw new Error(`map: node "${next[0]?.id ?? ''}" is deeper than the picture draws (${LEVELS} levels: the core, a branch, a leaf, a small leaf)`);
+    }
+    level = next;
+  }
+
+  const branchNodes = childrenOf(root.id);
+  const tiers = new Set(branchNodes.map((b) => b.tier));
+  if (tiers.size > 1) throw new Error(`map: the branches are in more than one tier (${[...tiers].map((t) => `"${t}"`).join(', ')}); the picture lays out one`);
+  const kind = model.tiers.find((t) => t.id === branchNodes[0]?.tier)?.kind ?? 'radial';
+
+  const dotOf = (leaf: TreeNode): DotIn => {
+    const subs = childrenOf(leaf.id);
+    return {
+      id: leaf.id,
+      st: leaf.state ?? 'idle',
+      ...opt('shape', leaf.shape),
+      ...opt('card', leaf.card),
+      ...opt('cap', leaf.cap),
+      aria: leaf.aria ?? leaf.label,
+      ...opt('tip', leaf.tip),
+      ...(subs.length === 0 ? {} : { subs: subs.map((s) => s.state ?? 'idle'), subTips: subs.map((s) => s.tip), subAria: subs.map((s) => s.aria ?? s.label) }),
+    };
+  };
+  const branchOf = (b: TreeNode): BranchIn => ({
+    id: b.id,
+    name: b.label,
+    ...opt('sub', b.sub),
+    open: b.active ?? 0,
+    going: b.going ?? false,
+    dots: childrenOf(b.id).map(dotOf),
+    ...opt('more', b.more),
+    ...opt('aria', b.aria),
+    ...opt('groupAria', b.groupAria),
+    ...opt('hubAria', b.hubAria),
+    ...opt('tipB', b.tip),
+  });
+
+  const scene = options.scene ?? SCENE;
+  const layout: Record<string, LayoutHint> = {};
+  for (const [id, h] of Object.entries(options.layout ?? {})) layout[id] = hintOf(h);
+  return {
+    kind,
+    ...opt('W', scene.width), ...opt('cx', scene.cx), ...opt('cy', scene.cy), rx: scene.rx, ry: scene.ry, ...opt('start', scene.start), ...opt('dotR', scene.dotR),
+    layout,
+    bins: options.bins ?? BINS,
+    core: { t: root.label, ...opt('s', root.sub) },
+    branches: branchNodes.map(branchOf),
+    aria: root.aria ?? root.label,
+  };
+}

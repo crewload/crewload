@@ -1,0 +1,114 @@
+// S1d, S8h (the part a unit test can hold): the adapter turns a tree into the input of the layout. A small tree the test writes itself,
+// each field of a node checked on its own way to the layout, so a field that is swapped, dropped or invented is caught by name.
+import { describe, expect, it } from 'vitest';
+import { BINS, toLayoutInput } from '../src/adapter.js';
+import type { MapOptions, TreeModel, TreeNode } from '../src/types.js';
+
+const tiers = [
+  { id: 'a', label: 'First', kind: 'radial' },
+  { id: 'b', label: 'Second', kind: 'grouped' },
+  { id: 'c', label: 'Third', kind: 'radial' },
+  { id: 'd', label: 'Fourth', kind: 'radial' },
+] as const;
+const nodes: TreeNode[] = [
+  { id: 'r', tier: 'a', label: 'Core', sub: 'second line', aria: 'The whole map' },
+  { id: 'b1', tier: 'b', parent: 'r', label: 'North', sub: 'north line', active: 3, going: true, more: 2, aria: 'north aria', groupAria: 'north group', hubAria: 'north hub', tip: ['n1', 'n2'] },
+  { id: 'l1', tier: 'c', parent: 'b1', label: 'Leaf one', state: 'working', shape: 'q', card: true, cap: ['c1', 'c2'], aria: 'leaf aria', tip: ['t1'] },
+  { id: 'l1-s0', tier: 'd', parent: 'l1', label: 'Helper one', state: 'done', tip: ['ht'], aria: 'helper aria' },
+  { id: 'l1-s1', tier: 'd', parent: 'l1', label: 'Helper two' },
+  { id: 'l2', tier: 'c', parent: 'b1', label: 'Leaf two' },
+  { id: 'b2', tier: 'b', parent: 'r', label: 'South' },
+  { id: 'l3', tier: 'c', parent: 'b2', label: 'Leaf three', state: 'waiting' },
+];
+const model: TreeModel = { tiers, nodes };
+const opts: MapOptions = { theme: 'dark' };
+
+describe('toLayoutInput: the tree', () => {
+  const input = toLayoutInput(model, opts);
+
+  it('takes the core words and the name of the whole picture from the root', () => {
+    expect(input.core).toStrictEqual({ t: 'Core', s: 'second line' });
+    expect(input.aria).toBe('The whole map');
+  });
+  it('reads the name of the picture from the label of the root when `aria` is missing, and no second line when there is none', () => {
+    const bare = toLayoutInput({ tiers, nodes: [{ id: 'r', tier: 'a', label: 'Bare core' }, ...nodes.slice(1)] }, opts);
+    expect(bare.aria).toBe('Bare core');
+    expect(bare.core).toStrictEqual({ t: 'Bare core' });
+  });
+  it('takes the kind of the layout from the tier of the branches, not from the first tier nor from the leaves', () => {
+    expect(input.kind).toBe('grouped');
+    const flipped = toLayoutInput({ tiers: tiers.map((t) => (t.id === 'b' ? { ...t, kind: 'radial' as const } : { ...t, kind: 'grouped' as const })), nodes }, opts);
+    expect(flipped.kind).toBe('radial');
+  });
+  it('makes a branch of a child of the root, every field on its own key, and a missing field is a missing key', () => {
+    expect(input.branches[0]).toStrictEqual({
+      id: 'b1', name: 'North', sub: 'north line', open: 3, going: true, more: 2, aria: 'north aria', groupAria: 'north group', hubAria: 'north hub', tipB: ['n1', 'n2'],
+      dots: [
+        { id: 'l1', st: 'working', shape: 'q', card: true, cap: ['c1', 'c2'], aria: 'leaf aria', tip: ['t1'],
+          subs: ['done', 'idle'], subTips: [['ht'], undefined], subAria: ['helper aria', 'Helper two'] },
+        { id: 'l2', st: 'idle', aria: 'Leaf two' },
+      ],
+    });
+    // A branch with a leaf and nothing else said still counts nothing running and nothing moving: the node says so, the leaves do not.
+    expect(input.branches[1]).toStrictEqual({ id: 'b2', name: 'South', open: 0, going: false, dots: [{ id: 'l3', st: 'waiting', aria: 'Leaf three' }] });
+  });
+  it('keeps the order of the model: branches, leaves and helpers come out as they are listed, whatever order the nodes are in', () => {
+    const shuffled: TreeModel = { tiers, nodes: [...nodes].reverse() };
+    const out = toLayoutInput(shuffled, opts);
+    expect(out.branches.map((b) => b.id)).toEqual(['b2', 'b1']);
+    expect(out.branches[1]?.dots.map((d) => d.id)).toEqual(['l2', 'l1']);
+    expect(out.branches[1]?.dots[1]?.subs).toEqual(['idle', 'done']);
+    expect(out.branches[0]?.dots.map((d) => d.id)).toEqual(['l3']);
+  });
+  it('leaves the number of the folded leaves and the running count to the node: it counts nothing itself', () => {
+    const folded = toLayoutInput({ tiers, nodes: nodes.map((n) => (n.id === 'b1' ? { ...n, active: 9, more: 40 } : n)) }, opts);
+    expect(folded.branches[0]?.open).toBe(9);
+    expect(folded.branches[0]?.more).toBe(40);
+    expect(folded.branches[0]?.dots).toHaveLength(2);
+  });
+});
+
+describe('toLayoutInput: the scene, the hints, the steps of the thread', () => {
+  it('uses a scene of the first picture when none is given, and only its two radii', () => {
+    const input = toLayoutInput(model, opts);
+    expect(input.rx).toBe(262);
+    expect(input.ry).toBe(158);
+    for (const key of ['W', 'cx', 'cy', 'start', 'dotR']) expect(Object.keys(input)).not.toContain(key);
+  });
+  it('passes the scene on, each field to its own key', () => {
+    const input = toLayoutInput(model, { ...opts, scene: { width: 900, cx: 450, cy: 300, rx: 200, ry: 100, start: -45, dotR: 7 } });
+    expect([input.W, input.cx, input.cy, input.rx, input.ry, input.start, input.dotR]).toEqual([900, 450, 300, 200, 100, -45, 7]);
+  });
+  it('turns the hints of a branch into the hints of the layout, each on its own key', () => {
+    const input = toLayoutInput(model, { ...opts, layout: { b1: { angle: -96, bend: 0.1, reach: 1.05, label: 'v', fan: 'rev', window: 'left' }, b2: { angle: 10 } } });
+    expect(input.layout).toStrictEqual({ b1: { angle: -96, bend: 0.1, rr: 1.05, lbl: 'v', fan: 'rev', pop: 'left' }, b2: { angle: 10 } });
+  });
+  it('has no hints when the caller gives none', () => {
+    expect(toLayoutInput(model, opts).layout).toStrictEqual({});
+  });
+  it('steps the thread one, two, three or four, five and more by default, and takes the steps of the caller when given', () => {
+    expect(toLayoutInput(model, opts).bins).toBe(BINS);
+    expect(BINS).toEqual([[1, 1], [2, 2], [3, 4], [5, Infinity]]);
+    const mine = [[1, 3], [4, 9]] as const;
+    expect(toLayoutInput(model, { ...opts, bins: mine }).bins).toBe(mine);
+  });
+});
+
+describe('toLayoutInput: what it refuses', () => {
+  it('refuses a tree that is not a tree (the error names the node), before anything else', () => {
+    expect(() => toLayoutInput({ tiers, nodes: [...nodes, { id: 'x', tier: 'b', parent: 'ghost', label: 'X' }] }, opts)).toThrow(/"x"/);
+  });
+  it('refuses an open window: this slice draws none, and a swallowed option is worse than a refused one', () => {
+    expect(() => toLayoutInput(model, { ...opts, open: 'b1' })).toThrow(/window/);
+  });
+  it('draws four levels and names the node of the fifth', () => {
+    expect(() => toLayoutInput({ tiers, nodes: [...nodes, { id: 'h-deep', tier: 'd', parent: 'l1-s0', label: 'Fifth level' }] }, opts)).toThrow(/"h-deep" is deeper/);
+  });
+  it('refuses branches that stand in more than one tier', () => {
+    const mixed = nodes.map((n) => (n.id === 'b2' ? { ...n, tier: 'c' } : n));
+    expect(() => toLayoutInput({ tiers, nodes: mixed }, opts)).toThrow(/more than one tier/);
+  });
+  it('takes a root alone: no branches, the layout gets an empty list', () => {
+    expect(toLayoutInput({ tiers, nodes: [nodes[0] as TreeNode] }, opts).branches).toEqual([]);
+  });
+});

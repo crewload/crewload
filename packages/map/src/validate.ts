@@ -2,8 +2,13 @@
 // to the number of nodes, whatever the depth (a cycle must never become a loop that does not end).
 import type { TreeModel, TreeNode } from './types.js';
 
+// The id of a node is a key of the picture (it goes into an id of the markup and into a reference to a gradient), so it holds
+// letters, digits, a dash and an underscore, nothing else. A space or a bracket would break the picture without a word.
+const SAFE_ID = /^[A-Za-z0-9_-]+$/;
+
 export type ProblemCode =
   | 'empty-id'
+  | 'bad-id'
   | 'duplicate-node'
   | 'duplicate-tier'
   | 'unknown-tier'
@@ -41,6 +46,7 @@ export function validateModel(model: TreeModel): ModelProblem[] {
   const byId = new Map<string, TreeNode>();
   for (const node of model.nodes) {
     if (node.id === '') add('empty-id', '', 'a node has an empty id');
+    else if (!SAFE_ID.test(node.id)) add('bad-id', node.id, `node "${node.id}" has an id outside letters, digits, "-" and "_"`);
     if (byId.has(node.id)) add('duplicate-node', node.id, `node "${node.id}" appears twice`);
     else byId.set(node.id, node);
     if (!tierIds.has(node.tier)) add('unknown-tier', node.id, `node "${node.id}" is in tier "${node.tier}", which is not declared`);

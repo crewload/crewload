@@ -1,0 +1,25 @@
+{
+  "_source": {
+    "file": "mock npm.mjs (Show v5)",
+    "sha256": "ced1c05659104279e83db639db4cb00ba54594af86dcb5d17ca571bb5681e746",
+    "call": "n1('empty') -> bloomCore({ t: 'This machine', s: 'no sessions yet' })"
+  },
+  "model": {
+    "tiers": [
+      {
+        "id": "machine",
+        "label": "This machine",
+        "kind": "radial"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "root",
+        "tier": "machine",
+        "label": "This machine",
+        "sub": "no sessions yet"
+      }
+    ]
+  },
+  "options": {}
+}

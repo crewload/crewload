@@ -1,0 +1,9 @@
+--- a/packages/map/src/adapter.ts
++++ b/packages/map/src/adapter.ts
+@@ -50,5 +50,5 @@
+   const tiers = new Set(branchNodes.map((b) => b.tier));
+   if (tiers.size > 1) throw new Error(`map: the branches are in more than one tier (${[...tiers].map((t) => `"${t}"`).join(', ')}); the picture lays out one`);
+-  const kind = model.tiers.find((t) => t.id === branchNodes[0]?.tier)?.kind ?? 'radial';
++  const kind = model.tiers[0]?.kind ?? 'radial';
+ 
+   const dotOf = (leaf: TreeNode): DotIn => {

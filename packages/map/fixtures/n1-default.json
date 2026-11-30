@@ -1,0 +1,460 @@
+{
+  "_source": {
+    "file": "mock npm.mjs (Show v5)",
+    "sha256": "ced1c05659104279e83db639db4cb00ba54594af86dcb5d17ca571bb5681e746",
+    "call": "mapCard(S0, { pop: false }) -> bloomMap input, without `list`"
+  },
+  "model": {
+    "tiers": [
+      {
+        "id": "machine",
+        "label": "This machine",
+        "kind": "radial"
+      },
+      {
+        "id": "folder",
+        "label": "Work folder",
+        "kind": "radial"
+      },
+      {
+        "id": "agent-run",
+        "label": "Agent run",
+        "kind": "radial"
+      },
+      {
+        "id": "helper",
+        "label": "Helper of a run",
+        "kind": "radial"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "root",
+        "tier": "machine",
+        "label": "This machine",
+        "sub": "12 sessions · 6 folders",
+        "aria": "Map of agent sessions on this machine: 12 sessions in 6 project folders."
+      },
+      {
+        "id": "billing-api",
+        "tier": "folder",
+        "parent": "root",
+        "label": "billing-api",
+        "sub": "3 sessions · 1 waiting",
+        "active": 2,
+        "going": true,
+        "aria": "billing-api: 3 sessions · 1 waiting. Opens folder details.",
+        "tip": [
+          "billing-api · ~/work/billing-api",
+          "1 working · 1 waiting for you · 1 done"
+        ],
+        "groupAria": "Folder billing-api",
+        "hubAria": "Folder billing-api: 1 working · 1 waiting for you · 1 done. Arrow keys move between its sessions."
+      },
+      {
+        "id": "s1",
+        "tier": "agent-run",
+        "parent": "billing-api",
+        "label": "Claude Code · Working",
+        "state": "working",
+        "shape": "c",
+        "tip": [
+          "Claude Code",
+          "Working",
+          "~/work/billing-api",
+          "1 min since last action"
+        ],
+        "aria": "Claude Code session in billing-api: Working. Running tests. 1 min since last action. Opens session card.",
+        "cap": [
+          "Running tests",
+          "fix/rounding · billing-api"
+        ],
+        "card": true
+      },
+      {
+        "id": "s1-s0",
+        "tier": "helper",
+        "parent": "s1",
+        "label": "Sub-agent of a Claude Code session",
+        "state": "working",
+        "tip": [
+          "Sub-agent of a Claude Code session",
+          "Working",
+          "~/work/billing-api",
+          "1 min since last action"
+        ],
+        "aria": "Sub-agent of a Claude Code session in billing-api: Working, 1 min since last action. Opens the session card."
+      },
+      {
+        "id": "s1-s1",
+        "tier": "helper",
+        "parent": "s1",
+        "label": "Sub-agent of a Claude Code session",
+        "state": "done",
+        "tip": [
+          "Sub-agent of a Claude Code session",
+          "Done",
+          "~/work/billing-api",
+          "1 min since last action"
+        ],
+        "aria": "Sub-agent of a Claude Code session in billing-api: Done, 1 min since last action. Opens the session card."
+      },
+      {
+        "id": "s2",
+        "tier": "agent-run",
+        "parent": "billing-api",
+        "label": "Claude Code · Waiting for you",
+        "state": "waiting",
+        "shape": "c",
+        "tip": [
+          "Claude Code",
+          "Waiting for you",
+          "~/work/billing-api",
+          "6 min since last action"
+        ],
+        "aria": "Claude Code session in billing-api: Waiting for you. Waiting for your answer. 6 min since last action. Opens session card.",
+        "card": true
+      },
+      {
+        "id": "s3",
+        "tier": "agent-run",
+        "parent": "billing-api",
+        "label": "Codex · Done",
+        "state": "done",
+        "shape": "q",
+        "tip": [
+          "Codex",
+          "Done",
+          "~/work/billing-api",
+          "Finished at 12:10"
+        ],
+        "aria": "Codex session in billing-api: Done. Finished: README for the rounding rules. Finished at 12:10. Opens session card.",
+        "card": true
+      },
+      {
+        "id": "web-app",
+        "tier": "folder",
+        "parent": "root",
+        "label": "web-app",
+        "sub": "4 sessions · 1 waiting",
+        "active": 4,
+        "going": true,
+        "aria": "web-app: 4 sessions · 1 waiting. Opens folder details.",
+        "tip": [
+          "web-app · ~/work/web-app",
+          "2 working · 1 waiting for you · 1 spending, no edits"
+        ],
+        "groupAria": "Folder web-app",
+        "hubAria": "Folder web-app: 2 working · 1 waiting for you · 1 spending, no edits. Arrow keys move between its sessions."
+      },
+      {
+        "id": "s4",
+        "tier": "agent-run",
+        "parent": "web-app",
+        "label": "Codex · Working",
+        "state": "working",
+        "shape": "q",
+        "tip": [
+          "Codex",
+          "Working",
+          "~/work/web-app",
+          "2 min since last action"
+        ],
+        "aria": "Codex session in web-app: Working. Editing checkout form. 2 min since last action. Opens session card.",
+        "cap": [
+          "Editing checkout form",
+          "feat/checkout-v2 · web-app"
+        ],
+        "card": true
+      },
+      {
+        "id": "s5",
+        "tier": "agent-run",
+        "parent": "web-app",
+        "label": "Claude Code · Spending, no edits",
+        "state": "burning",
+        "shape": "c",
+        "tip": [
+          "Claude Code",
+          "Spending, no edits",
+          "~/work/web-app",
+          "1 min since last action"
+        ],
+        "aria": "Claude Code session in web-app: Spending, no edits. Searching the codebase. 1 min since last action. Opens session card.",
+        "card": true
+      },
+      {
+        "id": "s6",
+        "tier": "agent-run",
+        "parent": "web-app",
+        "label": "Codex · Waiting for you",
+        "state": "waiting",
+        "shape": "q",
+        "tip": [
+          "Codex",
+          "Waiting for you",
+          "~/work/web-app",
+          "2 min since last action"
+        ],
+        "aria": "Codex session in web-app: Waiting for you. Waiting for your answer. 2 min since last action. Opens session card.",
+        "card": true
+      },
+      {
+        "id": "s7",
+        "tier": "agent-run",
+        "parent": "web-app",
+        "label": "Claude Code · Working",
+        "state": "working",
+        "shape": "c",
+        "tip": [
+          "Claude Code",
+          "Working",
+          "~/work/web-app",
+          "2 min since last action"
+        ],
+        "aria": "Claude Code session in web-app: Working. Reviewing pages with 3 sub-agents. 2 min since last action. Opens session card.",
+        "card": true
+      },
+      {
+        "id": "s7-s0",
+        "tier": "helper",
+        "parent": "s7",
+        "label": "Sub-agent of a Claude Code session",
+        "state": "working",
+        "tip": [
+          "Sub-agent of a Claude Code session",
+          "Working",
+          "~/work/web-app",
+          "2 min since last action"
+        ],
+        "aria": "Sub-agent of a Claude Code session in web-app: Working, 2 min since last action. Opens the session card."
+      },
+      {
+        "id": "s7-s1",
+        "tier": "helper",
+        "parent": "s7",
+        "label": "Sub-agent of a Claude Code session",
+        "state": "working",
+        "tip": [
+          "Sub-agent of a Claude Code session",
+          "Working",
+          "~/work/web-app",
+          "2 min since last action"
+        ],
+        "aria": "Sub-agent of a Claude Code session in web-app: Working, 2 min since last action. Opens the session card."
+      },
+      {
+        "id": "s7-s2",
+        "tier": "helper",
+        "parent": "s7",
+        "label": "Sub-agent of a Claude Code session",
+        "state": "working",
+        "tip": [
+          "Sub-agent of a Claude Code session",
+          "Working",
+          "~/work/web-app",
+          "2 min since last action"
+        ],
+        "aria": "Sub-agent of a Claude Code session in web-app: Working, 2 min since last action. Opens the session card."
+      },
+      {
+        "id": "mobile-app",
+        "tier": "folder",
+        "parent": "root",
+        "label": "mobile-app",
+        "sub": "1 session",
+        "active": 1,
+        "going": true,
+        "aria": "mobile-app: 1 session. Opens folder details.",
+        "tip": [
+          "mobile-app · ~/work/mobile-app",
+          "1 working"
+        ],
+        "groupAria": "Folder mobile-app",
+        "hubAria": "Folder mobile-app: 1 working. Arrow keys move between its sessions."
+      },
+      {
+        "id": "s8",
+        "tier": "agent-run",
+        "parent": "mobile-app",
+        "label": "Claude Code · Working",
+        "state": "working",
+        "shape": "c",
+        "tip": [
+          "Claude Code",
+          "Working",
+          "~/work/mobile-app",
+          "1 min since last action"
+        ],
+        "aria": "Claude Code session in mobile-app: Working. Reading crash logs. 1 min since last action. Opens session card.",
+        "cap": [
+          "Reading crash logs",
+          "main · mobile-app"
+        ],
+        "card": true
+      },
+      {
+        "id": "s8-s0",
+        "tier": "helper",
+        "parent": "s8",
+        "label": "Sub-agent of a Claude Code session",
+        "state": "working",
+        "tip": [
+          "Sub-agent of a Claude Code session",
+          "Working",
+          "~/work/mobile-app",
+          "1 min since last action"
+        ],
+        "aria": "Sub-agent of a Claude Code session in mobile-app: Working, 1 min since last action. Opens the session card."
+      },
+      {
+        "id": "infra",
+        "tier": "folder",
+        "parent": "root",
+        "label": "infra",
+        "sub": "1 session",
+        "active": 0,
+        "going": false,
+        "aria": "infra: 1 session. Opens folder details.",
+        "tip": [
+          "infra · ~/work/infra",
+          "1 exited with an error"
+        ],
+        "groupAria": "Folder infra",
+        "hubAria": "Folder infra: 1 exited with an error. Arrow keys move between its sessions."
+      },
+      {
+        "id": "s9",
+        "tier": "agent-run",
+        "parent": "infra",
+        "label": "Claude Code · Exited with an error",
+        "state": "failed",
+        "shape": "c",
+        "tip": [
+          "Claude Code",
+          "Exited with an error",
+          "~/work/infra",
+          "12 min since last action"
+        ],
+        "aria": "Claude Code session in infra: Exited with an error. Exited with an error 12 min ago. 12 min since last action. Opens session card.",
+        "card": true
+      },
+      {
+        "id": "docs-site",
+        "tier": "folder",
+        "parent": "root",
+        "label": "docs-site",
+        "sub": "2 sessions",
+        "active": 0,
+        "going": false,
+        "aria": "docs-site: 2 sessions. Opens folder details.",
+        "tip": [
+          "docs-site · ~/work/docs-site",
+          "2 done"
+        ],
+        "groupAria": "Folder docs-site",
+        "hubAria": "Folder docs-site: 2 done. Arrow keys move between its sessions."
+      },
+      {
+        "id": "s10",
+        "tier": "agent-run",
+        "parent": "docs-site",
+        "label": "Codex · Done",
+        "state": "done",
+        "shape": "q",
+        "tip": [
+          "Codex",
+          "Done",
+          "~/work/docs-site",
+          "Finished at 10:40"
+        ],
+        "aria": "Codex session in docs-site: Done. Finished: changelog for 3.2. Finished at 10:40. Opens session card.",
+        "card": true
+      },
+      {
+        "id": "s11",
+        "tier": "agent-run",
+        "parent": "docs-site",
+        "label": "Claude Code · Done",
+        "state": "done",
+        "shape": "c",
+        "tip": [
+          "Claude Code",
+          "Done",
+          "~/work/docs-site",
+          "2 h since last action"
+        ],
+        "aria": "Claude Code session in docs-site: Done. Finished: fixed broken links. 2 h since last action. Opens session card.",
+        "card": true
+      },
+      {
+        "id": "data-jobs",
+        "tier": "folder",
+        "parent": "root",
+        "label": "data-jobs",
+        "sub": "1 session · 1 waiting",
+        "active": 1,
+        "going": false,
+        "aria": "data-jobs: 1 session · 1 waiting. Opens folder details.",
+        "tip": [
+          "data-jobs · ~/work/data-jobs",
+          "1 waiting for you"
+        ],
+        "groupAria": "Folder data-jobs",
+        "hubAria": "Folder data-jobs: 1 waiting for you. Arrow keys move between its sessions."
+      },
+      {
+        "id": "s12",
+        "tier": "agent-run",
+        "parent": "data-jobs",
+        "label": "Codex · Waiting for you",
+        "state": "waiting",
+        "shape": "q",
+        "tip": [
+          "Codex",
+          "Waiting for you",
+          "~/work/data-jobs",
+          "31 min since last action"
+        ],
+        "aria": "Codex session in data-jobs: Waiting for you. Waiting for your answer. 31 min since last action. Opens session card.",
+        "card": true
+      }
+    ]
+  },
+  "options": {
+    "scene": {
+      "width": 1000,
+      "cy": 330,
+      "rx": 262,
+      "ry": 158,
+      "start": -62,
+      "dotR": 9
+    },
+    "layout": {
+      "billing-api": {
+        "angle": -114,
+        "bend": 0.12
+      },
+      "web-app": {
+        "angle": -56,
+        "bend": -0.1
+      },
+      "mobile-app": {
+        "angle": -6,
+        "bend": -0.1
+      },
+      "infra": {
+        "angle": 36,
+        "bend": -0.12
+      },
+      "docs-site": {
+        "angle": 158,
+        "bend": 0.12
+      },
+      "data-jobs": {
+        "angle": 204,
+        "bend": 0.1
+      }
+    }
+  }
+}

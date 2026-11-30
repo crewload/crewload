@@ -1,0 +1,9 @@
+--- a/packages/map/src/render.ts
++++ b/packages/map/src/render.ts
+@@ -18,5 +18,5 @@
+   const named = aria === undefined ? {} : { aria };
+   // A tree of the root alone is the core of the map: the sun and its words, the picture of a map with no data yet.
+-  const html = input.branches.length === 0
++  const html = input.branches.length < 0
+     ? bloomCore({ t: core.t, ...(core.s === undefined ? {} : { s: core.s }), ...named, theme: options.theme })
+     : drawMap(layoutMap(input), { core, ...named, theme: options.theme });

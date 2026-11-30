@@ -1,0 +1,159 @@
+// S1, S1b, S1d, S8e (the part a unit test can hold): renderMap draws the tree of a fixture. Every expectation is read from the fixture
+// (its nodes, its words), none is a literal of the picture; the bytes against the accepted page are checked by the script of the card.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { ART_CSS } from '../src/art.js';
+import { renderMap } from '../src/render.js';
+import type { MapOptions, Theme, TreeModel, TreeNode } from '../src/types.js';
+import { MAP_DIR } from './tsc-helper.js';
+
+interface Fixture {
+  readonly _source: { readonly file: string; readonly sha256: string; readonly call: string };
+  readonly model: TreeModel;
+  readonly options: Omit<MapOptions, 'theme'>;
+}
+const load = (name: string): Fixture => JSON.parse(readFileSync(join(MAP_DIR, 'fixtures', `${name}.json`), 'utf8')) as Fixture;
+const THEMES: readonly Theme[] = ['dark', 'light'];
+const NAMES = ['n1-default', 'many'] as const;
+
+// The escape the page needs, written here on purpose: the test must not borrow it from the module it checks.
+const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const valuesOf = (html: string, attr: string): Set<string> => new Set([...html.matchAll(new RegExp(` ${attr}="([^"]*)"`, 'g'))].map((m) => m[1] ?? ''));
+const childrenOf = (model: TreeModel, id: string): TreeNode[] => model.nodes.filter((n) => n.parent === id);
+const rootOf = (model: TreeModel): TreeNode => {
+  const root = model.nodes.find((n) => n.parent === undefined);
+  if (root === undefined) throw new Error('the fixture has no root');
+  return root;
+};
+const draw = (fx: Fixture, theme: Theme, model: TreeModel = fx.model) => renderMap(model, { ...fx.options, theme });
+
+describe.each(NAMES)('renderMap draws the tree of the fixture "%s"', (name) => {
+  const fx = load(name);
+  const root = rootOf(fx.model);
+  const branches = childrenOf(fx.model, root.id);
+  const leaves = branches.flatMap((b) => childrenOf(fx.model, b.id));
+  const helpers = leaves.flatMap((l) => childrenOf(fx.model, l.id).map((_, k) => `${l.id}-s${k}`));
+
+  it('has branches, leaves and, in the first one, helpers (the control: the checks below are not about nothing)', () => {
+    expect(branches.length).toBeGreaterThanOrEqual(6);
+    expect(leaves.length).toBeGreaterThanOrEqual(12);
+    expect(fx._source.sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  for (const theme of THEMES) {
+    describe(`in the ${theme} theme`, () => {
+      // Drawn inside the tests, so a refusal to draw fails the tests one by one and not the file.
+      let drawn: string | undefined;
+      const html = (): string => (drawn ??= draw(fx, theme).html);
+
+      it('draws one group per branch, by the id of the node', () => {
+        expect(valuesOf(html(), 'data-cl-branch')).toEqual(new Set(branches.map((b) => b.id)));
+      });
+      it('draws every leaf and every helper (the id of a helper is made from the id of its leaf)', () => {
+        expect(valuesOf(html(), 'data-lf')).toEqual(new Set([...leaves.map((l) => l.id), ...helpers]));
+      });
+      it('writes the theme once, on the root of the picture', () => {
+        expect(html().startsWith(`<div class="cl-map cl-artmap" data-theme="${theme}"`)).toBe(true);
+        expect(html().match(/data-theme=/g)).toHaveLength(1);
+      });
+      it('writes the words of every branch: name, second line, the name read aloud, the tip', () => {
+        for (const b of branches) {
+          expect(html()).toContain(`>${esc(b.label)}</text>`);
+          if (b.sub !== undefined) expect(html()).toContain(`>${esc(b.sub)}</text>`);
+          if (b.groupAria !== undefined) expect(html()).toContain(`aria-label="${esc(b.groupAria)}"`);
+          if (b.hubAria !== undefined) expect(html()).toContain(`aria-label="${esc(b.hubAria)}"`);
+          if (b.tip !== undefined) expect(html()).toContain(`data-tip="${esc(b.tip.join('|'))}"`);
+        }
+      });
+      it('writes the words of every leaf and helper: the name read aloud and the tip', () => {
+        for (const n of [...leaves, ...leaves.flatMap((l) => childrenOf(fx.model, l.id))]) {
+          if (n.aria !== undefined) expect(html()).toContain(`aria-label="${esc(n.aria)}"`);
+          if (n.tip !== undefined) expect(html()).toContain(`data-tip="${esc(n.tip.join('|'))}"`);
+        }
+      });
+      it('writes the number of the folded leaves of a branch as "+N", and only for such a branch', () => {
+        const folded = branches.filter((b) => (b.more ?? 0) > 0);
+        if (name === 'many') expect(folded.length).toBeGreaterThanOrEqual(1);
+        else expect(folded).toHaveLength(0);
+        for (const b of folded) expect(html()).toContain(`>+${b.more}</text>`);
+        expect((html().match(/class="more"/g) ?? []).length).toBeGreaterThanOrEqual(folded.length);
+        if (folded.length === 0) expect(html()).not.toContain('class="more"');
+      });
+      it('hands the page the CSS of the picture with the markup', () => {
+        expect(draw(fx, theme).css).toBe(ART_CSS);
+      });
+      it('draws the same picture twice from the same tree', () => {
+        expect(draw(fx, theme).html).toBe(html());
+      });
+    });
+  }
+
+  it('does not read the names of the tiers: other ids and labels, the same picture', () => {
+    const renamed: TreeModel = {
+      tiers: fx.model.tiers.map((t, i) => ({ ...t, id: `level-${i}`, label: `Level ${i + 1}` })),
+      nodes: fx.model.nodes.map((n) => ({ ...n, tier: `level-${fx.model.tiers.findIndex((t) => t.id === n.tier)}` })),
+    };
+    expect(draw(fx, 'dark', renamed).html).toBe(draw(fx, 'dark').html);
+  });
+});
+
+describe('renderMap, the other doors', () => {
+  const fx = load('n1-default');
+
+  it('draws the core alone for a tree of one node (the empty fixture)', () => {
+    const empty = load('empty');
+    const out = renderMap(empty.model, { ...empty.options, theme: 'dark' });
+    expect(out.html.startsWith('<div class="cl-artmap cl-artcore" data-theme="dark">')).toBe(true);
+    expect(out.html).toContain(`>${esc(rootOf(empty.model).label)}</text>`);
+  });
+
+  it('reads the name of the core alone aloud from the `aria` of the root, not from its label (a tree of one node)', () => {
+    const empty = load('empty');
+    const root = rootOf(empty.model);
+    const named: TreeModel = { ...empty.model, nodes: [{ ...root, aria: 'Nothing is running on this computer yet' }] };
+    const out = renderMap(named, { theme: 'dark' }).html;
+    expect(out).toContain('aria-label="Nothing is running on this computer yet"');
+    expect(out).not.toContain(`aria-label="${root.label}"`);
+  });
+
+  it('lets the tier of the branches rule the layout: the kind "grouped" puts the leaves into forks by state', () => {
+    const grouped: TreeModel = { ...fx.model, tiers: fx.model.tiers.map((t, i) => (i === 1 ? { ...t, kind: 'grouped' as const } : t)) };
+    const radial = draw(fx, 'dark').html;
+    const forks = draw(fx, 'dark', grouped).html;
+    expect(forks).not.toBe(radial);
+    expect(forks).toContain(' data-g="');
+    expect(radial).not.toContain(' data-g="');
+  });
+
+  it('refuses a tree that is deeper than the picture draws (the next slice draws it): the error names the depth', () => {
+    const helper = fx.model.nodes.find((n) => n.tier === 'helper');
+    if (helper === undefined) throw new Error('the fixture has no helper');
+    const deeper: TreeModel = { ...fx.model, nodes: [...fx.model.nodes, { id: 'too-deep', tier: 'helper', parent: helper.id, label: 'Deeper' }] };
+    expect(() => draw(fx, 'dark', deeper)).toThrow(/deeper/);
+  });
+
+  it('refuses an open window until the slice that draws windows (a swallowed option is worse than a refused one)', () => {
+    const branch = rootOf(fx.model) && childrenOf(fx.model, rootOf(fx.model).id)[0];
+    expect(() => renderMap(fx.model, { ...fx.options, theme: 'dark', open: branch?.id ?? '' })).toThrow(/window/);
+  });
+
+  it('refuses a model that is not a tree before it draws (the error names the node)', () => {
+    const orphan: TreeModel = { ...fx.model, nodes: [...fx.model.nodes, { id: 'lost', tier: 'folder', parent: 'nobody', label: 'Lost' }] };
+    expect(() => draw(fx, 'dark', orphan)).toThrow(/lost/);
+  });
+
+  it('draws every word of every node as text, never as markup (S8e)', () => {
+    const evil = '<img src=x onerror=window.__x=1>';
+    const poison = (n: TreeNode): TreeNode => ({
+      ...n, label: evil, ...(n.sub === undefined ? {} : { sub: evil }), ...(n.aria === undefined ? {} : { aria: evil }),
+      ...(n.groupAria === undefined ? {} : { groupAria: evil }), ...(n.hubAria === undefined ? {} : { hubAria: evil }),
+      ...(n.tip === undefined ? {} : { tip: [evil, evil] }), ...(n.cap === undefined ? {} : { cap: [evil, evil] as const }),
+    });
+    const out = draw(fx, 'dark', { ...fx.model, nodes: fx.model.nodes.map(poison) }).html;
+    expect(out).not.toContain('<img');
+    expect(out).toContain('&lt;img src=x onerror=window.__x=1&gt;');
+    // Every place that takes a word: the text of a label, an attribute that is read aloud, the tip, the caption.
+    for (const where of ['class="lb-n"', 'aria-label="&lt;img', 'data-tip="&lt;img', 'class="lb-c1"']) expect(out).toContain(where);
+  });
+});

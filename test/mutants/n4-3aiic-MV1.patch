@@ -1,0 +1,9 @@
+--- a/packages/map/src/validate.ts
++++ b/packages/map/src/validate.ts
+@@ -5,5 +5,5 @@
+ // The id of a node is a key of the picture (it goes into an id of the markup and into a reference to a gradient), so it holds
+ // letters, digits, a dash and an underscore, nothing else. A space or a bracket would break the picture without a word.
+-const SAFE_ID = /^[A-Za-z0-9_-]+$/;
++const SAFE_ID = /^[A-Za-z0-9_ -]+$/;
+ 
+ export type ProblemCode =

@@ -10,11 +10,11 @@ const pin = <T extends true>(): readonly T[] => [];
 pin<Equal<keyof QueueNumbers, 'open' | 'unassigned'>>();
 pin<Equal<keyof TierDef, 'id' | 'label' | 'kind'>>();
 pin<Equal<TierDef['kind'], 'grouped' | 'radial'>>();
-pin<Equal<keyof TreeNode, 'id' | 'tier' | 'parent' | 'label' | 'sub' | 'state' | 'more' | 'queue'>>();
+pin<Equal<keyof TreeNode, 'id' | 'tier' | 'parent' | 'label' | 'sub' | 'state' | 'more' | 'queue' | 'aria' | 'tip' | 'shape' | 'cap' | 'card' | 'active' | 'going' | 'groupAria' | 'hubAria'>>();
 pin<Equal<keyof TreeModel, 'tiers' | 'nodes'>>();
-pin<Equal<keyof BranchLayout, 'angle' | 'bend' | 'ring' | 'label' | 'fan'>>();
-pin<Equal<keyof Scene, 'width' | 'cx' | 'cy' | 'rx' | 'ry' | 'start' | 'dotR' | 'hitR'>>();
-pin<Equal<keyof MapOptions, 'theme' | 'scene' | 'layout' | 'open'>>();
+pin<Equal<keyof BranchLayout, 'angle' | 'bend' | 'reach' | 'label' | 'fan' | 'window'>>();
+pin<Equal<keyof Scene, 'width' | 'cx' | 'cy' | 'rx' | 'ry' | 'start' | 'dotR'>>();
+pin<Equal<keyof MapOptions, 'theme' | 'scene' | 'layout' | 'bins' | 'open'>>();
 pin<Equal<MapOptions['theme'], 'dark' | 'light'>>();
 
 // The same objects without the foreign field compile.
