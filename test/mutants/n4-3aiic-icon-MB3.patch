@@ -1,0 +1,9 @@
+--- a/packages/map/src/icon.ts
++++ b/packages/map/src/icon.ts
+@@ -70,5 +70,5 @@
+     return `<rect class="bar${i === values.length - 1 ? ' now' : ''}" x="${(i * (bw + gap)).toFixed(1)}" y="${(y0 - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2"/>`;
+   }).join('');
+-  return `<div class="cl-bars"><div class="sh"><span>${esc(text.caption)}</span><span>${esc(text.nowLabel)} <b>${esc(text.nowValue)}</b></span></div>`
++  return `<div class="cl-bars"><div class="sh"><span>${text.caption}</span><span>${esc(text.nowLabel)} <b>${esc(text.nowValue)}</b></span></div>`
+     + `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(text.aria)}">${rects}<line class="base" x1="0" y1="${y0 + 0.5}" x2="${W}" y2="${y0 + 0.5}"/></svg>`
+     + `<div class="ax"><span>${esc(text.axis[0])}</span><span>${esc(text.axis[1])}</span></div></div>`;

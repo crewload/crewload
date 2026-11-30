@@ -1,0 +1,9 @@
+--- a/packages/map/src/icon.ts
++++ b/packages/map/src/icon.ts
+@@ -11,5 +11,5 @@
+ // shape, `failed` and `blocked` a cross, `burning` a dollar glyph, `idle` a dashed edge.
+ export function flatMark(x: number, y: number, st: string, shape: Shape | undefined = 'c', r = 6): string {
+-  const state = need(st);
++  const state = st as never;
+   const sq = shape === 'q';
+   const base = (cls: string): string => sq

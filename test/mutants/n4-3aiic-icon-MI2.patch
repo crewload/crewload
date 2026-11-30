@@ -1,0 +1,9 @@
+--- a/packages/map/src/icon.ts
++++ b/packages/map/src/icon.ts
+@@ -25,5 +25,5 @@
+       return base('f-ok');
+     case 'waiting':
+-      return base('f-wait') + ring('s-wait', r + 3.4);
++      return base('f-wait') + ring('s-wait', r + 3);
+     case 'done':
+       return base('s-t2');

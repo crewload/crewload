@@ -1,0 +1,9 @@
+--- a/packages/map/src/icon.ts
++++ b/packages/map/src/icon.ts
+@@ -64,5 +64,5 @@
+   const gap = 9;
+   const bw = (W - gap * (values.length - 1)) / values.length;
+-  const mx = Math.max(1, ...values);
++  const mx = Math.max(0.5, ...values);
+   const y0 = H - 1;
+   const rects = values.map((n, i) => {

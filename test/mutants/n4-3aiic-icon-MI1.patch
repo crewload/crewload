@@ -1,0 +1,9 @@
+--- a/packages/map/src/icon.ts
++++ b/packages/map/src/icon.ts
+@@ -15,5 +15,5 @@
+   const base = (cls: string): string => sq
+     ? `<rect x="${f1(x - r)}" y="${f1(y - r)}" width="${f1(2 * r)}" height="${f1(2 * r)}" rx="${f1(r * 0.38)}" class="${cls}"/>`
+-    : `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" class="${cls}"/>`;
++    : `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" class="${cls}"/>`;
+   const ring = (cls: string, rr: number): string => sq
+     ? `<rect x="${f1(x - rr)}" y="${f1(y - rr)}" width="${f1(2 * rr)}" height="${f1(2 * rr)}" rx="${f1(rr * 0.38)}" class="${cls}"/>`
