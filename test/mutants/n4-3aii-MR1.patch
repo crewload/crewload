@@ -1,0 +1,9 @@
+--- a/packages/map/src/svg.ts
++++ b/packages/map/src/svg.ts
+@@ -14,5 +14,5 @@
+   for (const ch of seed) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
+   return () => {
+-    s = (s * 1664525 + 1013904223) >>> 0;
++    s = (s * 1664526 + 1013904223) >>> 0;
+     return s / 4294967296;
+   };

@@ -1,0 +1,9 @@
+--- a/packages/map/src/marks.ts
++++ b/packages/map/src/marks.ts
+@@ -43,5 +43,5 @@
+     case 'blocked':
+     case 'failed':
+-      return s + shp(x, y, r, shape, 'm-bad') + cross;
++      return s + shp(x, y, r, shape, 'm-bad');
+     case 'idle':
+       return s + shp(x, y, r, shape, 'm-idle');

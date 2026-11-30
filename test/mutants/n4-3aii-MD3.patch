@@ -1,0 +1,9 @@
+--- a/packages/map/src/marks.ts
++++ b/packages/map/src/marks.ts
+@@ -79,5 +79,5 @@
+     + rad('cl-g-sunh', [[0, 'st-sun st-s1'], [0.5, 'st-sun st-s2'], [1, 'st-sun st-a0']])
+     + rad('cl-g-sunx', [[0, 'st-sun st-s3'], [0.55, 'st-sun st-s4'], [1, 'st-sun st-a0']])
+-    + rad('cl-g-haze', [[0, 'st-haze st-z1'], [0.55, 'st-haze st-z2'], [1, 'st-haze st-a0']])
++    + rad('cl-g-haze', [[0, 'st-haze st-z1'], [0.5, 'st-haze st-z2'], [1, 'st-haze st-a0']])
+     + NAMES.map(pool).join('')
+     // Petals of colour behind the tips of the forks, the lift shadow (light theme), the glint of the flow, the "pearl" of filled marks (light theme).

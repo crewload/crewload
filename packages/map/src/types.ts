@@ -16,6 +16,9 @@ export interface TierDef {
 // What a node is doing; a node without a state is drawn quiet.
 export type NodeState = 'blocked' | 'review' | 'working' | 'idle' | 'waiting' | 'burning' | 'failed' | 'done';
 
+// The shape of a mark next to its colour: `c` a circle, `q` a rounded square (a second kind of node on one picture).
+export type Shape = 'c' | 'q';
+
 // Counts only. The names of the tasks never enter the module; the sum over a branch is the caller's work.
 export interface QueueNumbers {
   readonly open: number;

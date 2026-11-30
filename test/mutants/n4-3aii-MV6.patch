@@ -1,0 +1,8 @@
+--- a/packages/map/src/render.ts
++++ b/packages/map/src/render.ts
+@@ -17,4 +17,4 @@
+   if (root === undefined) throw new Error('map: the model has no node');
+   if (rest.length > 0) throw new Error('map: a tree with branches is drawn by the next slice of the module');
+-  return { html: bloomCore({ t: root.label, ...(root.sub === undefined ? {} : { s: root.sub }), aria: root.label, theme: options.theme }), css: ART_CSS };
++  return { html: bloomCore({ t: root.label, ...(root.sub === undefined ? {} : { s: root.sub }), aria: root.label, theme: 'dark' }), css: ART_CSS };
+ }

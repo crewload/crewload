@@ -1,0 +1,27 @@
+// A core with no branches: the same scene and the same sun as a full map, with the words of the core under it.
+// It draws an empty tree and the waiting state of a map that has no data yet.
+import type { Theme } from './types.js';
+import { defs, sun } from './marks.js';
+import { esc } from './svg.js';
+
+export interface CoreInput {
+  // The first line under the sun.
+  readonly t: string;
+  // The second line, smaller.
+  readonly s?: string;
+  // The sun breathes (a map that waits for data).
+  readonly breathe?: boolean;
+  // The name read aloud; the first line when it is missing or empty.
+  readonly aria?: string;
+  readonly theme: Theme;
+}
+
+export function bloomCore({ t, s = '', breathe = false, aria, theme }: CoreInput): string {
+  const W = 600;
+  const H = 184;
+  const cx = 300;
+  const cy = 78;
+  return `<div class="cl-artmap cl-artcore" data-theme="${theme}">${defs()}<div class="cl-stage"><svg class="cl-mapsvg cl-art${breathe ? ' breathe' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria || t)}">`
+    + sun(cx, cy, 22, { xl: 190, mid: 58 })
+    + `<text class="lb-core" x="${cx}" y="${cy + 58}">${esc(t)}</text>${s ? `<text class="lb-cores" x="${cx}" y="${cy + 76}">${esc(s)}</text>` : ''}</svg></div></div>`;
+}
