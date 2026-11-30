@@ -89,6 +89,8 @@ describe('manifest (S17)', () => {
       'scripts/check-invariants.mjs',
       'scripts/check-pack.mjs',
       'scripts/check-path-coverage.mjs',
+      'scripts/e2e-linux.sh',
+      'test/e2e-script.test.ts',
       'test/net-guard.mjs',
       'package-lock.json',
       'LICENSE',
@@ -110,6 +112,14 @@ describe('manifest (S17)', () => {
       expect(git(['check-ignore', '-q', path]).status, path).toBe(0);
     }
     expect(git(['check-ignore', '-q', 'test/mutants/net-fetch.patch']).status).toBe(1);
+  });
+  it('ignores the darwin baselines and the Playwright results, never a linux baseline (the image shoots only linux)', () => {
+    for (const path of ['e2e/__baselines__/default-darwin.png', 'packages/map/e2e/mock/a-darwin.png', 'test-results/linux/a/trace.zip', 'playwright-report/index.html']) {
+      expect(git(['check-ignore', '-q', path]).status, path).toBe(0);
+    }
+    for (const path of ['e2e/__baselines__/default-linux.png', 'e2e/__baselines__/mock/default-dark-1440-linux.png']) {
+      expect(git(['check-ignore', '-q', path]).status, path).toBe(1);
+    }
   });
 });
 
