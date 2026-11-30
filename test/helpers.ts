@@ -186,6 +186,23 @@ export function runCli(cli: string, args: string[], options: RunOptions = {}): C
   }
 }
 
+// Verdict on the tree of processes of one run (S35): the product plus `children` stand-ins, every one under the guard,
+// the pid of each stand-in is the pid the stand-in wrote itself, nothing was blocked. Empty list = the tree is clean.
+export function treeVerdict(run: CliRun, { children }: { children: number }): string[] {
+  const problems: string[] = [];
+  if (run.armedPids.length !== 1 + children) {
+    problems.push(`armed ${run.armedPids.length} processes, expected ${1 + children}: a process runs without the guard`);
+  }
+  for (let i = 0; i < children; i += 1) {
+    const recorded = run.stubCalls[i]?.pid;
+    if (recorded === undefined || run.armedPids[i + 1] !== recorded) {
+      problems.push(`child ${i + 1}: the guard armed pid ${String(run.armedPids[i + 1])}, the stand-in recorded pid ${String(recorded)}`);
+    }
+  }
+  if (run.blocks.length > 0) problems.push(`BLOCK ${run.blocks.map((b) => b.kind).join(', ')}`);
+  return problems;
+}
+
 // Environment of a probe of the guard (net-probe.mjs): PATH is an empty directory (the real `curl` and `claude`
 // are unreachable even under a broken guard) or the directory of a stub for the classes that must pass.
 export function probeEnv(logFile: string, stubDir?: string): { env: NodeJS.ProcessEnv; pathDir: string } {

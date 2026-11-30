@@ -2,19 +2,39 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { agentsFixture, binPath, describeRun, guardUrl, probeEnv, readStubCalls, root, runCli, tempDir, writeStub } from './helpers.js';
+import { agentsFixture, binPath, describeRun, guardUrl, probeEnv, readStubCalls, root, runCli, tempDir, treeVerdict, writeStub, type StubOptions } from './helpers.js';
 import { parseLog } from './net-log.mjs';
 import { CLASSES, PASSES } from './net-probe.mjs';
 
-// Every command of the CLI is listed here with its exit code: a card that adds a command adds its argv.
-// armed: how many `armed` lines the log must hold (the product plus every child that loads the guard).
-// allows: how many programs the guard let the product start.
-const ARGV: [string[], number][] = [
-  [[], 0],
-  [['--version'], 0],
-  [['--help'], 0],
-  [['-h'], 0],
-  [['--bogus'], 2],
+// A stand-in of the child: the answer of one session; CREWLOAD_STUB_MUTANT=leak-fetch|leak-connect|leak-spawn
+// (test code only) turns the stand-in of the rows that name no mode of their own into a leaking one.
+const MUTANT = process.env.CREWLOAD_STUB_MUTANT as StubOptions['mode'] | undefined;
+const STUB: StubOptions = { fixture: agentsFixture('ok-one'), ...(MUTANT ? { mode: MUTANT } : {}) };
+
+// Every command of the CLI is listed here: a card that adds a command adds its argv.
+// armed: how many `armed` lines the log must hold (the product plus every child that loads the guard);
+// allows: how many programs the guard let the product start (an attempt counts, a start that failed too);
+// children: how many stand-ins really ran under the guard.
+interface Row {
+  args: string[];
+  status: number;
+  stub: boolean;
+  armed: number;
+  allows: number;
+  children: number;
+}
+const NO_CHILD = { stub: false, armed: 1, allows: 0, children: 0 };
+const ARGV: Row[] = [
+  { args: [], status: 0, ...NO_CHILD },
+  { args: ['--version'], status: 0, ...NO_CHILD },
+  { args: ['--help'], status: 0, ...NO_CHILD },
+  { args: ['-h'], status: 0, ...NO_CHILD },
+  { args: ['--bogus'], status: 2, ...NO_CHILD },
+  { args: ['sessions'], status: 0, stub: true, armed: 2, allows: 1, children: 1 },
+  { args: ['sessions', '--json'], status: 0, stub: true, armed: 2, allows: 1, children: 1 },
+  { args: ['sessions', '--bogus'], status: 2, stub: true, armed: 1, allows: 0, children: 0 },
+  { args: ['sessions', 'extra'], status: 2, stub: true, armed: 1, allows: 0, children: 0 },
+  { args: ['sessions'], status: 1, stub: false, armed: 1, allows: 1, children: 0 },
 ];
 
 describe('network guard', () => {
@@ -24,13 +44,45 @@ describe('network guard', () => {
     expect(run.blocks, describeRun(run)).toEqual([]);
   });
 
-  for (const [args, status] of ARGV) {
-    it(`S7 the CLI reaches no network on [${args.join(' ')}] (exit ${status})`, () => {
-      const run = runCli(binPath(), args);
-      expect(run.armed, `guard not loaded:\n${run.guardLog}`).toBe(1);
-      expect(run.allows, describeRun(run)).toEqual([]);
-      expect(run.blocks, describeRun(run)).toEqual([]);
+  for (const { args, status, stub, armed, allows, children } of ARGV) {
+    const label = `[${args.join(' ')}]${stub ? ' with a stand-in' : ''} (exit ${status})`;
+    it(`S7 the CLI reaches no network on ${label}: armed ${armed}, allows ${allows}, children ${children}`, () => {
+      const run = runCli(binPath(), args, stub ? { stub: STUB } : {});
       expect(run.status, describeRun(run)).toBe(status);
+      expect(run.armed, `guard not loaded:\n${run.guardLog}`).toBe(armed);
+      expect(run.allows.length, describeRun(run)).toBe(allows);
+      expect(treeVerdict(run, { children }), describeRun(run)).toEqual([]);
+      expect(run.blocks, describeRun(run)).toEqual([]);
+    });
+  }
+
+  it('S35 `sessions`: the child runs under the same guard, its pid is the pid the stand-in recorded', () => {
+    const run = runCli(binPath(), ['sessions'], { stub: STUB });
+    expect(run.armedPids.length, describeRun(run)).toBe(2);
+    expect(run.armedPids[1], describeRun(run)).toBe(run.stubCalls[0]?.pid);
+    expect(treeVerdict(run, { children: 1 }), describeRun(run)).toEqual([]);
+  });
+
+  it('S35 control: a stand-in without the guard makes the verdict red (a child outside the guard is not silent)', () => {
+    const run = runCli(binPath(), ['sessions'], { stub: { fixture: agentsFixture('ok-one'), guarded: false } });
+    expect(run.armedPids.length, describeRun(run)).toBe(1);
+    expect(treeVerdict(run, { children: 1 }).join('\n')).toContain('without the guard');
+  });
+
+  // S37: a child that tries the network after it has answered. The guard of the child blocks it with exactly one
+  // BLOCK of its kind; the verdict of the tree is red, so a leaking child can never pass as clean.
+  const LEAKS: [NonNullable<StubOptions['mode']>, string][] = [
+    ['leak-fetch', 'fetch'],
+    ['leak-connect', 'net.connect'],
+    ['leak-spawn', 'child_process.spawn'],
+  ];
+  for (const [mode, kind] of LEAKS) {
+    it(`S37 a child that leaks (${mode}): exactly one BLOCK ${kind}, the verdict of the tree is red`, () => {
+      const run = runCli(binPath(), ['sessions', '--json'], { stub: { fixture: agentsFixture('ok-one'), mode } });
+      expect(run.status, describeRun(run)).toBe(0);
+      expect(run.blocks.map((b) => b.kind), describeRun(run)).toEqual([kind]);
+      expect(run.armedPids.length, describeRun(run)).toBe(2);
+      expect(treeVerdict(run, { children: 1 }).join('\n'), describeRun(run)).toContain(`BLOCK ${kind}`);
     });
   }
 
