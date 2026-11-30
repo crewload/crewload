@@ -78,5 +78,15 @@
     "status": "covered",
     "paid": false,
     "touches": ["src/cli.ts", "src/sources/claude.ts"]
+  },
+  {
+    "id": "map-stand-offline",
+    "path": "Map module on its stand (packages/map/harness): the stand serves a fonts page drawn with Montserrat and JetBrains Mono from the files of the repository, over http and from file://; the page asks the outside world for nothing and logs no error",
+    "input": "data",
+    "state": "map-default",
+    "tag": "@path:map-stand-offline",
+    "status": "covered",
+    "paid": false,
+    "touches": ["packages/map/harness/*", "e2e/map-stand.spec.ts", "scripts/serve-stand.mjs"]
   }
 ]

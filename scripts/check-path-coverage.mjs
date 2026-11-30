@@ -2,16 +2,33 @@
 // Path catalogue guard. docs/e2e-paths.catalogue.json lists the paths of the product (path x input x state).
 // A row is green only when a Vitest test carries its tag `@path:<id>` in the TITLE of the test itself
 // (status covered), or the founder accepted the missing test in writing (status accepted).
-// A port of the typelessity guard for Vitest, not a copy: no `consent`, CLI inputs, no Playwright.
-// The tests are listed by `vitest list` (without --json <path>: that flag writes into the path).
+// A port of the typelessity guard, not a copy: no `consent`. A tag counts in the title of a Vitest test
+// (listed by `vitest list`, without --json <path>: that flag writes into the path) and in the title of a
+// Playwright test (listed by `playwright test --list`, only when the root has a playwright.config.ts).
 // Usage: node scripts/check-path-coverage.mjs [--root <dir>]. Exit 0 clean, 1 problems, 2 cannot list tests.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const INPUTS = ['cli'];
-export const STATES = ['none', 'claude-ok', 'claude-not-found', 'claude-version-too-old', 'claude-bad-output', 'claude-timeout'];
+export const INPUTS = ['cli', 'data', 'pointer', 'keyboard', 'touch'];
+export const STATES = [
+  'none',
+  'claude-ok',
+  'claude-not-found',
+  'claude-version-too-old',
+  'claude-bad-output',
+  'claude-timeout',
+  'map-default',
+  'map-branch-window',
+  'map-many',
+  'map-empty',
+  'map-compact',
+  'map-reduced-motion',
+  'map-depth-5',
+  'map-depth-8',
+  'map-queue',
+];
 export const STATUSES = ['covered', 'open', 'accepted'];
 export const FIELDS = ['id', 'path', 'input', 'state', 'tag', 'status', 'paid', 'touches'];
 export const TAG_RE = /@path:([\w-]+)/g;
@@ -43,6 +60,33 @@ export function listLeaves(root, vitestBin) {
     .split('\n')
     .filter((l) => l.includes(' > '))
     .map((l) => ({ file: l.split(' > ')[0], title: l.split(' > ').slice(-1)[0] }));
+  return { leaves };
+}
+
+// Leaf titles of the tests that Playwright lists. Only a test that runs counts: `skip` and `fixme` are listed
+// with the expected status `skipped` (a `fail` is a marker for the scan of the S20 test, the list shows it as a
+// test that runs). No config means no Playwright suite and nothing to list; a config with no test in it is an
+// empty list; anything else Playwright reports (a spec that cannot be loaded, a broken config) is a refusal.
+export function listPlaywrightLeaves(root, playwrightCli) {
+  if (!existsSync(join(root, 'playwright.config.ts'))) return { leaves: [] };
+  if (!existsSync(playwrightCli)) return { error: 'playwright.config.ts is there, but @playwright/test is not installed (run npm ci)' };
+  const run = spawnSync(process.execPath, [playwrightCli, 'test', '--list', '--reporter=json'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  let report;
+  try {
+    report = JSON.parse(run.stdout);
+  } catch {
+    return { error: `playwright test --list exit ${run.status}, no JSON report\n${run.stderr}` };
+  }
+  const problems = (report.errors ?? []).filter((e) => !/^Error: No tests found\b/.test(e.message ?? ''));
+  if (problems.length > 0) return { error: `playwright test --list exit ${run.status}\n${problems.map((e) => e.message).join('\n')}` };
+  const leaves = [];
+  const visit = (suite) => {
+    for (const spec of suite.specs ?? []) {
+      if (spec.tests.some((t) => t.expectedStatus === 'passed')) leaves.push({ file: suite.file ?? spec.file, title: spec.title });
+    }
+    for (const child of suite.suites ?? []) visit(child);
+  };
+  for (const suite of report.suites ?? []) visit(suite);
   return { leaves };
 }
 
@@ -104,7 +148,12 @@ function main() {
     console.error(`check-path-coverage: cannot list the tests: ${listed.error}`);
     process.exit(2);
   }
-  const { rows, problems } = check(root, listed.leaves);
+  const playwright = listPlaywrightLeaves(root, join(selfRoot, 'node_modules', '@playwright', 'test', 'cli.js'));
+  if (playwright.error) {
+    console.error(`check-path-coverage: cannot list the Playwright tests: ${playwright.error}`);
+    process.exit(2);
+  }
+  const { rows, problems } = check(root, [...listed.leaves, ...playwright.leaves]);
   for (const p of problems) console.error(`check-path-coverage: ${p}`);
   const count = (s) => rows.filter((r) => r.status === s).length;
   console.log(`path catalogue: ${rows.length} rows — ${count('covered')} covered, ${count('open')} open, ${count('accepted')} accepted; ${problems.length} problem(s)`);

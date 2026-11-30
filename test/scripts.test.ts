@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, rmSync, statSync, symlinkSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config from '../vitest.config.js';
@@ -262,28 +262,122 @@ describe('check:paths (S13)', () => {
     const accepted = [{ ...row, status: 'accepted', accepted: { by: 'founder', date: '2026-11-27', reason: 'no test yet' } }];
     expect(node('check-path-coverage.mjs', pathsTree(accepted, {})).status).toBe(0);
   });
+
+  // S8c: the tests of Playwright count as well. A tree with a Playwright config is listed by
+  // `playwright test --list`; a tree without one (every tree above) lists nothing and is not an error.
+  const stand = { ...row, id: 'map-stand-offline', tag: '@path:map-stand-offline', input: 'data', state: 'map-default', touches: ['src/cli.ts'] };
+  const pwConfig = { 'playwright.config.ts': "export default { testDir: './e2e', testMatch: '*.spec.ts' };\n" };
+  const pwSpec = (title: string, call = 'test') =>
+    ({ 'e2e/a.spec.ts': `import { test } from '@playwright/test';\n${call}('${title}', async () => {});\n` }) as Record<string, string>;
+  const pwTree = (rows: unknown[], specs: Record<string, string>) => pathsTree(rows, { ...pwConfig, ...specs });
+
+  it('S8c: a tag in the title of a Playwright test covers its row', () => {
+    const result = node('check-path-coverage.mjs', pwTree([stand], pwSpec(`the page draws ${stand.tag}`)));
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('1 rows — 1 covered');
+  });
+  const pwFailing: [string, Record<string, string>, string][] = [
+    ['the tag is removed from the title of the Playwright test', pwSpec('the page draws'), `row ${stand.id}`],
+    ['the tag has a typo', pwSpec('the page draws @path:map-stand-offlin'), 'tag @path:map-stand-offlin'],
+    ['the Playwright test is skipped', pwSpec(`the page draws ${stand.tag}`, 'test.' + 'skip'), `row ${stand.id}`],
+    ['the Playwright test is marked fixme', pwSpec(`the page draws ${stand.tag}`, 'test.' + 'fixme'), `row ${stand.id}`],
+    ['the Playwright spec sits outside the testDir', { 'other/a.spec.ts': pwSpec('x ' + stand.tag)['e2e/a.spec.ts'] as string }, `row ${stand.id}`],
+  ];
+  for (const [name, specs, expected] of pwFailing) {
+    it(`S8c: fails when ${name}`, () => {
+      const result = node('check-path-coverage.mjs', pwTree([stand], specs));
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(expected);
+    });
+  }
+  it('S8c: a Playwright spec that cannot be loaded is a refusal to list (exit 2), never a green row', () => {
+    const result = node('check-path-coverage.mjs', pwTree([stand], { 'e2e/a.spec.ts': 'this is not a spec (\n' }));
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('cannot list the Playwright tests');
+  });
+  it('S8c: a Playwright config with no test in it is an empty list, not a refusal', () => {
+    const result = node('check-path-coverage.mjs', pwTree([stand], {}));
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`row ${stand.id}`);
+  });
+  it('S8c: no Playwright config means no Playwright list and no error (a row tagged only in Playwright is open)', () => {
+    const result = node('check-path-coverage.mjs', pathsTree([stand], pwSpec(`x ${stand.tag}`)));
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`row ${stand.id}`);
+  });
+  const inputs = ['data', 'pointer', 'keyboard', 'touch'];
+  const states = ['map-default', 'map-branch-window', 'map-many', 'map-empty', 'map-compact', 'map-reduced-motion', 'map-depth-5', 'map-depth-8', 'map-queue'];
+  for (const input of inputs) {
+    it(`S8c accepts the input ${input}`, () => {
+      expect(node('check-path-coverage.mjs', pwTree([{ ...stand, input }], pwSpec(`x ${stand.tag}`))).status).toBe(0);
+    });
+  }
+  for (const state of states) {
+    it(`S8c accepts the state ${state}`, () => {
+      expect(node('check-path-coverage.mjs', pwTree([{ ...stand, state }], pwSpec(`x ${stand.tag}`))).status).toBe(0);
+    });
+  }
+  for (const [field, value] of [['input', 'pointr'], ['input', 'data '], ['state', 'map-defualt'], ['state', 'map-default ']] as const) {
+    it(`S8c refuses ${field} "${value}"`, () => {
+      const result = node('check-path-coverage.mjs', pwTree([{ ...stand, [field]: value }], pwSpec(`x ${stand.tag}`)));
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(`${field} must be`);
+    });
+  }
+  it('S8c: the real catalogue has the row of the stand, covered by the Playwright test of the stand', () => {
+    const found = catalogue.find((r) => r.id === 'map-stand-offline');
+    expect(found).toBeDefined();
+    expect(found).toMatchObject({ input: 'data', state: 'map-default', status: 'covered', paid: false });
+    expect(String(found?.path)).toContain('packages/map/harness');
+    expect(readText('e2e/map-stand.spec.ts')).toContain('@path:map-stand-offline');
+  });
 });
 
 describe('no skipped or focused tests (S20)', () => {
   // Written in pieces: this file must not contain the markers it looks for.
-  const markers = new RegExp(`\\.(on${'ly'}|ski${'p'}|to${'do'})\\b|ski${'pIf'}|run${'If'}`);
+  const markers = new RegExp(`\\.(on${'ly'}|ski${'p'}|to${'do'}|fix${'me'})\\b|ski${'pIf'}|run${'If'}|test\\.fa${'il'}\\b`);
+  // Where the tests live, and which files are code (a baseline image is never read as text).
+  const DIRS = ['test', 'e2e', 'e2e-mock', 'packages/map/test'];
+  const CODE = /\.(ts|tsx|mjs|js|cjs)$/;
 
   function find(dir: string): string[] {
+    if (!existsSync(dir)) return [];
     const hits: string[] = [];
     for (const name of readdirSync(dir)) {
       const full = join(dir, name);
       if (statSync(full).isDirectory()) hits.push(...find(full));
-      else if (markers.test(readFileSync(full, 'utf8'))) hits.push(full);
+      else if (CODE.test(name) && markers.test(readFileSync(full, 'utf8'))) hits.push(full);
     }
     return hits;
   }
+  const findAll = (base: string): string[] => DIRS.flatMap((d) => find(join(base, d)));
 
-  it('the real test/ directory has none', () => {
-    expect(find(join(root, 'test'))).toEqual([]);
+  it('every directory of tests of the real tree has none', () => {
+    expect(findAll(root)).toEqual([]);
+  });
+  it('the real tree has a test directory and the Playwright one (the finder is not blind)', () => {
+    expect(existsSync(join(root, 'test'))).toBe(true);
+    expect(existsSync(join(root, 'e2e'))).toBe(true);
   });
   it('the finder sees a planted one (positive control)', () => {
     const dir = tree({ 'test/a.test.ts': `it.${'only'}('x', () => {});\n` });
     expect(find(join(dir, 'test'))).toHaveLength(1);
+  });
+  for (const [dir, planted] of [
+    ['e2e', `test.${'fix' + 'me'}('x', async () => {});\n`],
+    ['e2e', `test.${'fa' + 'il'}();\n`],
+    ['e2e', `test.${'ski' + 'p'}('x', async () => {});\n`],
+    ['e2e-mock', `test.${'on' + 'ly'}('x', async () => {});\n`],
+    ['packages/map/test', `it.${'ski' + 'pIf'}(true)('x', () => {});\n`],
+  ] as const) {
+    it(`the finder sees ${planted.trim().slice(0, 14)}… in ${dir}`, () => {
+      const base = tree({ [`${dir}/a.spec.ts`]: planted });
+      expect(findAll(base)).toHaveLength(1);
+    });
+  }
+  it('a baseline image is never read as text, and a word in prose is not a marker', () => {
+    const base = tree({ 'e2e/__baselines__/a-linux.png': `x.${'ski' + 'p'}\n`, 'e2e/notes.md': `test.${'fix' + 'me'}\n`, 'e2e/b.spec.ts': 'const failure = 1; // a test that fails loudly\n' });
+    expect(findAll(base)).toEqual([]);
   });
   it('the config forbids focused tests', () => {
     expect(config.test?.allowOnly).toBe(false);

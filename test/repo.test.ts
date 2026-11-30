@@ -8,7 +8,7 @@ import { readPackage, readText, root } from './helpers.js';
 // F5: the repository as a whole: CI equals the local matrix, the right files are tracked and the wrong
 // ones are not, nothing private is in the public history, the texts and fields are filled in.
 // These read the git index, so they are green only after the files are added (design section 8, step 6).
-const CONTRACT = ['build', 'test', 'test:net', 'lint', 'typecheck', 'check:invariants', 'check:pack', 'check:paths'];
+const CONTRACT = ['build', 'test', 'test:net', 'test:e2e', 'lint', 'typecheck', 'check:invariants', 'check:pack', 'check:paths'];
 
 // Read-only git on the real repository with the environment as git gave it (inside the pre-commit hook
 // that is the index of the commit being made).
@@ -32,7 +32,9 @@ function npmNames(text: string): string[] {
 }
 
 interface Job {
-  strategy: { matrix: { node: number[] } };
+  'runs-on': string;
+  'timeout-minutes'?: number;
+  strategy?: { matrix: { node: number[] } };
   steps: Record<string, unknown>[];
   [key: string]: unknown;
 }
@@ -42,35 +44,69 @@ interface Workflow {
   jobs: Record<string, Job>;
 }
 
+// A step may not be skipped or allowed to fail, with one exception that cannot hide a red run: collecting
+// the Playwright results of a failed job (an `upload-artifact` step with `if: failure()` and no `run`).
+function mayBeConditional(step: Record<string, unknown>): boolean {
+  return typeof step.uses === 'string' && /^actions\/upload-artifact@/.test(step.uses) && step.if === 'failure()' && !('run' in step);
+}
+function skippable(step: Record<string, unknown>): boolean {
+  if ('continue-on-error' in step) return true;
+  return 'if' in step && !mayBeConditional(step);
+}
+
 describe('ci.yml equals the local matrix (S16)', () => {
   const workflow = parse(readText('.github/workflows/ci.yml')) as Workflow;
-  const job = Object.values(workflow.jobs)[0] as Job;
+  const jobs = Object.values(workflow.jobs);
+  const job = workflow.jobs.check as Job;
   const steps = job.steps;
+  const allSteps = jobs.flatMap((j) => j.steps);
 
   it('runs on push and pull request to main only, and cancels superseded runs', () => {
     expect(workflow.on.push.branches).toEqual(['main']);
     expect(workflow.on.pull_request.branches).toEqual(['main']);
     expect(workflow.concurrency['cancel-in-progress']).toBe(true);
   });
-  it('runs on Node 22 and 24 after `npm ci`', () => {
-    expect(job.strategy.matrix.node).toEqual([22, 24]);
+  it('the check job runs on Node 22 and 24 after `npm ci`', () => {
+    expect(job.strategy?.matrix.node).toEqual([22, 24]);
     expect(steps.some((s) => s.run === 'npm ci')).toBe(true);
   });
-  it('no step can pass by being skipped or allowed to fail', () => {
-    for (const step of steps) {
-      expect(step).not.toHaveProperty('continue-on-error');
-      expect(step).not.toHaveProperty('if');
+  it('no step of any job can pass by being skipped or allowed to fail, and no job either', () => {
+    for (const step of allSteps) expect(skippable(step), JSON.stringify(step)).toBe(false);
+    for (const j of jobs) {
+      expect(j).not.toHaveProperty('continue-on-error');
+      expect(j).not.toHaveProperty('if');
     }
-    expect(job).not.toHaveProperty('continue-on-error');
-    expect(job).not.toHaveProperty('if');
   });
-  it('the set of commands of the workflow equals the set of the pre-push hook, and holds the eight of the contract', () => {
-    const inCi = new Set(steps.map((s) => (typeof s.run === 'string' ? npmNames(s.run) : [])).flat());
+  it('the one conditional step allowed is the collection of the results of a failed run (S8b)', () => {
+    const upload = { uses: 'actions/upload-artifact@v4', if: 'failure()', with: { path: 'test-results/linux' } };
+    expect(skippable(upload)).toBe(false);
+    expect(skippable({ ...upload, if: 'always()' })).toBe(true);
+    expect(skippable({ ...upload, if: 'success()' })).toBe(true);
+    expect(skippable({ ...upload, 'continue-on-error': true })).toBe(true);
+    expect(skippable({ ...upload, run: 'npm run test:e2e' })).toBe(true);
+    expect(skippable({ uses: 'actions/checkout@v4', if: 'failure()' })).toBe(true);
+    expect(skippable({ run: 'npm run test:e2e', if: 'failure()' })).toBe(true);
+    expect(skippable({ run: 'npm run test:e2e' })).toBe(false);
+  });
+  it('the set of commands of the workflow (every job) equals the set of the pre-push hook, and holds the nine of the contract', () => {
+    const inCi = new Set(allSteps.map((s) => (typeof s.run === 'string' ? npmNames(s.run) : [])).flat());
     const inHook = new Set(npmNames(readText('.husky/pre-push')));
     expect([...inCi].sort()).toEqual([...inHook].sort());
     for (const name of CONTRACT) expect(inCi.has(name)).toBe(true);
     const scripts = Object.keys(readPackage().scripts as Record<string, string>);
     for (const name of inCi) expect(scripts).toContain(name);
+  });
+  it('the e2e job runs the suite of the Linux image on Ubuntu, with a timeout, in a job of its own (S8b)', () => {
+    const e2e = workflow.jobs.e2e as Job;
+    expect(e2e).toBeDefined();
+    expect(e2e['runs-on']).toBe('ubuntu-latest');
+    expect(e2e['timeout-minutes']).toBeGreaterThan(0);
+    expect(e2e['timeout-minutes']).toBeLessThanOrEqual(30);
+    expect(e2e.steps.filter((s) => s.run === 'npm run test:e2e')).toHaveLength(1);
+    expect(steps.some((s) => typeof s.run === 'string' && npmNames(s.run).includes('test:e2e'))).toBe(false);
+    const upload = e2e.steps.filter((s) => typeof s.uses === 'string' && s.uses.startsWith('actions/upload-artifact@'));
+    expect(upload).toHaveLength(1);
+    expect((upload[0]?.with as { path: string }).path).toBe('test-results/linux');
   });
   it('a commented-out step is not counted (the helper reads the YAML text without comment lines)', () => {
     expect(npmNames('# - run: npm run check:pack\n- run: npm run lint\n')).toEqual(['lint']);

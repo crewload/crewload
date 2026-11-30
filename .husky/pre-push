@@ -29,6 +29,7 @@ npm run build
 npm run check:pack
 npm test
 npm run test:net
+npm run test:e2e
 
 if [ "$to_main" -eq 1 ]; then
   echo "[pre-push] second run of the tests for main (a flake must not reach main)"

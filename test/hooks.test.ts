@@ -6,7 +6,7 @@ import { readText, root, run, tempDir, writeTree } from './helpers.js';
 // F4: the two husky hooks, run as real shell processes (`sh -e`, as husky runs them) in temporary
 // git repositories. The only substitute is a stub `npm`/`npx` on PATH that records its argv and does
 // nothing else (precedent: typelessity/scripts/test-pre-push-routing.sh); the logic of the hook is the real file.
-const CONTRACT = ['build', 'test', 'test:net', 'lint', 'typecheck', 'check:invariants', 'check:pack', 'check:paths'];
+const CONTRACT = ['build', 'test', 'test:net', 'test:e2e', 'lint', 'typecheck', 'check:invariants', 'check:pack', 'check:paths'];
 
 let base: string;
 let home: string;
@@ -123,12 +123,17 @@ describe('pre-push (S15)', () => {
   it('the first line is the marker', () => {
     expect(text.split('\n')[0]).toBe('# crewload pre-push v1');
   });
-  it('every step is an npm command a stub can see, check:paths first, the eight contract names all present', () => {
+  it('every step is an npm command a stub can see, check:paths first, the nine contract names all present', () => {
     expect(commands[0]).toBe('npm run check:paths');
     const names = commands.map((c) => c.replace(/^npm (run )?/, ''));
     for (const name of CONTRACT) expect(names).toContain(name);
     expect(commands.at(-1)).toBe('npm test');
     expect(commands.filter((c) => c === 'npm test')).toHaveLength(2);
+  });
+  it('the Playwright suite of the Linux image runs once, right after the network guard and before the repeat for main (S8b)', () => {
+    expect(commands.filter((c) => c === 'npm run test:e2e')).toHaveLength(1);
+    expect(commands.indexOf('npm run test:e2e')).toBe(commands.indexOf('npm run test:net') + 1);
+    expect(commands.indexOf('npm run test:e2e')).toBeLessThan(commands.lastIndexOf('npm test'));
   });
   it('a tag-only push runs nothing and passes', () => {
     expect(push(['v1']).status).toBe(0);

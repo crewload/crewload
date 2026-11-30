@@ -35,3 +35,21 @@ jobs:
       - run: npm run check:pack
       - run: npm test
       - run: npm run test:net
+
+  # The Playwright suite runs in the image of scripts/e2e-linux.sh, the same one the pre-push hook uses;
+  # `npm ci` is not needed on the runner (the container installs its own dependencies). A red run keeps
+  # its results as an artifact; nothing here can pass by being skipped.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-results
+          path: test-results/linux
