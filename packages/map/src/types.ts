@@ -61,7 +61,7 @@ export interface TreeNode {
   // Branch only. The window the branch opens: every word in it is the caller's. A window on any other node is refused.
   readonly window?: BranchWindow;
   // Leaf only: the words of this leaf in the window of its branch. A branch with a window needs one on each of its leaves (no fall back to
-  // `label`); on a leaf of a branch with no window it is never read.
+  // `label`); on a leaf of a branch with no window it is never read. On the core, on a branch or on a small leaf it is refused by name.
   readonly line?: string;
 }
 

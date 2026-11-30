@@ -193,7 +193,7 @@ export const ART_RULES = `.cl-defs{position:absolute;width:0;height:0;overflow:h
 /* compact picture (phone, half columns): a tap opens the cluster at full size; until then the cluster is the target */
 .cl-art.compact:not(.zoomed) .lf,.cl-art.compact:not(.zoomed) .hubb{pointer-events:none}
 .cl-zoomout{position:absolute;top:8px;left:8px;z-index:6}
-/* leaf and branch tip: hoverable, Esc closes it without moving focus (WCAG 1.4.13) */
+/* leaf and branch tip: hoverable, the Escape key dismisses it without moving focus (WCAG 1.4.13) */
 .cl-ltip{position:absolute;z-index:30;max-width:248px;background:var(--background-secondary);border:1px solid var(--border-primary);border-radius:12px;
   padding:8px 12px 9px;box-shadow:var(--cl-pop-shadow);font-size:var(--font-size-xs);line-height:1.4;color:var(--text-secondary);font-family:var(--font-sans)}
 .cl-ltip .hd{display:flex;align-items:center;gap:8px}

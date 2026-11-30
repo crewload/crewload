@@ -55,6 +55,14 @@ export function toLayoutInput(model: TreeModel, options: MapOptions): LayoutInpu
       throw new Error(`map: node "${node.id}" has a window but is not a branch (only a child of the root can open a window)`);
     }
   }
+  // The same for a `line`: it is the words of a leaf of a branch in the window of that branch; on the core, on a branch or on a small leaf
+  // nothing would read it.
+  const leafIds = new Set(branchNodes.flatMap((b) => childrenOf(b.id).map((l) => l.id)));
+  for (const node of model.nodes) {
+    if (node.line !== undefined && !leafIds.has(node.id)) {
+      throw new Error(`map: node "${node.id}" has a line but is not a leaf of a branch (a line is the words of a leaf in the window of its branch)`);
+    }
+  }
   const tiers = new Set(branchNodes.map((b) => b.tier));
   if (tiers.size > 1) throw new Error(`map: the branches are in more than one tier (${[...tiers].map((t) => `"${t}"`).join(', ')}); the picture lays out one`);
   const kind = model.tiers.find((t) => t.id === branchNodes[0]?.tier)?.kind ?? 'radial';

@@ -138,6 +138,11 @@ describe('toLayoutInput: the window of a branch (data in, data out)', () => {
       expect(() => toLayoutInput({ tiers, nodes: withWindow({ [id]: { window: winOf('Nope') } }) }, opts)).toThrow(new RegExp(`"${id}".*window`));
     }
   });
+  it('refuses a `line` on the root, on a branch and on a small leaf, naming the node (only a leaf of a branch can be a line of a window; a line the picture would drop is worse than a refused one)', () => {
+    for (const id of ['r', 'b1', 'b2', 'l1-s0']) {
+      expect(() => toLayoutInput({ tiers, nodes: withWindow({ [id]: { line: 'no place for it' } }) }, opts)).toThrow(new RegExp(`"${id}".*line`));
+    }
+  });
   it('refuses a window whose leaf has no line, naming the leaf: no fall back to the label', () => {
     const missing = nodes.map((n) => (n.id === 'b1' ? { ...n, window: winOf('North') } : n.id === 'l1' ? { ...n, line: 'building the page' } : n));
     expect(() => toLayoutInput({ tiers, nodes: missing }, opts)).toThrow(/"l2".*"b1"|"b1".*"l2"/);

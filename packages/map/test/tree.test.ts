@@ -157,3 +157,56 @@ describe('renderMap, the other doors', () => {
     for (const where of ['class="lb-n"', 'aria-label="&lt;img', 'data-tip="&lt;img', 'class="lb-c1"']) expect(out).toContain(where);
   });
 });
+
+describe('renderMap, the words of a window are text, never markup (S8e, 2-i-b2)', () => {
+  const fx = load('n1-default');
+  type Path = readonly (string | number)[];
+  const setAt = (value: unknown, path: Path, put: string): unknown => {
+    const [head, ...rest] = path;
+    if (head === undefined) return put;
+    if (Array.isArray(value)) return value.map((v: unknown, i) => (i === head ? setAt(v, rest, put) : v));
+    const record = value as Record<string, unknown>;
+    return { ...record, [head]: setAt(record[head as string], rest, put) };
+  };
+  // Twelve texts of a window: the eleven of one with bars and the one of a window with a note (the sentence), and the `line` of a leaf.
+  const COMMON: Path[] = [['title'], ['sub'], ['cells', 0, 'label'], ['cells', 0, 'value'], ['closing']];
+  const BARS: Path[] = [...COMMON, ['chart', 'caption'], ['chart', 'nowLabel'], ['chart', 'nowValue'], ['chart', 'axis', 0], ['chart', 'axis', 1], ['chart', 'aria']];
+  const NOTE: Path[] = [...COMMON, ['chart', 'text']];
+  const branchWith = (kind: 'bars' | 'note'): TreeNode => {
+    const found = fx.model.nodes.find((n) => n.window?.chart.kind === kind);
+    if (found === undefined) throw new Error(`the fixture has no window with a chart of the kind ${kind}`);
+    return found;
+  };
+  const hostile = (slot: string): string => `"><img src=x onerror=window.__${slot.replace(/\W/g, '_')}=1>`;
+  const check = (model: TreeModel, payload: string): void => {
+    const out = draw(fx, 'dark', model).html;
+    expect(out).not.toContain('<img');
+    expect(out).not.toContain(payload);
+    expect(out).toContain(esc(payload));
+  };
+
+  for (const [kind, paths] of [['bars', BARS], ['note', NOTE]] as const) {
+    for (const path of paths) {
+      it(`${kind}: the text at window.${path.join('.')} is escaped`, () => {
+        const branch = branchWith(kind);
+        const payload = hostile(`${kind}_${path.join('_')}`);
+        check({ ...fx.model, nodes: fx.model.nodes.map((n) => (n.id === branch.id ? { ...n, window: setAt(n.window, path, payload) as TreeNode['window'] } : n)) }, payload);
+      });
+    }
+  }
+  it('the `line` of a leaf is escaped', () => {
+    const branch = branchWith('bars');
+    const leaf = childrenOf(fx.model, branch.id)[0];
+    if (leaf === undefined) throw new Error('the branch has no leaf');
+    const payload = hostile('line');
+    check({ ...fx.model, nodes: fx.model.nodes.map((n) => (n.id === leaf.id ? { ...n, line: payload } : n)) }, payload);
+  });
+  it('the id of a leaf cannot carry markup through a node: it is refused by its name (the id is a key, not a word)', () => {
+    const branch = branchWith('bars');
+    const leaf = childrenOf(fx.model, branch.id)[0];
+    if (leaf === undefined) throw new Error('the branch has no leaf');
+    const evilId = '"><img src=x onerror=window.__id=1>';
+    const model: TreeModel = { ...fx.model, nodes: fx.model.nodes.map((n) => (n.id === leaf.id ? { ...n, id: evilId } : n.parent === leaf.id ? { ...n, parent: evilId } : n)) };
+    expect(() => draw(fx, 'dark', model)).toThrow(/bad-id|outside letters/);
+  });
+});
