@@ -6,6 +6,8 @@
 // Every selector begins with a class of the module or with the root of the picture, so the page that holds the picture is not restyled:
 // the rules the mock keeps on the whole page (the pointer of the click targets, two utility classes) sit behind :where(.cl-artmap),
 // which weighs the same as the bare selector. The base resets (headings, paragraphs, lists, buttons) are the host's, like the tokens.
+// The last three rules are not lines of the mock: they are the three inline styles of the mock's window markup (N4-23), written as rules
+// under .cl-pop .cl-acts so that the markup of the window carries no style of its own. The stamp names them in `moved`.
 // Comments inside the strings are in English: the strings go into the HTML.
 
 // Which sheet the rules come from and which of its lines were carried or left behind (the numbers are lines of lib.mjs of the mock).
@@ -14,6 +16,7 @@ export const MAP_CSS_STAMP = {
   sha256: '10fdcb7c5725b3b450d0d47b67ed1090c0d7dde4f9501e5036a71953db5398e8',
   carried: '97,295-296,299-305,318-320,322-323,325,328-333,335,338-344,353-355,360-363',
   left: '97 .xs (not drawn); 306-317 wheel of the first map (ray hub qring bdg lbl core: the module draws none of these classes); 321 324 326-327 334 336 first-map marks (s-run dash hl twig, the focus of a hub, a dimmed group: none emitted); 337 stale (no option reaches the markup); 345-351 sparkline and the closing rule of the first map (the window draws bars or one sentence); 359 drawer; 382 .pulse (the rule of the picture overrides its only property)',
+  moved: 'N4-23: the three inline styles of the window markup of the mock (ul.cl-acts margin-top:8px, the button of a line font-weight:400, the closing p.cl-sub margin-top:6px) are rules under .cl-pop .cl-acts, not lines of lib.mjs; the check against the mock strips exactly those three from its markup and counts them',
 } as const;
 
 export const MAP_CSS = `:where(.cl-artmap) .t2{color:var(--text-secondary)}
@@ -57,4 +60,8 @@ export const MAP_CSS = `:where(.cl-artmap) .t2{color:var(--text-secondary)}
 .cl-acts li{display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--border-primary);font-size:var(--font-size-s)}
 .cl-acts li:first-child{border-top:0}
 .cl-acts .m{flex:none;min-width:70px;color:var(--text-secondary)}
+/* the three inline styles of the mock window markup, as rules inside the window (N4-23) */
+.cl-pop .cl-acts{margin-top:8px}
+.cl-pop .cl-acts .cl-lk{font-weight:400}
+.cl-pop .cl-acts + .cl-sub{margin-top:6px}
 `;

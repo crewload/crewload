@@ -115,11 +115,68 @@ describe('the narrow screen shows the list and hides the picture, the wide one t
   });
 });
 
+// The three inline styles the mock's window carries (N4-23) are rules here, under `.cl-pop`: the window is the only place the inline style acted in.
+// Each rule has to beat the rule it replaces by weight, not by place in the sheet (the sheet is the host's to reorder).
+const MOVED = [
+  { rule: '.cl-pop .cl-acts{margin-top:8px}', over: '.cl-acts' },
+  { rule: '.cl-pop .cl-acts .cl-lk{font-weight:400}', over: '.cl-lk' },
+  { rule: '.cl-pop .cl-acts + .cl-sub{margin-top:6px}', over: '.cl-pop .cl-sub' },
+] as const;
+// Weight of a selector made of classes and combinators: the number of classes (the module's selectors have no ids, attributes or tags that count here).
+const weight = (selector: string): number => (selector.replace(/:where\([^)]*\)/g, '').match(/\./g) ?? []).length;
+const ruleLines = mapPart.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').flatMap((l) => l.split(/(?<=\})\s+(?=[.:@])/)).map((l) => l.trim()).filter(Boolean);
+
+describe('the three inline styles of the window live in the CSS of the map (S1f, N4-23)', () => {
+  it('each is a rule of the map part, once, written as the card says', () => {
+    for (const { rule } of MOVED) expect(ruleLines.filter((l) => l === rule), rule).toHaveLength(1);
+  });
+
+  it('each stays inside the window: its selector begins with .cl-pop, so a link or a line outside it is not touched', () => {
+    // Found by what they set, not by the text the card gives: any rule of the sheet that sets just one of these three values.
+    const bodies = ['{margin-top:8px}', '{font-weight:400}', '{margin-top:6px}'];
+    const found = ruleLines.filter((l) => bodies.some((b) => l.endsWith(b)));
+    expect(found).toHaveLength(3);
+    for (const l of found) expect(l.startsWith('.cl-pop '), l).toBe(true);
+  });
+
+  it('each outweighs the rule it replaces the inline style of, so the sheet can be reordered without changing the window', () => {
+    for (const { rule, over } of MOVED) {
+      const selectorOf = (l: string): string => l.slice(0, l.indexOf('{'));
+      expect(ruleLines.filter((l) => l === rule), rule).toHaveLength(1);
+      const theirs = ruleLines.filter((l) => selectorOf(l) === over);
+      expect(theirs, over).toHaveLength(1);
+      expect(weight(selectorOf(rule)), rule).toBeGreaterThan(weight(over));
+    }
+  });
+
+  it('the closing line is the one right after the list of lines: the sentence in place of the chart is not moved', () => {
+    expect(mapPart).toContain('.cl-pop .cl-acts + .cl-sub{');
+    expect(mapPart).not.toMatch(/\.cl-pop \.cl-sub\{[^}]*margin-top:6px/);
+    expect(mapPart).not.toMatch(/\.cl-pop \.cl-acts \.cl-sub\{/);
+  });
+
+  it('no inline style of the whole picture sets a margin or a weight: the window\'s three are gone from the markup, in every fixture and both themes', () => {
+    for (const [name, extra] of [['n1-default', {}], ['many', {}], ['empty', {}], ['branch-window', { open: 'web-app' }]] as [string, Partial<MapOptions>][]) {
+      const fx = fixture(name);
+      for (const theme of ['dark', 'light'] as const) {
+        const { html } = renderMap(fx.model, { ...fx.options, ...extra, theme });
+        expect([...html.matchAll(/style="([^"]*)"/g)].map((m) => m[1] ?? '').filter((v) => /margin|font-weight/.test(v)), `${name} ${theme}`).toEqual([]);
+      }
+    }
+  });
+});
+
 describe('the stamp of the source (S1e)', () => {
   it('names the sheet the rules were carried from and its hash, and the lines that were left behind', async () => {
     const mod = (await import('../src/map-css.js')) as { MAP_CSS_STAMP: { sha256: string; carried: string; left: string } };
     expect(mod.MAP_CSS_STAMP.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(mod.MAP_CSS_STAMP.carried).toMatch(/^\d+(-\d+)?(,\d+(-\d+)?)*$/);
     expect(mod.MAP_CSS_STAMP.left.length).toBeGreaterThan(10);
+  });
+
+  it('names the three rules that are not lines of the mock, so a reader of the stamp knows what the byte-for-byte check lets through (N4-23)', async () => {
+    const mod = (await import('../src/map-css.js')) as { MAP_CSS_STAMP: { moved?: string } };
+    expect(mod.MAP_CSS_STAMP.moved ?? '').toContain('N4-23');
+    expect(mod.MAP_CSS_STAMP.moved ?? '').toContain('.cl-pop .cl-acts');
   });
 });

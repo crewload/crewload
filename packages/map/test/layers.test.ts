@@ -285,7 +285,7 @@ describe('the windows: made of data the caller gives, put in place by the layout
     expect(count(html, /class="cl-proxy"/g)).toBe(2);
     expect(html).toContain('<div class="cl-pop" data-pop="north" role="group" aria-label="North" hidden style="left:');
     expect(html).toContain('<h3>North</h3><div class="cl-sub">North · inside</div><div class="cl-cells"><div><i>sessions</i><b>3</b></div></div><p class="cl-sub">the note of North</p>');
-    expect(html).toContain('<p class="cl-sub" style="margin-top:6px">Esc closes</p></div>');
+    expect(html).toContain('<p class="cl-sub">Esc closes</p></div>');
     expect(html).toContain('<span class="cl-proxy" data-branch="east" hidden></span>');
     expect(html).not.toContain('data-pop="west"');
   });
@@ -341,7 +341,7 @@ describe('the windows: made of data the caller gives, put in place by the layout
     const north = html.slice(html.indexOf('data-pop="north"'), html.indexOf('data-pop="east"'));
     const ids = [...north.matchAll(/data-card="([^"]+)"/g)].map((m) => m[1]);
     expect(ids).toEqual(['n-0', 'n-1', 'n-3']);
-    expect(north).toContain('class="cl-lk" data-card="n-0" style="font-weight:400">line 0 of North</button>');
+    expect(north).toContain('class="cl-lk" data-card="n-0">line 0 of North</button>');
   });
 
   it('a word of the caller never reaches the markup as markup, in any field of the window', () => {

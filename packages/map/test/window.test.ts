@@ -24,13 +24,13 @@ describe('the window of a branch is made of the words of the caller (S8e)', () =
       + '<svg viewBox="0 0 280 46" role="img" aria-label="Chart for screen"><rect class="bar" x="0.0" y="43.0" width="135.5" height="2.0" rx="2"/>'
       + '<rect class="bar now" x="144.5" y="5.0" width="135.5" height="40.0" rx="2"/><line class="base" x1="0" y1="45.5" x2="280" y2="45.5"/></svg>'
       + '<div class="ax"><span>Start</span><span>End</span></div></div>'
-      + '<ul class="cl-acts" style="margin-top:8px">'
+      + '<ul class="cl-acts">'
       + '<li><span class="m"><svg class="cl-ic cl-mapsvg" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="display:inline-block;width:14px;height:14px"><circle cx="7" cy="7" r="4.5" class="f-ok"/></svg></span>'
-      + '<button type="button" class="cl-lk" data-card="a1" style="font-weight:400">First line</button></li>'
+      + '<button type="button" class="cl-lk" data-card="a1">First line</button></li>'
       + '<li><span class="m"><svg class="cl-ic cl-mapsvg" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="display:inline-block;width:14px;height:14px">'
       + '<rect x="2.5" y="2.5" width="9" height="9" rx="1.7" class="f-wait"/><rect x="-0.9" y="-0.9" width="15.8" height="15.8" rx="3" class="s-wait"/></svg></span>'
-      + '<button type="button" class="cl-lk" data-card="a2" style="font-weight:400">Second line</button></li></ul>'
-      + '<p class="cl-sub" style="margin-top:6px">Close with Esc</p>');
+      + '<button type="button" class="cl-lk" data-card="a2">Second line</button></li></ul>'
+      + '<p class="cl-sub">Close with Esc</p>');
   });
 
   it('a window with nothing to chart says one sentence in place of the bars, and draws no bars', () => {
@@ -48,10 +48,19 @@ describe('the window of a branch is made of the words of the caller (S8e)', () =
     expect(html).toContain('class="s-t2"/></svg></span><button type="button" class="cl-lk" data-card="a3"');
   });
 
+  it('the window carries no inline style of its own: spacing and weight are the rules of the CSS of the map (N4-23)', () => {
+    const html = windowHtml(win(), lines);
+    // The only inline styles left are the size of the marks of the lines (a number of the caller); the chart is an svg too.
+    const outsideSvg = html.replace(/<svg[\s\S]*?<\/svg>/g, '');
+    expect(outsideSvg).not.toContain('style=');
+    expect(html.match(/style="/g)).toHaveLength(2); // the two marks of the lines, nothing else
+    expect(windowHtml(win({ chart: { kind: 'note', text: 'No chart here.' } }), [])).not.toContain('style=');
+  });
+
   it('no lines is an empty list, no facts is an empty row: nothing is made up', () => {
     const html = windowHtml(win({ cells: [] }), []);
     expect(html).toContain('<div class="cl-cells"></div>');
-    expect(html).toContain('<ul class="cl-acts" style="margin-top:8px"></ul>');
+    expect(html).toContain('<ul class="cl-acts"></ul>');
   });
 
   it('a state of a line outside the vocabulary is an error that names it, not a quiet idle', () => {
