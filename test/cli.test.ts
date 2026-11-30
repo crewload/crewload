@@ -1,7 +1,7 @@
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { binPath, describeRun, readPackage, root, runCli, tempDir } from './helpers.js';
+import { binPath, describeRun, readPackage, readStubCalls, root, runCli, tempDir, writeStub } from './helpers.js';
 
 describe('crewload command line', () => {
   it('S1 @path:cli-version: --version prints the version of package.json and exits 0', () => {
@@ -33,6 +33,8 @@ describe('crewload command line', () => {
       expect(run.stdout.startsWith('Usage: crewload'), describeRun(run)).toBe(true);
       expect(run.stdout, describeRun(run)).toContain('--version');
       expect(run.stdout, describeRun(run)).toContain('--help');
+      expect(run.stdout, describeRun(run)).toContain('sessions');
+      expect(run.stdout, describeRun(run)).toContain('--json');
       expect(run.stdout, describeRun(run)).not.toMatch(/https?:\/\//);
       expect(run.stderr, describeRun(run)).toBe('');
     });
@@ -44,6 +46,59 @@ describe('crewload command line', () => {
     expect(run.stdout, describeRun(run)).toBe('');
     expect(run.stderr, describeRun(run)).toContain("crewload: unknown option '--bogus'");
     expect(run.stderr, describeRun(run)).toContain("Run 'crewload --help'");
+  });
+
+  for (const args of [['sessions', '--bogus'], ['sessions', 'extra'], ['sessions', '--json', 'extra']]) {
+    it(`S4b [${args.join(' ')}] exits 2 before any child is started, names the argument and the help`, () => {
+      const run = runCli(binPath(), args, { stub: { stdout: '[]' } });
+      expect(run.status, describeRun(run)).toBe(2);
+      expect(run.stdout, describeRun(run)).toBe('');
+      expect(run.stderr, describeRun(run)).toContain(`crewload: unknown option '${args[args.length - 1]}'`);
+      expect(run.stderr, describeRun(run)).toContain("Run 'crewload --help'");
+      expect(run.stubCalls, describeRun(run)).toEqual([]);
+      expect(run.allows, describeRun(run)).toEqual([]);
+      expect(run.armed, describeRun(run)).toBe(1);
+    });
+  }
+
+  it('S39 a claude that is reachable through the PATH of the test process is not reachable for the CLI', () => {
+    const dir = tempDir();
+    const outerPath = process.env.PATH;
+    try {
+      writeStub(dir, join(dir, 'bin'), { stdout: '[]' });
+      process.env.PATH = `${join(dir, 'bin')}:${outerPath ?? ''}`;
+      const run = runCli(binPath(), ['sessions']);
+      expect(run.status, describeRun(run)).toBe(1);
+      expect(run.stderr, describeRun(run)).toBe('crewload: source-error-claude: not-found\n');
+      expect(readStubCalls(join(dir, 'calls.jsonl')), 'the working stand-in was started').toEqual([]);
+    } finally {
+      if (outerPath === undefined) delete process.env.PATH;
+      else process.env.PATH = outerPath;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('S40 a failed check on a run shows what the CLI said and what the guard saw', () => {
+    const run = runCli(binPath(), ['--bogus']);
+    expect(() => expect(run.status, describeRun(run)).toBe(0)).toThrow(/unknown option[\s\S]*guard log:/);
+  });
+
+  it('S41 the harness kills a CLI that does not finish: SIGKILL after its own time limit', () => {
+    const run = runCli(binPath(), ['sessions'], { stub: { mode: 'hang' }, timeoutMs: 1500 });
+    try {
+      expect(run.status, describeRun(run)).toBeNull();
+      expect(run.signal, describeRun(run)).toBe('SIGKILL');
+      expect(run.elapsedMs, describeRun(run)).toBeLessThan(6000);
+    } finally {
+      const pid = run.stubCalls[0]?.pid;
+      if (pid !== undefined) {
+        try {
+          process.kill(pid, 'SIGKILL');
+        } catch {
+          // already gone
+        }
+      }
+    }
   });
 
   it('S5 the bin target is dist/cli.js, exists and starts with the node shebang', () => {
