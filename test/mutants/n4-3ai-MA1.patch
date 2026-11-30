@@ -1,0 +1,9 @@
+--- a/packages/map/src/art.ts
++++ b/packages/map/src/art.ts
+@@ -82,5 +82,5 @@
+   --cl-lit: var(--link-color); --cl-lit-g: .5; --cl-lit-in: var(--text-primary);`;
+ 
+-export const THEME_CSS = `.cl-artmap{${LIGHT}\n}\n.cl-artmap[data-theme="dark"]{${DARK}\n}\n`;
++export const THEME_CSS = `:root{${LIGHT}\n}\n.cl-artmap[data-theme="dark"]{${DARK}\n}\n`;
+ 
+ // Every rule of the picture; reads the variables above and the tokens of the host.

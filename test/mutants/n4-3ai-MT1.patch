@@ -1,0 +1,9 @@
+--- a/packages/map/harness/tokens.css
++++ b/packages/map/harness/tokens.css
+@@ -105,5 +105,5 @@
+   --font-size-5xl: 48px; /* variables.scss:448 */
+ }
+-[data-theme="dark"] {
++:root[data-theme="dark"] {
+   color-scheme: dark;
+   --heading-color: #E4E7EB; /* variables.scss:492 */

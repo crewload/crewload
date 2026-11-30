@@ -1,0 +1,25 @@
+{
+  "note": "The tokens of the Webappski design system that the picture reads, as the accepted mock carries them (the extraction of 2026-11-25, listed in KIT_STAMP). Colours are read from the extraction, not typed; names are the names of the Webappski code. Three rewrites make the theme come from the root of the picture instead of the page (FINDINGS Н4-17); nothing else is changed.",
+  "source": {
+    "file": "lib.mjs",
+    "export": "TOKENS_CSS",
+    "sha256": "351fd1d5859e7c1ae36f33c4aed14da226339b93294ade564c1c9b9f3d1ff377",
+    "kitStamp": "2026-11-25T08:42:05.026Z · webappka@838ff9bb"
+  },
+  "rewrite": [
+    {
+      "from": "@media (prefers-color-scheme: dark) { :root:not([data-theme=\"light\"]) { … } }",
+      "to": "removed: the look is chosen by the option of the caller, not by the settings of the browser"
+    },
+    {
+      "from": ":root[data-theme=\"dark\"] { … }",
+      "to": "[data-theme=\"dark\"] { … }: the dark values apply to the root of the picture that carries the attribute"
+    },
+    {
+      "from": "--cl-ray-alpha (2 lines)",
+      "to": "removed: a variable of the old radial map, which the picture does not draw"
+    }
+  ],
+  "file": "tokens.css",
+  "sha256": "5fa586a59317e4aece963faf0371112df900d6f66dfec45f5a9d9c8aec4c2d7c"
+}

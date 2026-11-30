@@ -1,0 +1,9 @@
+--- a/packages/map/src/art.ts
++++ b/packages/map/src/art.ts
+@@ -214,5 +214,5 @@
+ .cl-art .orb,.cl-art .glint{display:none}
+ .cl-art .orb-c{fill:none;stroke:var(--ok);stroke-width:1.5;stroke-dasharray:24 76;stroke-linecap:round}
+-.cl-art .glint{fill:url(#cl-g-glint)}
++.cl-art .glint{fill:url(#cl-g-glint);animation:cl-glint 4.6s linear infinite}
+ @media (prefers-reduced-motion: no-preference){
+   .cl-art .sun-x{animation:cl-breathe 7s ease-in-out infinite;transform-box:fill-box;transform-origin:center}

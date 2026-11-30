@@ -1,0 +1,9 @@
+--- a/packages/map/src/art.ts
++++ b/packages/map/src/art.ts
+@@ -222,5 +222,5 @@
+   .cl-art .glint{display:inline;animation:cl-glint 4.6s cubic-bezier(.45,0,.55,1) infinite}
+   .cl-art .haze,.cl-art .pool,.cl-art .ptl,.cl-art .shd,.cl-art .glows,.cl-art .orb,.cl-art .lit-thr,.cl-art .lit-thr-g{transition:opacity .28s ease}
+-  .cl-ltip{transition:opacity .14s ease}
++  .cl-ltip{transition:stroke .14s ease}
+ }
+ @keyframes cl-breathe{50%{transform:scale(1.07);opacity:.82}}

@@ -1,0 +1,149 @@
+/* Webappski UI-kit — product theme classes, generated 2026-11-25T08:42:05.026Z by design-system/scripts/extract-tokens.mjs.
+ * Sources: webappski@838ff9bb, typelessity-landing@46dab69, typelessform-site@d2b1298, tf-widget@72b6c0a, typelessity-widget@8d1541f, aeo-report@6c6b2c5
+ * Use: <div class="th-webappski-light"> … var(--k-accent) … </div>. Geometry: var(--g-btn-radius) etc. Do not edit — re-run the script. */
+/* Crewload mock-up v2 (designer 2026-11-25): Webappski design system as is. Colour values are read from the kit extraction
+   (tokens.json of the same run, src/app/styles/variables.scss @ 838ff9bb); names are the webappka names. Local extensions: cl-*. */
+:root {
+    --g-btn-radius: 8px; /* button.component.scss:23 */
+    --g-btn-weight: 500; /* button.component.scss:25 */
+    --g-btn-pad-md: 12px 32px; /* button.component.scss:61 */
+    --g-btn-font-md: 16px; /* button.component.scss:62 */
+    --g-btn-min-w-md: 160px; /* button.component.scss:60 */
+    --g-btn-pad-sm: 8px 16px; /* button.component.scss:76 */
+    --g-btn-font-sm: 14px; /* button.component.scss:77 */
+    --g-btn-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* button.component.scss:85 */
+    --g-input-pad: 14px 18px; /* _inputs.scss:66 */
+    --g-input-radius: 12px; /* _inputs.scss:68 */
+    --g-input-font: 14px; /* _inputs.scss:71 */
+    --g-label-weight: 600; /* _inputs.scss:23 */
+    --g-label-font: 14px; /* _inputs.scss:25 */
+    --g-card-radius: 16px; /* _portal-primitives.scss:6 */
+    --g-card-pad: 24px; /* _portal-primitives.scss:7 */
+    --g-code-radius: 8px; /* _portal-primitives.scss:107 */
+    --g-code-pad: 14px 16px; /* _portal-primitives.scss:108 */
+    --g-err-font: 14px; /* _validation.scss:6 */
+    --g-badge-pad: 4px 10px; /* badge.component.scss:4 */
+    --g-badge-radius: 16px; /* badge.component.scss:5 */
+    --g-badge-font: 12px; /* badge.component.scss:6 */
+    --g-btn-focus-offset: 2px; /* button.component.scss:35 */
+    --g-price-radius: 16px; /* price-card.component.scss:6 */
+}
+:root {
+  color-scheme: light;
+  --heading-color: #3A3A3A; /* variables.scss:272 */
+  --text-primary: #3A3A3A; /* variables.scss:273 */
+  --text-secondary: #565656; /* variables.scss:276 */
+  --text-tertiary: #A8AEB7; /* variables.scss:277 */
+  --text-on-accent: #FFFFFF; /* variables.scss:274 */
+  --text-additional: #FFFFFF; /* variables.scss:278 */
+  --text-accent: #F77300; /* variables.scss:279 */
+  --text-accent-rgb: 247, 115, 0; /* variables.scss:280 */
+  --text-color: #5D5D5D; /* variables.scss:281 */
+  --background-primary: #F8F9FA; /* variables.scss:284 */
+  --background-secondary: #FFFFFF; /* variables.scss:285 */
+  --background-tertiary: #F2F4F7; /* variables.scss:287 */
+  --background-accent: #F77300; /* variables.scss:288 */
+  --background-toggle: #F77300; /* variables.scss:291 */
+  --accent-soft: rgba(247, 115, 0, 0.08); /* variables.scss:292 */
+  --border-primary: #E7E9ED; /* variables.scss:295 */
+  --border-additional: #A0A0A0; /* variables.scss:296 */
+  --border-accent: #F77300; /* variables.scss:297 */
+  --border-subtle: rgba(0, 0, 0, 0.08); /* variables.scss:298 */
+  --badge-bg: rgba(247, 115, 0, 0.25); /* variables.scss:301 */
+  --badge-text: #3A3A3A; /* variables.scss:302 */
+  --link-color: #B85000; /* variables.scss:305 */
+  --link-hover-color: #F77300; /* variables.scss:306 */
+  --success-color: #2E7D32; /* variables.scss:320 */
+  --success-color-rgb: 46, 125, 50; /* variables.scss:321 */
+  --error-color: #B42318; /* variables.scss:322 */
+  --error-color-rgb: 180, 35, 24; /* variables.scss:324 */
+  --ok: #15803D; /* variables.scss:411 */
+  --ok-soft: rgba(21, 128, 61, 0.10); /* variables.scss:411 */
+  --ok-bd: rgba(21, 128, 61, 0.28); /* variables.scss:411 */
+  --warn: #EA8A00; /* variables.scss:412 */
+  --warn-fg: #B45309; /* variables.scss:412 */
+  --warn-soft: rgba(234, 138, 0, 0.12); /* variables.scss:412 */
+  --warn-bd: rgba(234, 138, 0, 0.32); /* variables.scss:412 */
+  --fail: #DC2626; /* variables.scss:413 */
+  --fail-soft: rgba(220, 38, 38, 0.10); /* variables.scss:413 */
+  --fail-bd: rgba(220, 38, 38, 0.30); /* variables.scss:413 */
+  --run: #1685D7; /* variables.scss:414 */
+  --run-soft: rgba(22, 133, 215, 0.12); /* variables.scss:414 */
+  --run-bd: rgba(22, 133, 215, 0.30); /* variables.scss:414 */
+  --font-sans: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif; /* variables.scss:385 */
+  --font-mono: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; /* variables.scss:386 */
+  --leading-tight: 1.2; /* variables.scss:387 */
+  --leading-snug: 1.3; /* variables.scss:388 */
+  --leading-body: 1.5; /* variables.scss:389 */
+  --leading-relaxed: 1.6; /* variables.scss:390 */
+  --radius-xs: 4px; /* variables.scss:391 */
+  --radius-s: 6px; /* variables.scss:392 */
+  --radius-m: 8px; /* variables.scss:393 */
+  --radius-l: 12px; /* variables.scss:394 */
+  --radius-pill: 999px; /* variables.scss:395 */
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.06); /* variables.scss:397 */
+  --shadow-card-sm: 0 2px 8px rgba(0, 0, 0, 0.05); /* variables.scss:398 */
+  --shadow-lift: 0 10px 25px rgba(0, 0, 0, 0.10); /* variables.scss:402 */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); /* variables.scss:403 */
+  --dur-fast: 0.2s; /* variables.scss:405 */
+  --spacing-xxs: 8px; /* variables.scss:417 */
+  --spacing-xxs-plus: 12px; /* variables.scss:418 */
+  --spacing-xs: 16px; /* variables.scss:419 */
+  --spacing-xs-plus: 20px; /* variables.scss:420 */
+  --spacing-s: 24px; /* variables.scss:421 */
+  --spacing-m: 32px; /* variables.scss:422 */
+  --spacing-m-plus: 40px; /* variables.scss:423 */
+  --spacing-xm: 48px; /* variables.scss:424 */
+  --font-size-xs: 12px; /* variables.scss:440 */
+  --font-size-s: 14px; /* variables.scss:441 */
+  --font-size-m: 16px; /* variables.scss:442 */
+  --font-size-l: 18px; /* variables.scss:443 */
+  --font-size-xl: 20px; /* variables.scss:444 */
+  --font-size-xxl: 24px; /* variables.scss:445 */
+  --font-size-3xl: 30px; /* variables.scss:446 */
+  --font-size-4xl: 36px; /* variables.scss:447 */
+  --font-size-5xl: 48px; /* variables.scss:448 */
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --heading-color: #E4E7EB; /* variables.scss:492 */
+  --text-primary: #FFFFFF; /* variables.scss:493 */
+  --text-secondary: #CACACA; /* variables.scss:494 */
+  --text-tertiary: #6B7280; /* variables.scss:495 */
+  --text-on-accent: #FFFFFF; /* variables.scss:497 */
+  --text-additional: #091120; /* variables.scss:496 */
+  --text-accent: #F68F24; /* variables.scss:498 */
+  --text-accent-rgb: 246, 143, 36; /* variables.scss:499 */
+  --text-color: #E5E7EB; /* variables.scss:500 */
+  --background-primary: #0A1120; /* variables.scss:503 */
+  --background-secondary: #212936; /* variables.scss:504 */
+  --background-tertiary: #2A3344; /* variables.scss:506 */
+  --background-accent: #F77300; /* variables.scss:507 */
+  --background-toggle: #212936; /* variables.scss:510 */
+  --accent-soft: rgba(246, 143, 36, 0.14); /* variables.scss:511 */
+  --border-primary: #374151; /* variables.scss:514 */
+  --border-additional: #D0D5DD; /* variables.scss:515 */
+  --border-accent: #F68F24; /* variables.scss:516 */
+  --border-subtle: rgba(255, 255, 255, 0.08); /* variables.scss:518 */
+  --badge-bg: #353943; /* variables.scss:521 */
+  --badge-text: #FFFFFF; /* variables.scss:522 */
+  --link-color: #F68F24; /* variables.scss:525 */
+  --link-hover-color: #FFB957; /* variables.scss:526 */
+  --success-color: #4CAF50; /* variables.scss:532 */
+  --success-color-rgb: 76, 175, 80; /* variables.scss:533 */
+  --error-color: #FF4D4F; /* variables.scss:489 */
+  --error-color-rgb: 255, 77, 79; /* variables.scss:490 */
+  --ok: #4ADE80; /* variables.scss:583 */
+  --ok-soft: rgba(74, 222, 128, 0.12); /* variables.scss:583 */
+  --ok-bd: rgba(74, 222, 128, 0.30); /* variables.scss:583 */
+  --warn: #F68F24; /* variables.scss:584 */
+  --warn-fg: #FBBF24; /* variables.scss:584 */
+  --warn-soft: rgba(246, 143, 36, 0.14); /* variables.scss:584 */
+  --warn-bd: rgba(246, 143, 36, 0.34); /* variables.scss:584 */
+  --fail: #F87171; /* variables.scss:585 */
+  --fail-soft: rgba(248, 113, 113, 0.13); /* variables.scss:585 */
+  --fail-bd: rgba(248, 113, 113, 0.32); /* variables.scss:585 */
+  --run: #38BDF8; /* variables.scss:586 */
+  --run-soft: rgba(56, 189, 248, 0.14); /* variables.scss:586 */
+  --run-bd: rgba(56, 189, 248, 0.32); /* variables.scss:586 */
+}
