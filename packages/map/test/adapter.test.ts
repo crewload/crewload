@@ -149,12 +149,32 @@ describe('toLayoutInput: the window of a branch (data in, data out)', () => {
   });
 });
 
+describe('toLayoutInput: the open window (`options.open`)', () => {
+  const withWin = (): TreeNode[] => withWindow();
+  it('takes the id of a branch that has a window, and the layout input is the same as without it (the open window is drawn, not laid out)', () => {
+    const plain = toLayoutInput({ tiers, nodes: withWin() }, opts);
+    expect(toLayoutInput({ tiers, nodes: withWin() }, { ...opts, open: 'b1' })).toStrictEqual(plain);
+  });
+  it('refuses an id that is not in the model, naming it (an option that opens nothing is worse than a refused one)', () => {
+    expect(() => toLayoutInput({ tiers, nodes: withWin() }, { ...opts, open: 'ghost' })).toThrow(/open "ghost" is not a node of the model/);
+  });
+  it('refuses the root, a leaf and a small leaf, naming the node: only a branch opens a window', () => {
+    for (const id of ['r', 'l1', 'l1-s0']) {
+      expect(() => toLayoutInput({ tiers, nodes: withWin() }, { ...opts, open: id })).toThrow(new RegExp(`open "${id}" is not a branch`));
+    }
+  });
+  it('refuses a branch that has no window, naming it', () => {
+    expect(() => toLayoutInput({ tiers, nodes: withWin() }, { ...opts, open: 'b2' })).toThrow(/open "b2" is a branch without a window/);
+  });
+  it('refuses an open window on a model of the root alone: there is no branch, and the picture of a core must not swallow the option', () => {
+    expect(() => toLayoutInput({ tiers, nodes: [nodes[0] as TreeNode] }, { ...opts, open: 'r' })).toThrow(/open "r" is not a branch/);
+    expect(() => toLayoutInput({ tiers, nodes: [nodes[0] as TreeNode] }, { ...opts, open: 'ghost' })).toThrow(/open "ghost" is not a node/);
+  });
+});
+
 describe('toLayoutInput: what it refuses', () => {
   it('refuses a tree that is not a tree (the error names the node), before anything else', () => {
     expect(() => toLayoutInput({ tiers, nodes: [...nodes, { id: 'x', tier: 'b', parent: 'ghost', label: 'X' }] }, opts)).toThrow(/"x"/);
-  });
-  it('refuses an open window: this slice draws none, and a swallowed option is worse than a refused one', () => {
-    expect(() => toLayoutInput(model, { ...opts, open: 'b1' })).toThrow(/window/);
   });
   it('draws four levels and names the node of the fifth', () => {
     expect(() => toLayoutInput({ tiers, nodes: [...nodes, { id: 'h-deep', tier: 'd', parent: 'l1-s0', label: 'Fifth level' }] }, opts)).toThrow(/"h-deep" is deeper/);

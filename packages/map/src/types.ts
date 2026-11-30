@@ -134,6 +134,7 @@ export interface MapOptions {
   readonly layout?: Readonly<Record<string, BranchLayout>>;
   // The steps of the thickness of a thread, by the `active` of the branch: [from, to] each, the last may be open-ended.
   readonly bins?: readonly (readonly [number, number])[];
-  // The `id` of the node whose window is open.
+  // The `id` of the branch whose window is drawn open; the others stay closed. An id that opens nothing is refused by name: not a node of the
+  // model, not a branch, a branch without a window, or any id on a model of the root alone.
   readonly open?: string;
 }

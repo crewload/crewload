@@ -38,9 +38,10 @@ const grouped = (): LayoutInput => ({
   ],
 });
 
-const drawOf = (input: LayoutInput, theme: Theme = 'dark'): string =>
+const drawOf = (input: LayoutInput, theme: Theme = 'dark', open?: string): string =>
   drawMap(layoutMap(input), {
     theme, core: input.core,
+    ...(open === undefined ? {} : { open }),
     ...(input.aria === undefined ? {} : { aria: input.aria }),
     ...(input.stale === undefined ? {} : { stale: input.stale }),
   });
@@ -286,6 +287,34 @@ describe('the windows: made of data the caller gives, put in place by the layout
     expect(html).toContain('<p class="cl-sub" style="margin-top:6px">Esc closes</p></div>');
     expect(html).toContain('<span class="cl-proxy" data-branch="east" hidden></span>');
     expect(html).not.toContain('data-pop="west"');
+  });
+
+  // The tag of every window, whole: what the page reads (`hidden`) is in this tag and nowhere else.
+  const popTags = (html: string): string[] => html.match(/<div class="cl-pop"[^>]*>/g) ?? [];
+  const isOpen = (tag: string): boolean => !/ hidden[ >]/.test(tag);
+
+  it('opens the window of the branch asked for and no other: that tag has no `hidden`, the rest keep it, the go-betweens keep it', () => {
+    for (const id of ['north', 'east']) {
+      const html = drawOf(radial(), 'dark', id);
+      const tags = popTags(html);
+      expect(tags).toHaveLength(2);
+      expect(tags.filter(isOpen)).toHaveLength(1);
+      expect(tags.find(isOpen)).toContain(`data-pop="${id}"`);
+      expect(count(html, /<span class="cl-proxy" data-branch="[^"]*" hidden><\/span>/g)).toBe(2);
+    }
+  });
+  it('draws nothing open when no id is given, in both themes', () => {
+    for (const theme of ['dark', 'light'] as const) expect(popTags(drawOf(radial(), theme)).filter(isOpen)).toEqual([]);
+  });
+  it('the open window is the closed one without one `hidden` and nothing else (the page opens a window by `hidden=false` and by nothing else)', () => {
+    const closed = drawOf(radial());
+    const open = drawOf(radial(), 'dark', 'north');
+    expect(open).not.toBe(closed);
+    expect(open.length).toBe(closed.length - ' hidden'.length);
+    expect(closed.replace('data-pop="north" role="group" aria-label="North" hidden', 'data-pop="north" role="group" aria-label="North"')).toBe(open);
+  });
+  it('an id that is no window of the picture opens nothing, and the picture is the closed one (the adapter refuses it by name before this)', () => {
+    expect(drawOf(radial(), 'dark', 'nowhere')).toBe(drawOf(radial()));
   });
 
   it('the window sits on the side asked for, else on the side facing the core; above or below the point by its place', () => {

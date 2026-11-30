@@ -24,7 +24,6 @@ const hintOf = (h: BranchLayout): LayoutHint => ({
 
 export function toLayoutInput(model: TreeModel, options: MapOptions): LayoutInput {
   assertModel(model);
-  if (options.open !== undefined) throw new Error('map: the open window is drawn by the slice of the module that draws windows');
 
   const kids = new Map<string, TreeNode[]>();
   for (const node of model.nodes) {
@@ -54,6 +53,15 @@ export function toLayoutInput(model: TreeModel, options: MapOptions): LayoutInpu
     if (node.window !== undefined && !branchIds.has(node.id)) {
       throw new Error(`map: node "${node.id}" has a window but is not a branch (only a child of the root can open a window)`);
     }
+  }
+  // `open` is the id of the branch whose window is drawn open. An id that opens nothing is refused by name (a swallowed option is worse
+  // than a refused one): not a node of the model, not a branch, or a branch that has no window. A model of the root alone has no branch, so it
+  // refuses every `open` too.
+  if (options.open !== undefined) {
+    const target = model.nodes.find((n) => n.id === options.open);
+    if (target === undefined) throw new Error(`map: open "${options.open}" is not a node of the model`);
+    if (!branchIds.has(target.id)) throw new Error(`map: open "${target.id}" is not a branch (only a child of the root can open a window)`);
+    if (target.window === undefined) throw new Error(`map: open "${target.id}" is a branch without a window (nothing to open)`);
   }
   // The same for a `line`: it is the words of a leaf of a branch in the window of that branch; on the core, on a branch or on a small leaf
   // nothing would read it.

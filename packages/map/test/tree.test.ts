@@ -133,11 +133,6 @@ describe('renderMap, the other doors', () => {
     expect(() => draw(fx, 'dark', deeper)).toThrow(/deeper/);
   });
 
-  it('refuses an open window until the slice that draws windows (a swallowed option is worse than a refused one)', () => {
-    const branch = rootOf(fx.model) && childrenOf(fx.model, rootOf(fx.model).id)[0];
-    expect(() => renderMap(fx.model, { ...fx.options, theme: 'dark', open: branch?.id ?? '' })).toThrow(/window/);
-  });
-
   it('refuses a model that is not a tree before it draws (the error names the node)', () => {
     const orphan: TreeModel = { ...fx.model, nodes: [...fx.model.nodes, { id: 'lost', tier: 'folder', parent: 'nobody', label: 'Lost' }] };
     expect(() => draw(fx, 'dark', orphan)).toThrow(/lost/);
@@ -155,6 +150,65 @@ describe('renderMap, the other doors', () => {
     expect(out).toContain('&lt;img src=x onerror=window.__x=1&gt;');
     // Every place that takes a word: the text of a label, an attribute that is read aloud, the tip, the caption.
     for (const where of ['class="lb-n"', 'aria-label="&lt;img', 'data-tip="&lt;img', 'class="lb-c1"']) expect(out).toContain(where);
+  });
+});
+
+describe('renderMap, the open window (`options.open`, N4-22)', () => {
+  // The tag of every window, whole: the page opens a window by `hidden = false` and by nothing else, so `hidden` in this tag is all there is to read.
+  const popTags = (html: string): string[] => html.match(/<div class="cl-pop"[^>]*>/g) ?? [];
+  const isOpen = (tag: string): boolean => !/ hidden[ >]/.test(tag);
+  const fx = load('n1-default');
+  const branches = childrenOf(fx.model, rootOf(fx.model).id);
+
+  it('has six branches with a window (the control: the checks below are not about nothing)', () => {
+    expect(branches).toHaveLength(6);
+    expect(branches.every((b) => b.window !== undefined)).toBe(true);
+  });
+  for (const theme of THEMES) {
+    it(`${theme}: every branch can be opened, and opens its own window alone — no other window, no go-between`, () => {
+      for (const b of branches) {
+        const html = renderMap(fx.model, { ...fx.options, theme, open: b.id }).html;
+        const tags = popTags(html);
+        expect(tags).toHaveLength(6);
+        expect(tags.filter(isOpen)).toHaveLength(1);
+        expect(tags.find(isOpen)).toContain(`data-pop="${b.id}"`);
+        expect(html.match(/<span class="cl-proxy"[^>]*>/g)?.every((t) => / hidden>/.test(t))).toBe(true);
+      }
+    });
+    it(`${theme}: with no \`open\` every window is closed`, () => {
+      expect(popTags(draw(fx, theme).html).filter(isOpen)).toEqual([]);
+    });
+    it(`${theme}: the picture with a window open is the closed picture without one \`hidden\`, byte for byte, and the window still holds its words`, () => {
+      const target = branches[1] as TreeNode;
+      const closed = draw(fx, theme).html;
+      const open = renderMap(fx.model, { ...fx.options, theme, open: target.id }).html;
+      expect(open).not.toBe(closed);
+      const tag = popTags(closed).find((t) => t.includes(`data-pop="${target.id}"`)) as string;
+      expect(closed.replace(tag, tag.replace(' hidden', ''))).toBe(open);
+      expect(target.window?.title).toBeDefined();
+      expect(open).toContain(`<h3>${esc(target.window?.title ?? '')}</h3>`);
+    });
+  }
+  it('the fixture `branch-window` is the model of `n1-default` with one window open: the model is the same and `options.open` names a branch with a window', () => {
+    const bw = load('branch-window');
+    expect(bw.model).toStrictEqual(fx.model);
+    const open = bw.options.open;
+    expect(open).toBeDefined();
+    expect(branches.map((b) => b.id)).toContain(open);
+    const tags = popTags(draw(bw, 'dark').html);
+    expect(tags.filter(isOpen)).toHaveLength(1);
+    expect(tags.find(isOpen)).toContain(`data-pop="${open}"`);
+  });
+  it('refuses a branch without a window, an id that is not in the model and the root, naming the node (a swallowed option is worse than a refused one)', () => {
+    const many = load('many');
+    const manyBranch = childrenOf(many.model, rootOf(many.model).id)[0] as TreeNode;
+    expect(() => renderMap(many.model, { ...many.options, theme: 'dark', open: manyBranch.id })).toThrow(new RegExp(`open "${manyBranch.id}" is a branch without a window`));
+    expect(() => renderMap(fx.model, { ...fx.options, theme: 'dark', open: 'ghost' })).toThrow(/open "ghost" is not a node of the model/);
+    expect(() => renderMap(fx.model, { ...fx.options, theme: 'dark', open: rootOf(fx.model).id })).toThrow(/is not a branch/);
+  });
+  it('refuses an open window on the picture of the core alone: the option is not swallowed when nothing can open', () => {
+    const empty = load('empty');
+    expect(() => renderMap(empty.model, { ...empty.options, theme: 'dark', open: rootOf(empty.model).id })).toThrow(/open "[^"]+" is not a branch/);
   });
 });
 

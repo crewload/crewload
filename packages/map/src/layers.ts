@@ -12,6 +12,8 @@ import { windowHtml } from './window.js';
 export interface DrawInput extends Pick<LayoutInput, 'core' | 'aria' | 'stale'> {
   // The theme goes on the root of the picture; the CSS of the picture is bound to that root.
   readonly theme: Theme;
+  // The id of the branch whose window is drawn open (without `hidden`); the others stay closed. The adapter refuses an id that opens nothing.
+  readonly open?: string;
 }
 
 // A small leaf drawn as a leaf of its own: it has an id made from its parent.
@@ -319,7 +321,7 @@ export function drawMap(L: Layout, o: DrawInput): string {
     const top = ((p.y - VB.y) / VB.h) * 100;
     const right = b.popSide ? b.popSide === 'left' : p.x > cx;
     const tf = `translate(${right ? `calc(-100% - ${f1(b.ext * 0.55)}px)` : `${f1(b.ext * 0.55)}px`}, ${p.y > cy ? '-78%' : '-16%'})`;
-    return `<div class="cl-pop" data-pop="${esc(b.id)}" role="group" aria-label="${esc(b.name)}" hidden style="left:${f1(left)}%;top:${f1(top)}%;transform:${tf}">${b.win ? windowHtml(b.win.window, b.win.lines) : ''}</div>`;
+    return `<div class="cl-pop" data-pop="${esc(b.id)}" role="group" aria-label="${esc(b.name)}"${b.id === o.open ? '' : ' hidden'} style="left:${f1(left)}%;top:${f1(top)}%;transform:${tf}">${b.win ? windowHtml(b.win.window, b.win.lines) : ''}</div>`;
   }).join('');
   const proxies = T.filter((b) => b.win).map((b) => `<span class="cl-proxy" data-branch="${esc(b.id)}" hidden></span>`).join('');
   return `<div class="cl-map cl-artmap${o.stale ? ' stale' : ''}" data-theme="${o.theme}" data-minleaf="${f1(L.minD)}">${defs(gradDefs)}<div class="cl-stage">${svgFor(L, o, false)}${svgFor(L, o, true)}</div>${pops}${proxies}</div>`;
