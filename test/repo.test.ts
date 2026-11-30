@@ -90,6 +90,12 @@ describe('manifest (S17)', () => {
       'scripts/check-pack.mjs',
       'scripts/check-path-coverage.mjs',
       'scripts/e2e-linux.sh',
+      'scripts/serve-stand.mjs',
+      'playwright.config.ts',
+      'e2e/map-stand.spec.ts',
+      'packages/map/harness/build.mjs',
+      'packages/map/harness/fonts/OFL.txt',
+      'packages/map/harness/fonts/PROVENANCE.json',
       'test/e2e-script.test.ts',
       'test/net-guard.mjs',
       'package-lock.json',
@@ -118,6 +124,13 @@ describe('manifest (S17)', () => {
       expect(git(['check-ignore', '-q', path]).status, path).toBe(0);
     }
     for (const path of ['e2e/__baselines__/default-linux.png', 'e2e/__baselines__/mock/default-dark-1440-linux.png']) {
+      expect(git(['check-ignore', '-q', path]).status, path).toBe(1);
+    }
+  });
+  it('ignores the pages the stand builds, never the fonts it builds them from', () => {
+    expect(git(['check-ignore', '-q', 'packages/map/harness/out/fonts.html']).status).toBe(0);
+    expect(git(['check-ignore', '-q', 'packages/map/harness/out/manifest.json']).status).toBe(0);
+    for (const path of ['packages/map/harness/fonts/montserrat-latin.woff2', 'packages/map/harness/fonts/fonts.css', 'packages/map/harness/build.mjs']) {
       expect(git(['check-ignore', '-q', path]).status, path).toBe(1);
     }
   });

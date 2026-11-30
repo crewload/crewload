@@ -7,3 +7,4 @@ coverage
 *-darwin.png
 test-results
 playwright-report
+packages/map/harness/out
