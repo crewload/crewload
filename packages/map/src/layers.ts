@@ -1,14 +1,15 @@
 // The markup of the picture, drawn from its layout: the light of the scene, the threads, the branches with their leaves,
 // the words and the windows. The order of the layers is the order of drawing, so the order of the string is the picture.
-// Colour is only a CSS class here (art.ts holds the values). Every text and every id goes through `esc`; the one exception
-// is `pop`, a window the caller built as markup (see `Branch.pop`).
+// Colour is only a CSS class here (art.ts holds the values). Every text and every id goes through `esc`, the words of a window
+// too (they go through `windowHtml`): the caller gives data, never markup.
 import type { NodeState, Theme } from './types.js';
 import { PULSE, qpt, qtan } from './geometry.js';
 import type { Branch, Layout, LayoutInput, LabelSpot, Leaf, Pt, SubLeaf } from './geometry.js';
 import { defs, glow, POOL, sun, tmark } from './marks.js';
 import { esc, f1, rng } from './svg.js';
+import { windowHtml } from './window.js';
 
-export interface DrawInput extends Pick<LayoutInput, 'core' | 'aria' | 'list' | 'stale'> {
+export interface DrawInput extends Pick<LayoutInput, 'core' | 'aria' | 'stale'> {
   // The theme goes on the root of the picture; the CSS of the picture is bound to that root.
   readonly theme: Theme;
 }
@@ -302,8 +303,8 @@ const svgFor = (L: Layout, o: DrawInput, compact: boolean): string => {
   return `${s}</svg>`;
 };
 
-// The picture: the root carries the theme, the one place the CSS of the picture hangs on. `list` is a list of links to the
-// branches the caller built (markup, like `pop`); `stale` dims the picture of a map that has no fresh data.
+// The picture: the root carries the theme, the one place the CSS of the picture hangs on. `stale` dims the picture of a map that
+// has no fresh data.
 export function drawMap(L: Layout, o: DrawInput): string {
   const { cx, cy, T, VB } = L;
   const gradDefs = T.map((b) => {
@@ -312,14 +313,14 @@ export function drawMap(L: Layout, o: DrawInput): string {
       + (b.flow ? `<mask id="cl-mk-${id}" class="mk" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="7000" height="7000"><path class="mk-p" d="${centre(b)}"/></mask>` : '');
   }).join('');
   // The window of a branch is opened by the page; the picture asks for it through a hidden go-between with `data-branch`, a hover does not touch it.
-  const pops = T.filter((b) => b.pop).map((b) => {
+  const pops = T.filter((b) => b.win).map((b) => {
     const p = b.lc;
     const left = ((p.x - VB.x) / VB.w) * 100;
     const top = ((p.y - VB.y) / VB.h) * 100;
     const right = b.popSide ? b.popSide === 'left' : p.x > cx;
     const tf = `translate(${right ? `calc(-100% - ${f1(b.ext * 0.55)}px)` : `${f1(b.ext * 0.55)}px`}, ${p.y > cy ? '-78%' : '-16%'})`;
-    return `<div class="cl-pop" data-pop="${esc(b.id)}" role="group" aria-label="${esc(b.name)}" hidden style="left:${f1(left)}%;top:${f1(top)}%;transform:${tf}">${b.pop ?? ''}</div>`;
+    return `<div class="cl-pop" data-pop="${esc(b.id)}" role="group" aria-label="${esc(b.name)}" hidden style="left:${f1(left)}%;top:${f1(top)}%;transform:${tf}">${b.win ? windowHtml(b.win.window, b.win.lines) : ''}</div>`;
   }).join('');
-  const proxies = T.filter((b) => b.pop).map((b) => `<span class="cl-proxy" data-branch="${esc(b.id)}" hidden></span>`).join('');
-  return `<div class="cl-map cl-artmap${o.stale ? ' stale' : ''}" data-theme="${o.theme}" data-minleaf="${f1(L.minD)}">${defs(gradDefs)}<div class="cl-stage">${svgFor(L, o, false)}${svgFor(L, o, true)}</div>${o.list ? `<ul class="cl-blist">${o.list}</ul>` : ''}${pops}${proxies}</div>`;
+  const proxies = T.filter((b) => b.win).map((b) => `<span class="cl-proxy" data-branch="${esc(b.id)}" hidden></span>`).join('');
+  return `<div class="cl-map cl-artmap${o.stale ? ' stale' : ''}" data-theme="${o.theme}" data-minleaf="${f1(L.minD)}">${defs(gradDefs)}<div class="cl-stage">${svgFor(L, o, false)}${svgFor(L, o, true)}</div>${pops}${proxies}</div>`;
 }

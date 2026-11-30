@@ -2,8 +2,9 @@
 // name their parents; the layout wants branches with their leaves in a list, and the helpers of a leaf as a list of states.
 // Nothing here knows what a tier or a node means: the order of the nodes in the model is the order on the picture.
 import type { BranchIn, DotIn, LayoutHint, LayoutInput } from './geometry.js';
-import type { BranchLayout, MapOptions, Scene, TreeModel, TreeNode } from './types.js';
+import type { BranchLayout, BranchWindow, MapOptions, Scene, TreeModel, TreeNode } from './types.js';
 import { assertModel } from './validate.js';
+import type { BranchWin } from './window.js';
 
 // The steps of the thickness of a thread by how many leaves of a branch run: one, two, three or four, five and more.
 export const BINS: readonly (readonly [number, number])[] = [[1, 1], [2, 2], [3, 4], [5, Infinity]];
@@ -47,6 +48,13 @@ export function toLayoutInput(model: TreeModel, options: MapOptions): LayoutInpu
   }
 
   const branchNodes = childrenOf(root.id);
+  // A window is the window of a branch. On the core, on a leaf or on a small leaf it would be dropped without a word, so it is refused by name.
+  const branchIds = new Set(branchNodes.map((b) => b.id));
+  for (const node of model.nodes) {
+    if (node.window !== undefined && !branchIds.has(node.id)) {
+      throw new Error(`map: node "${node.id}" has a window but is not a branch (only a child of the root can open a window)`);
+    }
+  }
   const tiers = new Set(branchNodes.map((b) => b.tier));
   if (tiers.size > 1) throw new Error(`map: the branches are in more than one tier (${[...tiers].map((t) => `"${t}"`).join(', ')}); the picture lays out one`);
   const kind = model.tiers.find((t) => t.id === branchNodes[0]?.tier)?.kind ?? 'radial';
@@ -64,6 +72,15 @@ export function toLayoutInput(model: TreeModel, options: MapOptions): LayoutInpu
       ...(subs.length === 0 ? {} : { subs: subs.map((s) => s.state ?? 'idle'), subTips: subs.map((s) => s.tip), subAria: subs.map((s) => s.aria ?? s.label) }),
     };
   };
+  // The lines of a window are the leaves of the branch, in the order of the model; the small leaves on a leaf are not lines. The words of a
+  // line are the `line` of its leaf and nothing else: a leaf without it is refused, and the label is not used in its place.
+  const winOf = (b: TreeNode, window: BranchWindow): BranchWin => ({
+    window,
+    lines: childrenOf(b.id).map((leaf) => {
+      if (leaf.line === undefined) throw new Error(`map: the window of the branch "${b.id}" needs the words of the leaf "${leaf.id}" (its \`line\`)`);
+      return { id: leaf.id, state: leaf.state ?? 'idle', ...opt('shape', leaf.shape), text: leaf.line };
+    }),
+  });
   const branchOf = (b: TreeNode): BranchIn => ({
     id: b.id,
     name: b.label,
@@ -76,6 +93,7 @@ export function toLayoutInput(model: TreeModel, options: MapOptions): LayoutInpu
     ...opt('groupAria', b.groupAria),
     ...opt('hubAria', b.hubAria),
     ...opt('tipB', b.tip),
+    ...(b.window === undefined ? {} : { win: winOf(b, b.window) }),
   });
 
   const scene = options.scene ?? SCENE;

@@ -14,6 +14,12 @@ export interface WindowLine {
   readonly text: string;
 }
 
+// What a branch carries to the layout: its window and the lines of its leaves, ready for `windowHtml`.
+export interface BranchWin {
+  readonly window: BranchWindow;
+  readonly lines: readonly WindowLine[];
+}
+
 export function windowHtml(w: BranchWindow, lines: readonly WindowLine[]): string {
   const cells = w.cells.map((c) => `<div><i>${esc(c.label)}</i><b>${esc(c.value)}</b></div>`).join('');
   const chart = w.chart.kind === 'bars'

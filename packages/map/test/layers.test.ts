@@ -5,20 +5,25 @@ import { describe, expect, it } from 'vitest';
 import { layoutMap } from '../src/geometry.js';
 import type { BranchIn, DotIn, LayoutInput } from '../src/geometry.js';
 import { drawMap } from '../src/layers.js';
-import type { Theme } from '../src/types.js';
+import type { BranchWindow, Theme } from '../src/types.js';
 
 const BINS = [[1, 1], [2, 2], [3, 4], [5, 99]] as const;
 const dots = (pre: string, states: readonly string[], extra: Readonly<Record<number, Partial<DotIn>>> = {}): DotIn[] =>
   states.map((st, i) => ({ id: `${pre}-${i}`, st, ...(extra[i] ?? {}) }));
 const rep = (st: string, n: number): string[] => Array.from({ length: n }, () => st);
+// The window of a branch is data the caller gives: the words are the caller's, the module only puts them in place.
+const winOf = (name: string, ids: readonly string[], over: Partial<BranchWindow> = {}): NonNullable<BranchIn['win']> => ({
+  window: { title: name, sub: `${name} · inside`, cells: [{ label: 'sessions', value: String(ids.length) }], chart: { kind: 'note', text: `the note of ${name}` }, closing: 'Esc closes', ...over },
+  lines: ids.map((id, i) => ({ id, state: i === 0 ? 'working' : 'waiting', text: `line ${i} of ${name}` })),
+});
 
 const radial = (): LayoutInput => ({
   kind: 'radial', W: 1000, cy: 330, rx: 262, ry: 158, start: -62, bins: BINS, dotR: 9, core: { t: 'Core', s: 'second line' }, aria: 'The picture',
   layout: { north: { angle: -96, lbl: 'in' }, east: { angle: -20, pop: 'left' }, south: { angle: 150, lbl: 'v' } },
   branches: [
-    { id: 'north', name: 'North', sub: '6 leaves', open: 4, going: true, ring: 'warn', pop: '<p class="inside">the window of north</p>', hubAria: 'North: 4 open', groupAria: 'Group north', tipB: ['North', '4 open'],
+    { id: 'north', name: 'North', sub: '6 leaves', open: 4, going: true, ring: 'warn', win: winOf('North', ['n-0', 'n-1', 'n-3']), hubAria: 'North: 4 open', groupAria: 'Group north', tipB: ['North', '4 open'],
       dots: dots('n', [...rep('working', 3), 'waiting', 'done', 'failed'], { 0: { hl: true, card: true, subs: ['working', 'done'] }, 3: { cap: ['A question?', 'waiting 3 min'], card: true }, 5: { dim: true } }) },
-    { id: 'east', name: 'East', open: 1, going: true, pop: '<p>east</p>', dots: dots('e', ['waiting', 'done', 'done']) },
+    { id: 'east', name: 'East', open: 1, going: true, win: winOf('East', ['e-0']), dots: dots('e', ['waiting', 'done', 'done']) },
     { id: 'west', name: 'West', open: 0, going: false, thin: true, dots: dots('w', ['done', 'done']) },
     { id: 'south', name: 'South', open: 6, going: true, more: 5, dots: dots('s', ['burning', 'waiting', ...rep('working', 5), 'failed']) },
   ],
@@ -37,7 +42,6 @@ const drawOf = (input: LayoutInput, theme: Theme = 'dark'): string =>
   drawMap(layoutMap(input), {
     theme, core: input.core,
     ...(input.aria === undefined ? {} : { aria: input.aria }),
-    ...(input.list === undefined ? {} : { list: input.list }),
     ...(input.stale === undefined ? {} : { stale: input.stale }),
   });
 
@@ -126,7 +130,8 @@ describe('one stop for the keyboard per branch, a target of its own per leaf (S1
     expect(count(html, /class="lf" [^>]*data-card="n-0"/g)).toBe(2);
     expect(count(html, /class="cap" data-card="n-3"/g)).toBe(1);
     expect(count(html, /class="lf" [^>]*data-card="n-3"/g)).toBe(2);
-    expect(html).not.toContain('data-card="e-0"');
+    // The window of a branch has a button for every leaf of it; that is the window's, not a mark of the picture: no mark of `e-0` opens a card.
+    expect(count(html, /class="(?:lf|cap)"[^>]*data-card="e-0"/g)).toBe(0);
   });
 
   it('a branch carries the words for its node and its group, and the numbers the page needs to open it', () => {
@@ -271,13 +276,14 @@ describe('the pools and the forks of the light (S1c)', () => {
   });
 });
 
-describe('the windows and the list: markup of the caller, put in place by the layout (S8e)', () => {
+describe('the windows: made of data the caller gives, put in place by the layout (S8e)', () => {
   it('a branch with a window gets the window and a go-between; a branch without one gets neither', () => {
     const html = drawOf(radial());
     expect(count(html, /class="cl-pop"/g)).toBe(2);
     expect(count(html, /class="cl-proxy"/g)).toBe(2);
     expect(html).toContain('<div class="cl-pop" data-pop="north" role="group" aria-label="North" hidden style="left:');
-    expect(html).toContain('<p class="inside">the window of north</p></div>');
+    expect(html).toContain('<h3>North</h3><div class="cl-sub">North · inside</div><div class="cl-cells"><div><i>sessions</i><b>3</b></div></div><p class="cl-sub">the note of North</p>');
+    expect(html).toContain('<p class="cl-sub" style="margin-top:6px">Esc closes</p></div>');
     expect(html).toContain('<span class="cl-proxy" data-branch="east" hidden></span>');
     expect(html).not.toContain('data-pop="west"');
   });
@@ -300,16 +306,26 @@ describe('the windows and the list: markup of the caller, put in place by the la
     expect(north).toContain(`left:${Math.round((((p?.x ?? 0) - L.VB.x) / L.VB.w) * 1000) / 10}%`);
   });
 
-  it('the window is put in as the caller wrote it (a window is markup, not text)', () => {
-    const input = radial();
-    const html = drawOf(input);
-    expect(html).toContain('<p class="inside">the window of north</p>');
+  it('every line of the window is a button that asks for the card of its leaf, in the order the caller gave', () => {
+    const html = drawOf(radial());
+    const north = html.slice(html.indexOf('data-pop="north"'), html.indexOf('data-pop="east"'));
+    const ids = [...north.matchAll(/data-card="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toEqual(['n-0', 'n-1', 'n-3']);
+    expect(north).toContain('class="cl-lk" data-card="n-0" style="font-weight:400">line 0 of North</button>');
   });
 
-  it('the list of links is put in a list under the picture, and only when there is one', () => {
-    const li = '<li class="cl-bl"><button type="button" data-branch="north">North</button></li>';
-    expect(drawOf({ ...radial(), list: li })).toContain(`<ul class="cl-blist">${li}</ul>`);
-    expect(drawOf(radial())).not.toContain('cl-blist');
+  it('a word of the caller never reaches the markup as markup, in any field of the window', () => {
+    const evil = '<script>alert(1)</script>"\'&';
+    const input = radial();
+    const bars = { kind: 'bars', values: [1, 2], caption: evil, nowLabel: evil, nowValue: evil, axis: [evil, evil], aria: evil } as const;
+    const hostile = winOf(evil, [evil], { sub: evil, closing: evil, cells: [{ label: evil, value: evil }], chart: bars });
+    const html = drawOf({ ...input, branches: input.branches.map((b) => (b.id === 'north' ? { ...b, win: hostile } : b)) });
+    const north = html.slice(html.indexOf('data-pop="north"'), html.indexOf('data-pop="east"'));
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('alert(1)</script>');
+    // Each field comes out escaped: the title, the line under it, a caption and a value of a fact, the caption, the two words of "now", the two ends of the axis,
+    // the sentence for a screen reader, the id and the words of a line, the closing line: 13 places, each its own copy of the escape.
+    expect(count(north, /&lt;script&gt;alert\(1\)&lt;\/script&gt;&quot;'&amp;/g)).toBe(13);
   });
 });
 

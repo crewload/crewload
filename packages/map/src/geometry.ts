@@ -4,6 +4,7 @@
 import type { NodeState, Shape, TierKind } from './types.js';
 import { need } from './marks.js';
 import { rng } from './svg.js';
+import type { BranchWin } from './window.js';
 
 const D2R = Math.PI / 180;
 
@@ -60,7 +61,7 @@ export interface BranchIn {
   readonly ring?: string;
   readonly thin?: boolean;
   readonly dots: readonly DotIn[];
-  readonly pop?: string;
+  readonly win?: BranchWin;
   readonly aria?: string;
   readonly more?: number;
   readonly groupAria?: string;
@@ -90,7 +91,6 @@ export interface LayoutInput {
   readonly bins: readonly (readonly [number, number])[];
   readonly core: { readonly t: string; readonly s?: string };
   readonly branches: readonly BranchIn[];
-  readonly list?: string;
   readonly stale?: boolean;
   readonly aria?: string;
   readonly dotR?: number;
@@ -181,7 +181,7 @@ export interface Branch {
   ring?: string;
   thin?: boolean;
   dots: readonly DotIn[];
-  pop?: string;
+  win?: BranchWin;
   aria?: string;
   more?: number;
   groupAria?: string;

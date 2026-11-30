@@ -2,7 +2,7 @@
 // each field of a node checked on its own way to the layout, so a field that is swapped, dropped or invented is caught by name.
 import { describe, expect, it } from 'vitest';
 import { BINS, toLayoutInput } from '../src/adapter.js';
-import type { MapOptions, TreeModel, TreeNode } from '../src/types.js';
+import type { BranchWindow, MapOptions, TreeModel, TreeNode } from '../src/types.js';
 
 const tiers = [
   { id: 'a', label: 'First', kind: 'radial' },
@@ -91,6 +91,56 @@ describe('toLayoutInput: the scene, the hints, the steps of the thread', () => {
     expect(BINS).toEqual([[1, 1], [2, 2], [3, 4], [5, Infinity]]);
     const mine = [[1, 3], [4, 9]] as const;
     expect(toLayoutInput(model, { ...opts, bins: mine }).bins).toBe(mine);
+  });
+});
+
+const winOf = (title: string): BranchWindow => ({ title, sub: `${title} folder`, cells: [{ label: 'sessions', value: '2' }], chart: { kind: 'note', text: 'nothing to chart' }, closing: 'Esc closes' });
+const withWindow = (extra: Readonly<Record<string, Partial<TreeNode>>> = {}): TreeNode[] =>
+  nodes.map((n) => {
+    const own: Partial<TreeNode> = n.id === 'b1' ? { window: winOf('North') } : n.id === 'l1' ? { line: 'building the page' } : n.id === 'l2' ? { line: 'waiting for a word' } : {};
+    return { ...n, ...own, ...(extra[n.id] ?? {}) };
+  });
+
+describe('toLayoutInput: the window of a branch (data in, data out)', () => {
+  it('a branch with a window carries it with one line per leaf: the id, the state (idle when none), the shape, the words of `line`, in the order of the model', () => {
+    const out = toLayoutInput({ tiers, nodes: withWindow() }, opts);
+    expect(out.branches[0]?.win).toStrictEqual({
+      window: winOf('North'),
+      lines: [{ id: 'l1', state: 'working', shape: 'q', text: 'building the page' }, { id: 'l2', state: 'idle', text: 'waiting for a word' }],
+    });
+  });
+  it('changes nothing else of the branch, and a branch without a window has no key for one', () => {
+    const plain = toLayoutInput(model, opts);
+    const out = toLayoutInput({ tiers, nodes: withWindow() }, opts);
+    const { win, ...rest } = out.branches[0] as typeof out.branches[number];
+    expect(win).toBeDefined();
+    expect(rest).toStrictEqual(plain.branches[0]);
+    expect(out.branches[1]).toStrictEqual(plain.branches[1]);
+    expect('win' in (out.branches[1] as object)).toBe(false);
+  });
+  it('the small leaves on a leaf are not lines of the window: only the leaves of the branch are', () => {
+    const out = toLayoutInput({ tiers, nodes: withWindow() }, opts);
+    expect(out.branches[0]?.win?.lines.map((l) => l.id)).toEqual(['l1', 'l2']);
+  });
+  it('two branches with windows each get their own leaves as lines, never the leaves of the other', () => {
+    const both = withWindow({ b2: { window: winOf('South') }, l3: { line: 'the only leaf of south' } });
+    const out = toLayoutInput({ tiers, nodes: both }, opts);
+    expect(out.branches[0]?.win?.window.title).toBe('North');
+    expect(out.branches[1]?.win).toStrictEqual({ window: winOf('South'), lines: [{ id: 'l3', state: 'waiting', text: 'the only leaf of south' }] });
+  });
+  it('a `line` on a leaf of a branch that has no window is never read, and is no error', () => {
+    const out = toLayoutInput({ tiers, nodes: withWindow({ l3: { line: 'unused words' } }) }, opts);
+    expect('win' in (out.branches[1] as object)).toBe(false);
+    expect(JSON.stringify(out)).not.toContain('unused words');
+  });
+  it('refuses a window on the root, on a leaf and on a small leaf, naming the node (a window the picture would drop is worse than a refused one)', () => {
+    for (const id of ['r', 'l1', 'l1-s0']) {
+      expect(() => toLayoutInput({ tiers, nodes: withWindow({ [id]: { window: winOf('Nope') } }) }, opts)).toThrow(new RegExp(`"${id}".*window`));
+    }
+  });
+  it('refuses a window whose leaf has no line, naming the leaf: no fall back to the label', () => {
+    const missing = nodes.map((n) => (n.id === 'b1' ? { ...n, window: winOf('North') } : n.id === 'l1' ? { ...n, line: 'building the page' } : n));
+    expect(() => toLayoutInput({ tiers, nodes: missing }, opts)).toThrow(/"l2".*"b1"|"b1".*"l2"/);
   });
 });
 

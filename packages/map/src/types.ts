@@ -58,6 +58,11 @@ export interface TreeNode {
   // Branch only. The name of the group of its leaves, and of its hub, read aloud.
   readonly groupAria?: string;
   readonly hubAria?: string;
+  // Branch only. The window the branch opens: every word in it is the caller's. A window on any other node is refused.
+  readonly window?: BranchWindow;
+  // Leaf only: the words of this leaf in the window of its branch. A branch with a window needs one on each of its leaves (no fall back to
+  // `label`); on a leaf of a branch with no window it is never read.
+  readonly line?: string;
 }
 
 // The window of a branch, as data: every word in it comes from the caller, ready to be read (the module has no word of its own).
