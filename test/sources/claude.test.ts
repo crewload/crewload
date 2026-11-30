@@ -1,8 +1,8 @@
 // Tests of `crewload sessions`: the source `claude agents --json --all`, the model and the output.
 // The product runs against a stand-in `claude` (test/fixtures/claude-stub.mjs) under the network guard;
 // the expected values are literals written here from the card and the documentation, not computed by the product.
-import { readFileSync, readdirSync } from 'node:fs';
-import { homedir, hostname, userInfo } from 'node:os';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { homedir, hostname, tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { formatAge } from '../../src/format.js';
@@ -328,5 +328,243 @@ describe('sessions: the call of claude', () => {
     // The guard log variable is part of the inherited environment: the child ran under the same guard.
     expect(run.stubCalls[0]?.env.netLog, describeRun(run)).toBe(true);
     expect(run.armedPids.length, describeRun(run)).toBe(2);
+  });
+});
+
+// One failed source = one line on stderr, nothing on stdout, exit 1 (Q-2 Q4).
+function sourceError(run: CliRun, reason: string): void {
+  expect(run.status, describeRun(run)).toBe(1);
+  expect(run.stdout, describeRun(run)).toBe('');
+  expect(run.stderr, describeRun(run)).toBe(`crewload: source-error-claude: ${reason}\n`);
+}
+
+// A process of the stand-in is gone: `kill(pid, 0)` throws ESRCH. Polls in steps of 20 ms, at most 2 s.
+function isGone(pid: number): boolean {
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  for (let waited = 0; waited <= 2000; waited += 20) {
+    try {
+      process.kill(pid, 0);
+    } catch {
+      return true;
+    }
+    Atomics.wait(pause, 0, 0, 20);
+  }
+  return false;
+}
+
+function killQuietly(pid: number | undefined): void {
+  if (pid === undefined) return;
+  try {
+    process.kill(pid, 'SIGKILL');
+  } catch {
+    // already gone
+  }
+}
+
+describe('sessions: claude is not found', () => {
+  for (const args of [['sessions'], ['sessions', '--json']]) {
+    it(`S28 @path:cli-sessions-not-found: no claude in PATH [${args.join(' ')}] -> not-found, exactly one line`, () => {
+      const run = runCli(binPath(), args);
+      sourceError(run, 'not-found');
+      expect(run.stubCalls, describeRun(run)).toEqual([]);
+    });
+  }
+
+  it('S28 a claude without the execute bit (EACCES) -> not-found, one line, not two results', () => {
+    const run = runCli(binPath(), ['sessions'], { stub: { executable: false } });
+    sourceError(run, 'not-found');
+    expect(run.stubCalls, describeRun(run)).toEqual([]);
+  });
+});
+
+describe('sessions: a claude that does not know the command', () => {
+  const OLD: [string, StubOptions][] = [
+    ['exit 1, the flag named', { stderr: "error: unknown option '--all'\n", exit: 1 }],
+    ['exit 2, another flag', { stderr: "error: unknown option '--json'\n", exit: 2 }],
+    ['another letter case', { stderr: "Error: Unknown Option '--all'\n", exit: 1 }],
+    ['with a hint', { stderr: "error: unknown option '--all'\n(Did you mean --all?)\n", exit: 1 }],
+  ];
+  for (const [label, stub] of OLD) {
+    it(`S29 @path:cli-sessions-version-too-old: ${label} -> version-too-old`, () => {
+      sourceError(runCli(binPath(), ['sessions'], { stub }), 'version-too-old');
+    });
+  }
+
+  it('S29 `unknown option` only in stdout (exit 1) is not a version problem -> bad-output', () => {
+    sourceError(runCli(binPath(), ['sessions'], { stub: { stdout: "error: unknown option '--all'\n", exit: 1 } }), 'bad-output');
+  });
+
+  it('S29 exit 0 with `unknown option` in stderr and a valid answer is a normal answer', () => {
+    const run = runCli(binPath(), ['sessions'], { stub: { stdout: '[]', stderr: "warning: unknown option '--x' ignored\n", exit: 0 } });
+    expect(run.status, describeRun(run)).toBe(0);
+    expect(run.stdout, describeRun(run)).toBe('No sessions found.\n');
+  });
+});
+
+describe('sessions: an answer that is not a list of sessions', () => {
+  const BAD: [string, StubOptions][] = [
+    ['text that is not JSON', { stdout: 'hello\n' }],
+    ['an object', { stdout: '{}' }],
+    ['null', { stdout: 'null' }],
+    ['a string', { stdout: '"x"' }],
+    ['a number', { stdout: '42' }],
+    ['an empty answer', { stdout: '' }],
+    ['a banner line before the JSON', { stdout: 'Claude Code banner\n[]' }],
+    ['exit 1 without `unknown option`', { stdout: '[]', stderr: 'boom\n', exit: 1 }],
+    ['a child that kills itself', { mode: 'selfkill' }],
+    ['an array of numbers', { stdout: '[1,2,3]' }],
+    ['an array of nulls', { stdout: '[null]' }],
+    ['an array of arrays', { stdout: '[[],[]]' }],
+    ['an answer of 24 MiB (above the ceiling)', { mode: 'flood' }],
+  ];
+  for (const [label, stub] of BAD) {
+    it(`S30 @path:cli-sessions-bad-output: ${label} -> bad-output`, () => {
+      sourceError(runCli(binPath(), ['sessions'], { stub }), 'bad-output');
+    });
+  }
+
+  it('S30 an answer of about 3 MB (12 000 sessions) is a normal answer', () => {
+    const run = runCli(binPath(), ['sessions', '--json'], { stub: { mode: 'big' } });
+    expect(run.status, describeRun(run)).toBe(0);
+    expect(run.stderr, describeRun(run)).toBe('');
+    expect((JSON.parse(run.stdout) as unknown[]).length).toBe(12_000);
+  });
+
+  it('S30 a list with one object among the others is still a list', () => {
+    const run = runCli(binPath(), ['sessions', '--json'], { stub: { stdout: '[1,{"sessionId":"a","status":"idle"}]' } });
+    expect(run.status, describeRun(run)).toBe(0);
+    expect((JSON.parse(run.stdout) as Row[]).map((r) => r.state)).toEqual(['unknown', 'idle']);
+  });
+});
+
+describe('sessions: a child that does not answer', () => {
+  it('S31 @path:cli-sessions-timeout: a child that ignores SIGTERM -> timeout after 5 s, the child is killed', () => {
+    const run = runCli(binPath(), ['sessions'], { stub: { mode: 'hang' } });
+    const pid = run.stubCalls[0]?.pid;
+    try {
+      expect(run.signal, `the harness had to kill the CLI\n${describeRun(run)}`).toBeNull();
+      sourceError(run, 'timeout');
+      expect(run.elapsedMs, describeRun(run)).toBeGreaterThanOrEqual(4500);
+      expect(pid, describeRun(run)).toBeDefined();
+      expect(isGone(pid ?? 0), `the child ${pid} is still alive`).toBe(true);
+    } finally {
+      killQuietly(pid);
+    }
+  });
+});
+
+describe('sessions: the answer is complete when the child has exited', () => {
+  it('S33 a background process keeps the pipe open after exit 0: the answer is ok, nobody waits for the pipe', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'crewload hold '));
+    const pidFile = join(dir, 'holder.pid');
+    try {
+      const run = runCli(binPath(), ['sessions', '--json'], {
+        stub: { fixture: agentsFixture('ok-one'), hold: { ms: 8000, pidFile } },
+      });
+      expect(run.status, describeRun(run)).toBe(0);
+      expect(run.stderr, describeRun(run)).toBe('');
+      expect((JSON.parse(run.stdout) as unknown[]).length).toBe(inputLength('ok-one'));
+      expect(run.blocks, describeRun(run)).toEqual([]);
+      expect(run.armedPids.length, describeRun(run)).toBe(2);
+      expect(run.elapsedMs, `the product waited for the pipe\n${describeRun(run)}`).toBeLessThan(6000);
+    } finally {
+      try {
+        killQuietly(Number(readFileSync(pidFile, 'utf8').trim()));
+      } catch {
+        // no holder was started
+      }
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+// Text of the sources without comments: a word in a comment is not code.
+function stripComments(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\w'"`])\/\/.*$/gm, '$1');
+}
+
+const SPAWN_NAMES = ['spawn', 'spawnSync', 'execFile', 'execFileSync'];
+const CLAUDE_SOURCE = 'src/sources/claude.ts';
+
+// What the text of the sources must not contain (S34). `files`: path -> text.
+function sourceViolations(files: Record<string, string>): string[] {
+  const found: string[] = [];
+  for (const [path, raw] of Object.entries(files)) {
+    let text = stripComments(raw);
+    // child_process: only a named import of the program-starting functions, only in the source of claude
+    text = text.replace(/import\s+(type\s+)?\{([^}]*)\}\s*from\s*['"](?:node:)?child_process['"]\s*;?/g, (_m, typeOnly: string | undefined, names: string) => {
+      if (path !== CLAUDE_SOURCE) found.push(`${path}: child_process outside ${CLAUDE_SOURCE}`);
+      else if (!typeOnly) {
+        for (const item of names.split(',')) {
+          const name = item.trim();
+          if (name === '' || name.startsWith('type ')) continue;
+          const base = (name.split(/\s+as\s+/)[0] ?? '').trim();
+          if (!SPAWN_NAMES.includes(base)) found.push(`${path}: child_process name ${base}`);
+        }
+      }
+      return '';
+    });
+    if (/child_process/.test(text)) found.push(`${path}: child_process in a form other than a named import`);
+    if (/\bshell\s*:/.test(text)) found.push(`${path}: shell option`);
+    if (/process\s*\.\s*binding\b/.test(text)) found.push(`${path}: process.binding`);
+    if (/\bdlopen\b/.test(text)) found.push(`${path}: dlopen`);
+    if (path === CLAUDE_SOURCE) {
+      if (/--version/.test(text)) found.push(`${path}: --version`);
+      if (/\b2\.1\.\d+/.test(text)) found.push(`${path}: a version number`);
+      if (/['"](?:node:)?(?:fs|os)(?:\/promises)?['"]/.test(text)) found.push(`${path}: import of fs or os`);
+      if (/process\s*\.\s*env\s*(?:\.\s*\w|\[)/.test(text)) found.push(`${path}: a read of process.env`);
+      if (/subagents/.test(text)) found.push(`${path}: subagents`);
+      if (/\.jsonl/.test(text)) found.push(`${path}: .jsonl`);
+    }
+  }
+  return found;
+}
+
+describe('the text of the sources', () => {
+  it('S34 starts programs only in src/sources/claude.ts, reads nothing else of the machine', () => {
+    const files: Record<string, string> = {};
+    for (const entry of readdirSync(join(root, 'src'), { recursive: true }) as string[]) {
+      if (entry.endsWith('.ts')) files[`src/${entry}`] = readFileSync(join(root, 'src', entry), 'utf8');
+    }
+    expect(Object.keys(files)).toContain(CLAUDE_SOURCE);
+    expect(sourceViolations(files)).toEqual([]);
+  });
+
+  // The control: the same finder must see every kind of violation in a planted text.
+  const PLANTED: [string, string, string][] = [
+    ['spawn outside the source of claude', 'src/x.ts', "import { spawn } from 'node:child_process';"],
+    ['a default import', CLAUDE_SOURCE, "import cp from 'node:child_process';"],
+    ['a namespace import', CLAUDE_SOURCE, "import * as cp from 'child_process';"],
+    ['a dynamic import', CLAUDE_SOURCE, "const cp = await import('node:child_process');"],
+    ['require', CLAUDE_SOURCE, "const cp = require('child_process');"],
+    ['a name that is not a spawn function', CLAUDE_SOURCE, "import { exec } from 'node:child_process';"],
+    ['the shell option', CLAUDE_SOURCE, "spawn('claude', [], { shell: true });"],
+    ['process.binding', 'src/x.ts', "process.binding('spawn_sync');"],
+    ['dlopen', 'src/x.ts', 'process.dlopen(module, file);'],
+    ['--version', CLAUDE_SOURCE, "spawn('claude', ['--version']);"],
+    ['a version number', CLAUDE_SOURCE, "const MIN = '2.1.332';"],
+    ['import of fs', CLAUDE_SOURCE, "import { readFileSync } from 'node:fs';"],
+    ['import of os', CLAUDE_SOURCE, "import { homedir } from 'node:os';"],
+    ['a read of process.env.X', CLAUDE_SOURCE, 'const home = process.env.HOME;'],
+    ['a read of process.env[...]', CLAUDE_SOURCE, "const home = process.env['HOME'];"],
+    ['the word subagents', CLAUDE_SOURCE, "const dir = 'subagents';"],
+    ['.jsonl', CLAUDE_SOURCE, "const file = 'x.jsonl';"],
+  ];
+  for (const [label, path, text] of PLANTED) {
+    it(`S34 control: finds ${label}`, () => {
+      expect(sourceViolations({ [path]: text }).length).toBeGreaterThan(0);
+    });
+  }
+
+  it('S34 control: lets through the permitted forms and the words in comments', () => {
+    const allowed = [
+      "import { spawn } from 'node:child_process';",
+      "import type { ChildProcess } from 'node:child_process';",
+      "import { spawn, type ChildProcess } from 'node:child_process';",
+      "spawn('claude', [], { env: { ...process.env, X: '1' } });",
+      '// the shell: true option, --version, 2.1.332, process.env.HOME, subagents and .jsonl are not used',
+      '/* import fs from "node:fs"; */',
+    ].join('\n');
+    expect(sourceViolations({ [CLAUDE_SOURCE]: allowed })).toEqual([]);
   });
 });

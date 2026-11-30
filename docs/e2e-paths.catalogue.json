@@ -38,5 +38,45 @@
     "status": "covered",
     "paid": false,
     "touches": ["src/cli.ts", "src/model.ts", "src/format.ts", "src/sources/claude.ts"]
+  },
+  {
+    "id": "cli-sessions-not-found",
+    "path": "Developer runs `crewload sessions` and Claude Code is not installed (or the file cannot be run): one line `crewload: source-error-claude: not-found` on stderr, nothing on stdout, exit 1",
+    "input": "cli",
+    "state": "claude-not-found",
+    "tag": "@path:cli-sessions-not-found",
+    "status": "covered",
+    "paid": false,
+    "touches": ["src/cli.ts", "src/sources/claude.ts"]
+  },
+  {
+    "id": "cli-sessions-version-too-old",
+    "path": "Developer runs `crewload sessions` with a Claude Code that does not know `claude agents --json --all`: one line `crewload: source-error-claude: version-too-old` on stderr, exit 1",
+    "input": "cli",
+    "state": "claude-version-too-old",
+    "tag": "@path:cli-sessions-version-too-old",
+    "status": "covered",
+    "paid": false,
+    "touches": ["src/cli.ts", "src/sources/claude.ts"]
+  },
+  {
+    "id": "cli-sessions-bad-output",
+    "path": "Developer runs `crewload sessions` and `claude agents --json --all` answers with something that is not a list of sessions (or fails, or answers above the ceiling): one line `crewload: source-error-claude: bad-output` on stderr, exit 1",
+    "input": "cli",
+    "state": "claude-bad-output",
+    "tag": "@path:cli-sessions-bad-output",
+    "status": "covered",
+    "paid": false,
+    "touches": ["src/cli.ts", "src/sources/claude.ts"]
+  },
+  {
+    "id": "cli-sessions-timeout",
+    "path": "Developer runs `crewload sessions` and `claude agents --json --all` does not answer in 5 s: the child is killed, one line `crewload: source-error-claude: timeout` on stderr, exit 1",
+    "input": "cli",
+    "state": "claude-timeout",
+    "tag": "@path:cli-sessions-timeout",
+    "status": "covered",
+    "paid": false,
+    "touches": ["src/cli.ts", "src/sources/claude.ts"]
   }
 ]

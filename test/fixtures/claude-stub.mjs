@@ -82,8 +82,9 @@ switch (cfg.mode ?? 'print') {
     break;
   }
   case 'flood': {
-    // 24 MiB of one valid-looking array: far above any sane ceiling.
-    const chunk = `${'x'.repeat(1023)}\n`;
+    // 24 MiB of one VALID array of 1 KiB objects: without a ceiling the product would take it as an answer,
+    // so only the ceiling of the product refuses it.
+    const chunk = `{"pad":"${'x'.repeat(1000)}"},`;
     process.stdout.write('[');
     let left = 24 * 1024;
     const pump = () => {
@@ -94,7 +95,7 @@ switch (cfg.mode ?? 'print') {
           return;
         }
       }
-      process.stdout.write(']');
+      process.stdout.write('{}]');
     };
     pump();
     break;

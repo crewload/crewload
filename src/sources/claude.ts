@@ -58,8 +58,7 @@ function uniqueId(base: string, used: Set<string>): string {
 export function toSessions(items: unknown[]): Session[] {
   const used = new Set<string>();
   return items.map((item, index) => {
-    const isObject = typeof item === 'object' && item !== null && !Array.isArray(item);
-    const fields = isObject ? (item as Record<string, unknown>) : {};
+    const fields = isRecord(item) ? item : {};
     const id = uniqueId(firstKey(fields) ?? `unkeyed#${index}`, used);
     let state: SessionState = 'unknown';
     for (const candidate of [lookup(FROM_STATUS, fields.status), lookup(FROM_STATE, fields.state)]) {
@@ -80,26 +79,101 @@ export function toSessions(items: unknown[]): Session[] {
   });
 }
 
+// The child gets 5 s; the answer may be at most 8 MiB (the real answer of a busy machine is a few KB).
+const TIMEOUT_MS = 5000;
+const MAX_OUTPUT_BYTES = 8 * 1024 * 1024;
+// Only this one phrase of the stderr of the child is looked at (a Claude Code that does not know the command); the text is never kept.
+const UNKNOWN_OPTION = /unknown option/i;
+const UNKNOWN_OPTION_TAIL = 'unknown option'.length - 1;
+
+function isRecord(item: unknown): item is Record<string, unknown> {
+  return typeof item === 'object' && item !== null && !Array.isArray(item);
+}
+
+// A list of sessions is an array; a non-empty array without one object in it is not an answer of this command.
+function fromAnswer(parsed: unknown): SourceResult {
+  if (!Array.isArray(parsed) || (parsed.length > 0 && !parsed.some(isRecord))) return { ok: false, reason: 'bad-output' };
+  return { ok: true, sessions: toSessions(parsed) };
+}
+
 export function readClaudeSessions(): Promise<SourceResult> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
+    let size = 0;
+    let settled = false;
+    let closed = false;
+    let exited = false;
+    let exitCode: number | null = null;
+    let oldVersion = false;
+    let stderrTail = '';
     const child = spawn('claude', ['agents', '--json', '--all'], {
-      stdio: ['ignore', 'pipe', 'ignore'],
+      stdio: ['ignore', 'pipe', 'pipe'],
       // The rest of the environment is inherited; the switch keeps the child from sending non-essential traffic.
       env: { ...process.env, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' },
     });
-    child.on('error', () => resolve({ ok: false, reason: 'bad-output' }));
-    child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
-    child.on('close', (code) => {
-      if (code !== 0) return resolve({ ok: false, reason: 'bad-output' });
+
+    // The first result stands: a second event (an error after a close, a late chunk) changes nothing.
+    function finish(result: SourceResult): void {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      child.stdout.destroy();
+      child.stderr.destroy();
+      resolve(result);
+    }
+
+    // The verdict is the exit code and the stdout read so far (not the end of the pipes: a background process
+    // of the child may hold them open). `last`: no more waiting, decide on what is read.
+    function judge(last: boolean): void {
+      if (settled || !exited) return;
+      if (exitCode === null) return finish({ ok: false, reason: 'bad-output' });
+      if (exitCode !== 0) {
+        if (!last && !closed) return; // the stderr may still be on its way
+        return finish({ ok: false, reason: oldVersion ? 'version-too-old' : 'bad-output' });
+      }
       let parsed: unknown;
       try {
         parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       } catch {
-        return resolve({ ok: false, reason: 'bad-output' });
+        if (last || closed) finish({ ok: false, reason: 'bad-output' });
+        return; // maybe the rest of the answer is still in the pipe
       }
-      if (!Array.isArray(parsed)) return resolve({ ok: false, reason: 'bad-output' });
-      resolve({ ok: true, sessions: toSessions(parsed) });
+      finish(fromAnswer(parsed));
+    }
+
+    const timer = setTimeout(() => {
+      if (exited) return judge(true);
+      child.kill('SIGKILL');
+      finish({ ok: false, reason: 'timeout' });
+    }, TIMEOUT_MS);
+
+    child.on('error', (error: NodeJS.ErrnoException) => {
+      finish({ ok: false, reason: error.code === 'ENOENT' || error.code === 'EACCES' ? 'not-found' : 'bad-output' });
+    });
+    child.stdout.on('data', (chunk: Buffer) => {
+      if (settled) return;
+      size += chunk.length;
+      if (size > MAX_OUTPUT_BYTES) {
+        child.kill('SIGKILL');
+        return finish({ ok: false, reason: 'bad-output' });
+      }
+      chunks.push(chunk);
+      judge(false);
+    });
+    child.stderr.on('data', (chunk: Buffer) => {
+      if (oldVersion) return;
+      const text = stderrTail + chunk.toString('latin1');
+      oldVersion = UNKNOWN_OPTION.test(text);
+      stderrTail = text.slice(-UNKNOWN_OPTION_TAIL);
+    });
+    child.on('exit', (code) => {
+      exited = true;
+      exitCode = code;
+      judge(false);
+    });
+    child.on('close', () => {
+      closed = true;
+      judge(true);
     });
   });
 }
