@@ -1,0 +1,9 @@
+--- a/packages/map/src/window.ts
++++ b/packages/map/src/window.ts
+@@ -17,5 +17,5 @@
+ export function windowHtml(w: BranchWindow, lines: readonly WindowLine[]): string {
+   const cells = w.cells.map((c) => `<div><i>${esc(c.label)}</i><b>${esc(c.value)}</b></div>`).join('');
+-  const chart = w.chart.kind === 'bars'
++  const chart = w.chart.kind !== 'bars'
+     ? bars(w.chart.values, { caption: w.chart.caption, nowLabel: w.chart.nowLabel, nowValue: w.chart.nowValue, axis: w.chart.axis, aria: w.chart.aria })
+     : `<p class="cl-sub">${esc(w.chart.text)}</p>`;

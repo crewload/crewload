@@ -60,6 +60,37 @@ export interface TreeNode {
   readonly hubAria?: string;
 }
 
+// The window of a branch, as data: every word in it comes from the caller, ready to be read (the module has no word of its own).
+// One fact of the window: a small caption over its value.
+export interface WindowCell {
+  readonly label: string;
+  readonly value: string;
+}
+
+// What the window shows under its facts: bars (one value each, the last one is "now") or, when there is nothing to chart, one sentence.
+export type WindowChart =
+  | {
+      readonly kind: 'bars';
+      readonly values: readonly number[];
+      readonly caption: string;
+      // What "now" is called and its value as a text: a sum, a count; the module never writes a number into words.
+      readonly nowLabel: string;
+      readonly nowValue: string;
+      // The two ends of the axis, and the sentence a screen reader gets in place of the picture.
+      readonly axis: readonly [string, string];
+      readonly aria: string;
+    }
+  | { readonly kind: 'note'; readonly text: string };
+
+export interface BranchWindow {
+  readonly title: string;
+  readonly sub: string;
+  readonly cells: readonly WindowCell[];
+  readonly chart: WindowChart;
+  // The last line, under the leaves.
+  readonly closing: string;
+}
+
 export interface TreeModel {
   // In order, the first tier is the root.
   readonly tiers: readonly TierDef[];

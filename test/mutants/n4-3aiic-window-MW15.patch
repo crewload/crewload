@@ -1,0 +1,9 @@
+--- a/packages/map/src/window.ts
++++ b/packages/map/src/window.ts
+@@ -21,5 +21,5 @@
+     : `<p class="cl-sub">${esc(w.chart.text)}</p>`;
+   const items = lines
+-    .map((l) => `<li><span class="m">${icon(l.state, l.shape, 14)}</span><button type="button" class="cl-lk" data-card="${esc(l.id)}" style="font-weight:400">${esc(l.text)}</button></li>`)
++    .map((l) => `<li><span class="m">${icon(l.state, undefined, 14)}</span><button type="button" class="cl-lk" data-card="${esc(l.id)}" style="font-weight:400">${esc(l.text)}</button></li>`)
+     .join('');
+   return `<h3>${esc(w.title)}</h3><div class="cl-sub">${esc(w.sub)}</div><div class="cl-cells">${cells}</div>${chart}`

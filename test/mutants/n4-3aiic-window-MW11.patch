@@ -1,0 +1,9 @@
+--- a/packages/map/src/window.ts
++++ b/packages/map/src/window.ts
+@@ -20,5 +20,5 @@
+     ? bars(w.chart.values, { caption: w.chart.caption, nowLabel: w.chart.nowLabel, nowValue: w.chart.nowValue, axis: w.chart.axis, aria: w.chart.aria })
+     : `<p class="cl-sub">${esc(w.chart.text)}</p>`;
+-  const items = lines
++  const items = [...lines].reverse()
+     .map((l) => `<li><span class="m">${icon(l.state, l.shape, 14)}</span><button type="button" class="cl-lk" data-card="${esc(l.id)}" style="font-weight:400">${esc(l.text)}</button></li>`)
+     .join('');

@@ -1,0 +1,9 @@
+--- a/packages/map/src/window.ts
++++ b/packages/map/src/window.ts
+@@ -23,5 +23,5 @@
+     .map((l) => `<li><span class="m">${icon(l.state, l.shape, 14)}</span><button type="button" class="cl-lk" data-card="${esc(l.id)}" style="font-weight:400">${esc(l.text)}</button></li>`)
+     .join('');
+-  return `<h3>${esc(w.title)}</h3><div class="cl-sub">${esc(w.sub)}</div><div class="cl-cells">${cells}</div>${chart}`
++  return `<h3>${esc(w.title)}</h3><div class="cl-sub">${esc(w.sub)}</div>${chart}<div class="cl-cells">${cells}</div>`
+     + `<ul class="cl-acts" style="margin-top:8px">${items}</ul><p class="cl-sub" style="margin-top:6px">${esc(w.closing)}</p>`;
+ }
