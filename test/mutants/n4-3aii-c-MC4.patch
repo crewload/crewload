@@ -1,0 +1,9 @@
+--- a/packages/map/src/layers.ts
++++ b/packages/map/src/layers.ts
+@@ -169,5 +169,5 @@
+ const svgFor = (L: Layout, o: DrawInput, compact: boolean): string => {
+   const { kind, cx, cy, SR, DR, T, coreL, caps, VB } = L;
+-  const grouped = kind === 'grouped';
++  const grouped = kind === 'radial';
+   let vb = `${f1(VB.x)} ${f1(VB.y)} ${f1(VB.w)} ${f1(VB.h)}`;
+   if (compact) {

@@ -1,0 +1,9 @@
+--- a/packages/map/src/layers.ts
++++ b/packages/map/src/layers.ts
+@@ -310,5 +310,5 @@
+     const id = esc(b.id);
+     return `<linearGradient id="cl-th-${id}" gradientUnits="userSpaceOnUse" x1="${f1(cx)}" y1="${f1(cy)}" x2="${f1(b.hub.x)}" y2="${f1(b.hub.y)}"><stop offset="0" class="st-root"/><stop offset="0.38" class="st-thr"/><stop offset="1" class="st-thr"/></linearGradient>`
+-      + (b.flow ? `<mask id="cl-mk-${id}" class="mk" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="7000" height="7000"><path class="mk-p" d="${centre(b)}"/></mask>` : '');
++      + (false ? `<mask id="cl-mk-${id}" class="mk" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="7000" height="7000"><path class="mk-p" d="${centre(b)}"/></mask>` : '');
+   }).join('');
+   // The window of a branch is opened by the page; the picture asks for it through a hidden go-between with `data-branch`, a hover does not touch it.

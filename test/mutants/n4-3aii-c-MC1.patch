@@ -1,0 +1,9 @@
+--- a/packages/map/src/layers.ts
++++ b/packages/map/src/layers.ts
+@@ -245,5 +245,5 @@
+   // the window opens with Enter and with a click on the branch.
+   for (const b of T) {
+-    s += `<g class="br" data-cl-branch="${esc(b.id)}" role="group" aria-label="${esc(b.groupAria || b.name)}"${b.tipB ? ` data-tip="${esc(b.tipB.join('|'))}"` : ''}${geomAttrs(L, b, compact)}>`;
++    s += `<g class="br" data-cl-branch="${esc(b.id)}" role="group" aria-label="${b.groupAria || b.name}"${b.tipB ? ` data-tip="${esc(b.tipB.join('|'))}"` : ''}${geomAttrs(L, b, compact)}>`;
+     s += `<circle class="hit" cx="${f1(b.lc.x)}" cy="${f1(b.lc.y)}" r="${f1(Math.max(24, b.ext * 0.92))}"/>`;
+     let tw = '';

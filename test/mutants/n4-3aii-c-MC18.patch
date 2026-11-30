@@ -1,0 +1,9 @@
+--- a/packages/map/src/layers.ts
++++ b/packages/map/src/layers.ts
+@@ -107,5 +107,5 @@
+   const s: Spot = sub ?? p;
+   return `<g class="lf${sub ? ' lf-sub' : ''}" data-lf="${esc(s.id)}"${p.g && !sub ? ` data-g="${p.g}"` : ''}${card ? ` data-card="${esc(p.id)}"` : ''}${sub ? ` data-parent="${esc(p.id)}"` : ''}`
+-    + `${tipAttr(s)} data-sw="${s.st} ${sub ? 'c' : p.shape === 'q' ? 'q' : 'c'}" tabindex="-1" role="button" aria-label="${esc(s.aria || s.tip?.join(', ') || '')}">`
++    + `${tipAttr(s)} data-sw="${s.st} ${p.shape === 'q' ? 'q' : 'c'}" tabindex="-1" role="button" aria-label="${esc(s.aria || s.tip?.join(', ') || '')}">`
+     + `<circle class="lhit" cx="${f1(s.x)}" cy="${f1(s.y)}" r="${f1(sub ? 7 : DR + 4)}"/>${inner}</g>`;
+ };

@@ -1,0 +1,9 @@
+--- a/packages/map/src/layers.ts
++++ b/packages/map/src/layers.ts
+@@ -317,5 +317,5 @@
+     const left = ((p.x - VB.x) / VB.w) * 100;
+     const top = ((p.y - VB.y) / VB.h) * 100;
+-    const right = b.popSide ? b.popSide === 'left' : p.x > cx;
++    const right = b.popSide ? b.popSide === 'right' : p.x > cx;
+     const tf = `translate(${right ? `calc(-100% - ${f1(b.ext * 0.55)}px)` : `${f1(b.ext * 0.55)}px`}, ${p.y > cy ? '-78%' : '-16%'})`;
+     return `<div class="cl-pop" data-pop="${esc(b.id)}" role="group" aria-label="${esc(b.name)}" hidden style="left:${f1(left)}%;top:${f1(top)}%;transform:${tf}">${b.pop ?? ''}</div>`;

@@ -1,0 +1,9 @@
+--- a/packages/map/src/geometry.ts
++++ b/packages/map/src/geometry.ts
+@@ -504,5 +504,5 @@
+   // Words: the core, the branches, the live captions of leaves.
+   const boxes: Box[] = [];
+-  const free = (bx: Box): boolean => bx.x >= 4 && bx.x + bx.w <= W - 4 && !obstacles.some((c) => boxHitsCircle(bx, c)) && !boxes.some((q) => boxHitsBox(bx, q));
++  const free = (bx: Box): boolean => bx.x >= 0 && bx.x + bx.w <= W - 4 && !obstacles.some((c) => boxHitsCircle(bx, c)) && !boxes.some((q) => boxHitsBox(bx, q));
+   const coreLines: Line[] = [[o.core.t, 15, CH.n], ...(o.core.s ? ([[o.core.s, 12.5, CH.s]] as Line[]) : [])];
+   let coreL: LabelSpot | null = null;

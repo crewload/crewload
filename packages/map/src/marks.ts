@@ -21,6 +21,18 @@ const GLOW: Readonly<Partial<Record<NodeState, string>>> = {
   burning: 'gl-bad',
 };
 
+// The colour name of the pool of light under a state: the same name finishes the class of the pool, the petal and the fork.
+export const POOL: Readonly<Record<NodeState, string>> = {
+  working: 'ok',
+  review: 'run',
+  blocked: 'bad',
+  idle: 'mute',
+  waiting: 'warn',
+  burning: 'bad',
+  failed: 'bad',
+  done: 'mute',
+};
+
 // A mark is a shape plus a colour (WCAG 1.4.1). Under each mark sits a "key": a disc in the colour of the scene,
 // 1.8 wider, so the colour next to a mark is always the scene and never the haze (WCAG 1.4.11).
 function shp(x: number, y: number, r: number, shape: Shape | undefined, cls: string): string {

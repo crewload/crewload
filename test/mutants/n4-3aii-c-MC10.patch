@@ -1,0 +1,9 @@
+--- a/packages/map/src/layers.ts
++++ b/packages/map/src/layers.ts
+@@ -276,5 +276,5 @@
+       (p.hl ? `<circle class="m-key" cx="${f1(p.x)}" cy="${f1(p.y)}" r="${f1(DR + 7.2)}"/><circle class="m-hl" cx="${f1(p.x)}" cy="${f1(p.y)}" r="${f1(DR + 5)}"/>` : '')
+       + tmark(p.x, p.y, p.st, p.shape, DR)
+-      + (PULSE.has(p.st) && !p.dim ? `<circle class="pulse${p.st === 'waiting' ? ' pulse-w' : ''}" cx="${f1(p.x)}" cy="${f1(p.y)}" r="${f1(DR + 3.4)}"/>` : '')
++      + (PULSE.has(p.st) ? `<circle class="pulse${p.st === 'waiting' ? ' pulse-w' : ''}" cx="${f1(p.x)}" cy="${f1(p.y)}" r="${f1(DR + 3.4)}"/>` : '')
+       + (p.orb ? orbit(p.x, p.y, DR + (p.hl ? 7.4 : 3.6), p.id) : '');
+     const subsOf = (p: Leaf): string =>

@@ -34,6 +34,31 @@ const grouped = (): LayoutInput => ({
 const withBranches = (input: LayoutInput, branches: readonly BranchIn[]): LayoutInput => ({ ...input, branches });
 const withOpts = (input: LayoutInput, more: Partial<LayoutInput>): LayoutInput => ({ ...input, ...more });
 
+// A dense picture: eight branches, the long ones folded to what needs you, a live caption on every leaf that waits.
+const DENSE_PLAN: Readonly<Record<string, string>> = { 'web-app': 'wwwwwwwqf', 'billing-api': 'wwwwqd', 'mobile-app': 'wwwqd', infra: 'fdd', 'docs-site': 'dd', 'data-jobs': 'qd', 'search-svc': 'wwq', '4 more folders': 'wwdd' };
+const DENSE_STATE: Readonly<Record<string, string>> = { w: 'working', q: 'waiting', f: 'failed', d: 'done' };
+const denseBranches = (): BranchIn[] =>
+  Object.entries(DENSE_PLAN).map(([name, plan]) => {
+    const all: DotIn[] = [...plan].map((c, i) => ({
+      id: `m-${name.replace(/\s/g, '-')}-${i}`, st: DENSE_STATE[c] ?? 'idle', shape: i % 3 === 2 ? 'q' : 'c',
+      ...(c === 'q' ? { cap: [`Use the staging key for ${name}?`, `waiting ${3 + i} min`] as const } : {}),
+    }));
+    const folded = all.length > 4;
+    const keep = all.filter((d) => d.st === 'waiting' || d.st === 'failed');
+    return { id: name.replace(/\s/g, '-'), name, sub: `${all.length} leaves${all.some((d) => d.st === 'waiting') ? ' · waiting' : ''}`, open: all.filter((d) => d.st === 'working' || d.st === 'waiting').length, going: all.some((d) => d.st === 'working'), dots: folded ? keep : all, more: folded ? all.length - keep.length : 0 };
+  });
+const dense = (): LayoutInput => ({
+  kind: 'radial', W: 1000, cy: 330, rx: 300, ry: 170, start: -70, bins: BINS, dotR: 8.5, core: { t: 'This machine', s: '34 leaves · 11 folders' },
+  layout: { 'web-app': { angle: -96, bend: 0.1 }, 'billing-api': { angle: -50, bend: -0.1 }, 'mobile-app': { angle: -12, bend: -0.1 }, infra: { angle: 24, bend: -0.1 }, 'search-svc': { angle: 54, bend: -0.12 }, 'docs-site': { angle: 156, bend: 0.12 }, 'data-jobs': { angle: 190, bend: 0.1 }, '4-more-folders': { angle: 228, bend: 0.1 } },
+  branches: denseBranches(),
+});
+const round1 = (n: number): number => Math.round(n * 10) / 10;
+const placesOf = (L: Layout): string[] => [
+  ...L.T.map((b) => `${b.id}:${round1(b.L.x)}/${round1(b.L.y)}/${b.L.anchor}`),
+  ...L.caps.map((c) => `cap ${c.p.id}:${round1(c.x)}/${round1(c.y)}/${c.anchor}`),
+  `core:${round1(L.coreL.x)}/${round1(L.coreL.y)}/${L.coreL.anchor}`,
+];
+
 function deepFreeze<T>(v: T): T {
   if (v !== null && typeof v === 'object' && !Object.isFrozen(v)) {
     Object.freeze(v);
@@ -192,6 +217,44 @@ describe('the frame, the branches and the words (S1b)', () => {
     const L = layoutMap(withOpts(radial(), { W: 160 }));
     expect(L.forced).toBeGreaterThan(0);
     expect(L.T.filter((b) => b.L.forced).length + (L.coreL.forced ? 1 : 0)).toBe(L.forced);
+  });
+
+  it('a dense picture: no word lies on another word, all stay inside the frame and off the leaves', () => {
+    const L = layoutMap(dense());
+    expect(L.forced).toBe(0);
+    const boxes = [L.coreL.bx, ...L.T.map((b) => b.L.bx), ...L.caps.map((c) => c.bx)];
+    expect(boxes.length).toBeGreaterThan(10);
+    boxes.forEach((a, i) => {
+      expect(a.x).toBeGreaterThanOrEqual(4);
+      expect(a.x + a.w).toBeLessThanOrEqual(1000 - 4);
+      boxes.slice(i + 1).forEach((b) => {
+        expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y).toBe(true);
+      });
+    });
+  });
+
+  it('a word keeps 4 units from the left edge, even when the first place that fits would touch it', () => {
+    const narrow: LayoutInput = {
+      kind: 'radial', W: 340, cy: 200, rx: 95, ry: 90, start: -90, bins: BINS, core: { t: 'Core' }, layout: { w: { angle: 180 } },
+      branches: [{ id: 'w', name: 'x'.repeat(12), sub: 'y'.repeat(9), open: 2, going: true, dots: dots('w', rep('working', 3)) }],
+    };
+    const L = layoutMap(narrow);
+    for (const b of [L.coreL.bx, ...L.T.map((t) => t.L.bx)]) {
+      expect(b.x).toBeGreaterThanOrEqual(4);
+      expect(b.x + b.w).toBeLessThanOrEqual(340 - 4);
+    }
+    // The place it takes is the one the accepted page gave (the same numbers, taken from the page by the script of the card).
+    expect(placesOf(L)).toEqual(['w:74.7/260/middle', 'core:170/253/middle']);
+  });
+
+  it('a dense picture in a narrow frame keeps the places the accepted page gave to every word (the farthest candidates are used)', () => {
+    const L = layoutMap(withOpts(dense(), { W: 520, rx: 150 }));
+    expect(L.forced).toBe(2);
+    expect(placesOf(L)).toEqual([
+      'web-app:187.4/134.1/end', 'billing-api:367/125.9/middle', 'mobile-app:433.9/226.1/middle', 'infra:447.9/400.9/start', 'docs-site:148.6/436.8/start',
+      'data-jobs:134.3/304.2/start', 'search-svc:309/475.8/end', '4-more-folders:120.7/95.9/middle',
+      'cap m-web-app-7:264.8/88.4/start', 'cap m-search-svc-2:363.8/527.2/middle', 'core:260/383/middle',
+    ]);
   });
 
   it('the folded count: only a branch with leaves folded away has a place for the number', () => {

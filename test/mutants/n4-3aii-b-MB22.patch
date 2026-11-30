@@ -1,0 +1,9 @@
+--- a/packages/map/src/geometry.ts
++++ b/packages/map/src/geometry.ts
+@@ -545,5 +545,5 @@
+     cand.push(...order);
+     const dirs = [0, 20, -20, 40, -40, 60, -60, 80, -80, 100, -100, 125, -125, 150, -150, 180].map((d) => oa + d * D2R);
+-    for (const extra of [8, 18, 30, 44]) {
++    for (const extra of [8, 18, 30, 40]) {
+       for (const t of dirs) {
+         const ux = Math.cos(t);
