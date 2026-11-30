@@ -3,13 +3,32 @@
 // writes manifest.json, the list the specs read. One template, so the pages differ only in what they are
 // given. Every page is self-contained: the fonts are inlined as data: URIs, so a page opens from file://
 // and draws with the repository's own files, never with a request to the outside world.
-//   node packages/map/harness/build.mjs [--out <dir>]
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+// The pages that draw the map come from pages.json: a fixture of packages/map/fixtures and a theme each. The
+// sheets of a page, in this order: the fonts, the tokens of the design system (tokens.css), the resets of the page
+// of the mock (base.css), then the CSS the module hands out (renderMap().css). The theme reaches the page only as
+// the option of renderMap, never as an attribute of the page: a light page must not pass when the option is ignored.
+//   node packages/map/harness/build.mjs [--out <dir>]      (needs the built module: npm run build:map)
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const FONTS_DIR = join(HERE, 'fonts');
+const MAP_DIR = resolve(HERE, '..');
+
+// The module is read from its build (dist), the way a host reads it. A missing or older build is an error that
+// names the command, never a page drawn by yesterday's code.
+async function loadMap() {
+  const dist = join(MAP_DIR, 'dist');
+  if (!existsSync(join(dist, 'index.js'))) throw new Error('packages/map/dist is missing: run `npm run build:map` first');
+  const newest = (dir, ext) => Math.max(0, ...readdirSync(dir).filter((f) => f.endsWith(ext)).map((f) => statSync(join(dir, f)).mtimeMs));
+  if (newest(join(MAP_DIR, 'src'), '.ts') > newest(dist, '.js')) throw new Error('packages/map/dist is older than packages/map/src: run `npm run build:map` first');
+  return import(pathToFileURL(join(dist, 'index.js')).href);
+}
+
+function readJson(path) {
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
 
 // fonts.css holds the latin rules Google serves for the mock, pointing at the files next to it. A page cannot
 // carry a relative url (it is opened from out/ and from file://), so each file is inlined as a data: URI.
@@ -46,10 +65,39 @@ body { margin: 24px; background: #0b1020; color: #e8ecf5; }
 `;
 }
 
-export function buildStand({ outDir }) {
+// A page that draws the map of one fixture in one theme. The options are the fixture's own plus the theme, nothing else.
+function mapPage({ name, fixture, theme }, map) {
+  const { model, options } = readJson(join(MAP_DIR, 'fixtures', `${fixture}.json`));
+  const { html, css } = map.renderMap(model, { ...options, theme });
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stand: ${name}</title>
+<style>
+${inlinedFontsCss()}
+${readFileSync(join(HERE, 'tokens.css'), 'utf8')}
+${readFileSync(join(HERE, 'base.css'), 'utf8')}
+${css}
+</style>
+</head>
+<body>
+${html}
+</body>
+</html>
+`;
+}
+
+export async function buildStand({ outDir }) {
+  const table = readJson(join(HERE, 'pages.json')).pages;
+  const map = await loadMap();
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
-  const pages = [{ name: 'fonts', file: 'fonts.html', html: fontsPage() }];
+  const pages = [
+    { name: 'fonts', file: 'fonts.html', html: fontsPage() },
+    ...table.map((row) => ({ name: row.name, file: `${row.name}.html`, html: mapPage(row, map) })),
+  ];
   for (const page of pages) writeFileSync(join(outDir, page.file), page.html);
   const manifest = { pages: pages.map(({ name, file }) => ({ name, file })) };
   writeFileSync(join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
@@ -59,6 +107,6 @@ export function buildStand({ outDir }) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const at = process.argv.indexOf('--out');
   const outDir = resolve(at >= 0 ? process.argv[at + 1] : join(HERE, 'out'));
-  const manifest = buildStand({ outDir });
+  const manifest = await buildStand({ outDir });
   console.log(`stand: ${manifest.pages.length} page(s) in ${outDir}`);
 }

@@ -81,12 +81,12 @@
   },
   {
     "id": "map-stand-offline",
-    "path": "Map module on its stand (packages/map/harness): the stand serves a fonts page drawn with Montserrat and JetBrains Mono from the files of the repository, over http and from file://; the page asks the outside world for nothing and logs no error",
+    "path": "Map module on its stand (packages/map/harness): the stand serves a fonts page drawn with Montserrat and JetBrains Mono from the files of the repository and one page per fixture and theme that draws the map with the tokens, the resets of the mock page and the CSS of the module (the open window keeps its rules), over http and from file://; no page asks the outside world for anything or logs an error",
     "input": "data",
     "state": "map-default",
     "tag": "@path:map-stand-offline",
     "status": "covered",
     "paid": false,
-    "touches": ["packages/map/harness/*", "e2e/map-stand.spec.ts", "scripts/serve-stand.mjs"]
+    "touches": ["packages/map/harness/*", "packages/map/fixtures/*", "packages/map/src/*", "e2e/map-stand.spec.ts", "e2e/map-contract.ts", "scripts/serve-stand.mjs"]
   }
 ]

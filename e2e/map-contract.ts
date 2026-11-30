@@ -15,9 +15,53 @@ export const FONT_SAMPLES = [
   { family: 'JetBrains Mono', weight: 500 },
 ] as const;
 
+// The table of the pages that draw the map (a fixture and a theme each) and the folder of the fixtures. Both are files of
+// the repository, so a spec reads them when it is loaded; the manifest is not, it exists only once the stand is built.
+export const PAGES_FILE = 'packages/map/harness/pages.json';
+export const FIXTURES_DIR = 'packages/map/fixtures';
+
 export const SELECTORS = {
   fontSample: '[data-font-sample]',
+  // The root of the picture (the core alone carries `.cl-artcore` on it; a map with branches carries `.cl-map`) and the picture itself.
+  root: '.cl-artmap',
+  map: '.cl-map',
+  picture: '.cl-mapsvg.wide',
+  // The window of one branch, by the id the caller opens; the others are hidden and so are never matched by it.
+  pop: (id: string): string => `.cl-pop[data-pop="${id}"]`,
+  popTitle: 'h3',
+  popFirstSub: 'div.cl-sub',
+  popList: 'ul.cl-acts',
+  popLineButton: 'ul.cl-acts .cl-lk',
+  popClosing: 'p.cl-sub',
 } as const;
+
+// The four styles of the window that the mock wrote inline and that the CSS of the module carries as rules (N4-23): what the
+// computed style of the open window must say. The resets are the host's (harness/base.css): the three below hold only with them.
+export const WINDOW_RULES = [
+  { name: 'the list of lines sits 8px under the facts', selector: SELECTORS.popList, property: 'margin-top', value: '8px' },
+  { name: 'the button of a line is regular, not the 600 of a link', selector: SELECTORS.popLineButton, property: 'font-weight', value: '400' },
+  { name: 'the closing line sits 6px under the list', selector: SELECTORS.popClosing, property: 'margin-top', value: '6px' },
+  { name: 'the line under the title sits 2px under it (the rule of the closing line did not leak to its neighbour)', selector: SELECTORS.popFirstSub, property: 'margin-top', value: '2px' },
+] as const;
+
+export const RESET_RULES = [
+  { name: 'the title of the window has no margin of its own (h3 reset)', selector: SELECTORS.popTitle, property: 'margin-top', value: '0px' },
+  { name: 'the closing line has no margin under it (p reset)', selector: SELECTORS.popClosing, property: 'margin-bottom', value: '0px' },
+  { name: 'the window counts its padding inside its width (box-sizing reset)', selector: '', property: 'box-sizing', value: 'border-box' },
+] as const;
+
+export type Theme = 'light' | 'dark';
+
+export interface PageRow {
+  name: string;
+  fixture: string;
+  theme: Theme;
+}
+
+export interface FixtureFile {
+  model: { nodes: { id: string }[] };
+  options: { open?: string };
+}
 
 // An address no stand page may ever reach; the guard of e2e/fixtures.ts blocks it and names it.
 export const OUTSIDE_URL = 'https://fonts.googleapis.com/css2?family=Montserrat';

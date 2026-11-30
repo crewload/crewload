@@ -32,7 +32,7 @@ function parsePort(argv) {
 }
 
 const out = resolve(fileURLToPath(new URL('../packages/map/harness/out', import.meta.url)));
-buildStand({ outDir: out });
+await buildStand({ outDir: out });
 
 const server = createServer((request, response) => {
   if (request.method !== 'GET' && request.method !== 'HEAD') {

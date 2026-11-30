@@ -1,0 +1,45 @@
+{
+  "note": "The pages of the stand that draw the map: one page per fixture (packages/map/fixtures) and theme. The options of a page are the options of its fixture plus the theme given here, nothing else; `harness/build.mjs` builds the pages from this table and the specs read the same table, so a page cannot be built that no spec names, nor named that nothing builds.",
+  "pages": [
+    {
+      "name": "default-light",
+      "fixture": "n1-default",
+      "theme": "light"
+    },
+    {
+      "name": "default-dark",
+      "fixture": "n1-default",
+      "theme": "dark"
+    },
+    {
+      "name": "branch-window-light",
+      "fixture": "branch-window",
+      "theme": "light"
+    },
+    {
+      "name": "branch-window-dark",
+      "fixture": "branch-window",
+      "theme": "dark"
+    },
+    {
+      "name": "many-light",
+      "fixture": "many",
+      "theme": "light"
+    },
+    {
+      "name": "many-dark",
+      "fixture": "many",
+      "theme": "dark"
+    },
+    {
+      "name": "empty-light",
+      "fixture": "empty",
+      "theme": "light"
+    },
+    {
+      "name": "empty-dark",
+      "fixture": "empty",
+      "theme": "dark"
+    }
+  ]
+}

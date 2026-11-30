@@ -3,10 +3,11 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
-import { FONT_SAMPLES, MANIFEST_FILE, OUTSIDE_URL, SELECTORS, STAND_ORIGIN, STAND_OUT } from './map-contract.js';
-import type { Manifest } from './map-contract.js';
+import { FIXTURES_DIR, FONT_SAMPLES, MANIFEST_FILE, OUTSIDE_URL, PAGES_FILE, RESET_RULES, SELECTORS, STAND_ORIGIN, STAND_OUT, WINDOW_RULES } from './map-contract.js';
+import type { FixtureFile, Manifest, PageRow } from './map-contract.js';
 
-// The stand draws with the repository's own fonts and reaches nothing outside (design S8f). The pages are
+// The stand draws with the repository's own fonts and reaches nothing outside (design S8f), and its pages that draw the
+// map carry the sheets in the order the mock's page has them: tokens, resets, then the CSS of the module (S8c, N4-27). The pages are
 // opened both over http (what the stand command serves) and from file:// (what a founder opens by hand).
 // The guard of e2e/fixtures.ts (an auto fixture) fails any test that asked the outside world for anything
 // or logged a console.error.
@@ -79,3 +80,65 @@ test('a request to the outside world is blocked and named by the guard (the deco
   expect(outcome).toBe('blocked');
   expect(guard.blocked).toEqual([OUTSIDE_URL]);
 });
+
+// The table of the pages and the fixtures are files of the repository, so they are read when the spec is loaded (the
+// listing of the tests needs no server and no built stand); the same table builds the pages.
+const pages: PageRow[] = (JSON.parse(readFileSync(resolve(PAGES_FILE), 'utf8')) as { pages: PageRow[] }).pages;
+const fixtureOf = (row: PageRow): FixtureFile => JSON.parse(readFileSync(resolve(FIXTURES_DIR, `${row.fixture}.json`), 'utf8')) as FixtureFile;
+const hasBranches = (row: PageRow): boolean => fixtureOf(row).model.nodes.length > 1;
+const windowPages = pages.filter((row) => fixtureOf(row).options.open !== undefined);
+
+for (const row of pages) {
+  for (const way of ways) {
+    test(`the ${row.name} page draws the ${row.fixture} map in the ${row.theme} theme over ${way}, from the repository files @path:map-stand-offline`, async ({ page }) => {
+      await page.goto(standPage(row.name)[way]);
+      const root = page.locator(SELECTORS.root);
+      await expect(root).toHaveCount(1);
+      // The theme comes from the option of the caller, so it sits on the root of the picture and never on the page.
+      await expect(root).toHaveAttribute('data-theme', row.theme);
+      await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/);
+      if (hasBranches(row)) {
+        await expect(page.locator(SELECTORS.map)).toHaveCount(1);
+        await expect(page.locator(SELECTORS.picture)).toBeVisible();
+      }
+      // The sheet of the tokens reached the page: a token the picture reads resolves on its root.
+      const token = await root.evaluate((el) => getComputedStyle(el).getPropertyValue('--background-primary').trim());
+      expect(token, 'the token --background-primary resolves on the root of the picture').not.toBe('');
+    });
+  }
+}
+
+test('the dark theme changes the tokens the picture reads, and only the option of the caller does it @path:map-stand-offline', async ({ page }) => {
+  const light = pages.find((row) => row.theme === 'light');
+  const dark = pages.find((row) => row.theme === 'dark' && row.fixture === light?.fixture);
+  if (!light || !dark) throw new Error('pages.json has no light and dark page of one fixture');
+  const read = async (row: PageRow): Promise<string> => {
+    await page.goto(standPage(row.name).http);
+    return page.locator(SELECTORS.root).evaluate((el) => getComputedStyle(el).getPropertyValue('--background-primary').trim());
+  };
+  const [lightValue, darkValue] = [await read(light), await read(dark)];
+  expect(lightValue).not.toBe('');
+  expect(darkValue).not.toBe('');
+  expect(darkValue, 'the dark page gets its own value of the token').not.toBe(lightValue);
+});
+
+// The window of the open branch: the three inline styles of the mock live in the CSS of the module (N4-23) and the resets of
+// the page sit under them (N4-27). The window is found by the id the fixture opens, the rest of the windows are hidden.
+for (const row of windowPages) {
+  for (const way of ways) {
+    test(`the open window of ${row.name} keeps the rules of the CSS of the module and the resets of the page, over ${way} @path:map-stand-offline`, async ({ page }) => {
+      const open = fixtureOf(row).options.open as string;
+      await page.goto(standPage(row.name)[way]);
+      const pop = page.locator(SELECTORS.pop(open));
+      await expect(pop).toHaveCount(1);
+      await expect(pop).not.toHaveAttribute('hidden', /.*/);
+      for (const rule of WINDOW_RULES) {
+        await expect(pop.locator(rule.selector).first(), rule.name).toHaveCSS(rule.property, rule.value);
+      }
+      for (const rule of RESET_RULES) {
+        const target = rule.selector === '' ? pop : pop.locator(rule.selector).first();
+        await expect(target, rule.name).toHaveCSS(rule.property, rule.value);
+      }
+    });
+  }
+}

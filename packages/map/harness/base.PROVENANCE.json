@@ -1,0 +1,17 @@
+{
+  "note": "The resets the page of the accepted mock applies before the picture, so a host that draws the picture sees the same headings, paragraphs, links and focus ring as the mock (FINDINGS Н4-27). Not part of the module: the host puts this sheet after the tokens and before the CSS of the picture. One cut, no byte rewritten.",
+  "source": {
+    "file": "lib.mjs",
+    "export": "BASE_CSS",
+    "sha256": "89e786b94264575808e28e17c909f115e1f2cc49a746fa08d0a969ba192d2ddd",
+    "fileSha256": "10fdcb7c5725b3b450d0d47b67ed1090c0d7dde4f9501e5036a71953db5398e8"
+  },
+  "rewrite": [
+    {
+      "from": "the rest of BASE_CSS, from the comment of the app buttons on",
+      "to": "left behind: the buttons of the Webappski app (a page component, not a reset) and the rules of the picture itself, which MAP_CSS of the module carries (its stamp names the lines)"
+    }
+  ],
+  "file": "base.css",
+  "sha256": "38c952b91619060710450adf859e3fbef7d6adb58f57077079ec5f8c51d2f2ed"
+}
