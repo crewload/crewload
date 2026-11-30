@@ -1,0 +1,9 @@
+--- a/packages/map/src/geometry.ts
++++ b/packages/map/src/geometry.ts
+@@ -618,5 +618,5 @@
+   const pulses = T.reduce((a, b) => a + b.pts.filter((p) => PULSE.has(p.st) && !p.dim).length, 0);
+   const flows = T.filter((b) => b.flow).length;
+-  let budget = Math.max(0, CAP - 1 - flows - pulses);
++  let budget = Math.max(0, CAP - flows - pulses);
+   const cands: (Leaf | SubLeaf)[][] = T.map((b) => b.flow
+     ? [...b.pts.filter((p) => p.st === 'working' && !p.dim && (!T.some((q) => q.pts.some((x) => x.hl)) || p.hl)), ...b.pts.flatMap((p) => (p.sp ?? []).filter((q) => q.st === 'working'))]

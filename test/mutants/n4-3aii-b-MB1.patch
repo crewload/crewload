@@ -1,0 +1,9 @@
+--- a/packages/map/src/geometry.ts
++++ b/packages/map/src/geometry.ts
+@@ -284,5 +284,5 @@
+   for (let k = 0; tot < n; k++) {
+     const R = r0 + step * k;
+-    const cap = Math.max(1, Math.floor((R * spr) / pitch) + (strict ? 0 : 1));
++    const cap = Math.max(1, Math.floor((R * spr) / pitch) + (strict ? 1 : 0));
+     rings.push({ R, cap });
+     tot += cap;

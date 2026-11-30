@@ -1,0 +1,9 @@
+--- a/packages/map/src/geometry.ts
++++ b/packages/map/src/geometry.ts
+@@ -362,5 +362,5 @@
+     const rr = L0.rr ?? 1;
+     const bendHint = L0.bend ?? 0.12;
+-    const R = rng('bloom-' + b0.id);
++    const R = rng('bloom-');
+     const a = angle * D2R;
+     const hub: Pt = { x: cx + RX * rr * Math.cos(a), y: cy + RY * rr * Math.sin(a) };

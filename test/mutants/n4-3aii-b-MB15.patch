@@ -1,0 +1,9 @@
+--- a/packages/map/src/geometry.ts
++++ b/packages/map/src/geometry.ts
+@@ -427,5 +427,5 @@
+       const A = fan(groups);
+       const Bf = fan([...groups].reverse());
+-      const best = L0.fan === 'rev' ? Bf : L0.fan === 'fwd' ? A : Bf.h < A.h - 1 ? Bf : A;
++      const best = L0.fan === 'rev' ? A : L0.fan === 'fwd' ? Bf : Bf.h < A.h - 1 ? Bf : A;
+       for (const r of best.res) Object.assign(r.g, { dir: r.dir, tip: r.tip, pts: r.pts, fbend: r.fbend, from: { x: hub.x + r.dir.x * (hubR + 0.5), y: hub.y + r.dir.y * (hubR + 0.5) } });
+       for (const r of best.res) for (const p of r.pts) p.g = r.g.st;

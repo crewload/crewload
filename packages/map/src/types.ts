@@ -4,7 +4,8 @@
 export type Theme = 'dark' | 'light';
 
 // How the nodes of one tier are laid out: `grouped` puts the children into forks by state, `radial` spreads them
-// around the node in rings.
+// around the node in rings. The kind is read from the tier of the branches (the children of the root): it rules how
+// the children of that tier are laid out. A tree deeper than that tier is revisited in the slice of the deep tree.
 export type TierKind = 'grouped' | 'radial';
 
 export interface TierDef {
