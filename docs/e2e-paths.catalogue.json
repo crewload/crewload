@@ -138,5 +138,15 @@
     "status": "covered",
     "paid": false,
     "touches": ["packages/map/harness/*", "packages/map/fixtures/*", "packages/map/src/*", "e2e/map-snapshot.spec.ts", "e2e/map-contract.ts", "e2e/dom-table.ts", "e2e/dom-normalize.ts", "e2e/__baselines__/mock/PROVENANCE.json"]
+  },
+  {
+    "id": "map-window-pinned-by-markup",
+    "path": "Map module on its stand: the window of a branch that the markup drew open stays open when the pointer comes into it and leaves it (it is the pinned one from the start), at 1440 and 390 px; a window the pointer showed from the button of its branch and nobody pinned closes after the same pass",
+    "input": "pointer",
+    "state": "map-branch-window",
+    "tag": "@path:map-window-pinned-by-markup",
+    "status": "covered",
+    "paid": false,
+    "touches": ["packages/map/src/interact.ts", "packages/map/harness/*", "packages/map/fixtures/*", "e2e/map-behaviour.spec.ts", "e2e/map-contract.ts"]
   }
 ]

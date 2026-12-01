@@ -38,6 +38,10 @@ export const SELECTORS = {
   popClosing: 'p.cl-sub',
   // The window the mock draws open on load (one at most; the others carry `hidden`). Its id is the `data-pop` it carries.
   openPop: '.cl-pop:not([hidden])',
+  // The button of a branch in the list under a narrow picture (the list is `display: none` at the wide one): the pointer and the focus on it show the window of the branch.
+  branchButton: (id: string): string => `.cl-blist button[data-branch="${id}"]`,
+  // What the pointer must not be over when it has left a window: a branch (the button, the hidden proxy) or a window; the next branch would show its own window.
+  branchOrWindow: '[data-branch], .cl-pop',
 } as const;
 
 // The four styles of the window that the mock wrote inline and that the CSS of the module carries as rules (N4-23): what the
