@@ -7,7 +7,11 @@
     "tag": "@path:cli-version",
     "status": "covered",
     "paid": false,
-    "touches": ["src/cli.ts", "package.json", "tsconfig.build.json"]
+    "touches": [
+      "src/cli.ts",
+      "package.json",
+      "tsconfig.build.json"
+    ]
   },
   {
     "id": "cli-help",
@@ -17,7 +21,9 @@
     "tag": "@path:cli-help",
     "status": "covered",
     "paid": false,
-    "touches": ["src/cli.ts"]
+    "touches": [
+      "src/cli.ts"
+    ]
   },
   {
     "id": "cli-sessions-json",
@@ -27,7 +33,11 @@
     "tag": "@path:cli-sessions-json",
     "status": "covered",
     "paid": false,
-    "touches": ["src/cli.ts", "src/model.ts", "src/sources/claude.ts"]
+    "touches": [
+      "src/cli.ts",
+      "src/model.ts",
+      "src/sources/claude.ts"
+    ]
   },
   {
     "id": "cli-sessions",
@@ -37,7 +47,12 @@
     "tag": "@path:cli-sessions",
     "status": "covered",
     "paid": false,
-    "touches": ["src/cli.ts", "src/model.ts", "src/format.ts", "src/sources/claude.ts"]
+    "touches": [
+      "src/cli.ts",
+      "src/model.ts",
+      "src/format.ts",
+      "src/sources/claude.ts"
+    ]
   },
   {
     "id": "cli-sessions-not-found",
@@ -47,7 +62,10 @@
     "tag": "@path:cli-sessions-not-found",
     "status": "covered",
     "paid": false,
-    "touches": ["src/cli.ts", "src/sources/claude.ts"]
+    "touches": [
+      "src/cli.ts",
+      "src/sources/claude.ts"
+    ]
   },
   {
     "id": "cli-sessions-version-too-old",
@@ -57,7 +75,10 @@
     "tag": "@path:cli-sessions-version-too-old",
     "status": "covered",
     "paid": false,
-    "touches": ["src/cli.ts", "src/sources/claude.ts"]
+    "touches": [
+      "src/cli.ts",
+      "src/sources/claude.ts"
+    ]
   },
   {
     "id": "cli-sessions-bad-output",
@@ -67,7 +88,10 @@
     "tag": "@path:cli-sessions-bad-output",
     "status": "covered",
     "paid": false,
-    "touches": ["src/cli.ts", "src/sources/claude.ts"]
+    "touches": [
+      "src/cli.ts",
+      "src/sources/claude.ts"
+    ]
   },
   {
     "id": "cli-sessions-timeout",
@@ -77,7 +101,10 @@
     "tag": "@path:cli-sessions-timeout",
     "status": "covered",
     "paid": false,
-    "touches": ["src/cli.ts", "src/sources/claude.ts"]
+    "touches": [
+      "src/cli.ts",
+      "src/sources/claude.ts"
+    ]
   },
   {
     "id": "map-stand-offline",
@@ -87,7 +114,14 @@
     "tag": "@path:map-stand-offline",
     "status": "covered",
     "paid": false,
-    "touches": ["packages/map/harness/*", "packages/map/fixtures/*", "packages/map/src/*", "e2e/map-stand.spec.ts", "e2e/map-contract.ts", "scripts/serve-stand.mjs"]
+    "touches": [
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "packages/map/src/*",
+      "e2e/map-stand.spec.ts",
+      "e2e/map-contract.ts",
+      "scripts/serve-stand.mjs"
+    ]
   },
   {
     "id": "map-render-default",
@@ -97,7 +131,16 @@
     "tag": "@path:map-render-default",
     "status": "covered",
     "paid": false,
-    "touches": ["packages/map/harness/*", "packages/map/fixtures/*", "packages/map/src/*", "e2e/map-snapshot.spec.ts", "e2e/map-contract.ts", "e2e/dom-table.ts", "e2e/dom-normalize.ts", "e2e/__baselines__/mock/PROVENANCE.json"]
+    "touches": [
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "packages/map/src/*",
+      "e2e/map-snapshot.spec.ts",
+      "e2e/map-contract.ts",
+      "e2e/dom-table.ts",
+      "e2e/dom-normalize.ts",
+      "e2e/__baselines__/mock/PROVENANCE.json"
+    ]
   },
   {
     "id": "map-render-branch-window",
@@ -107,7 +150,16 @@
     "tag": "@path:map-render-branch-window",
     "status": "covered",
     "paid": false,
-    "touches": ["packages/map/harness/*", "packages/map/fixtures/*", "packages/map/src/*", "e2e/map-snapshot.spec.ts", "e2e/map-contract.ts", "e2e/dom-table.ts", "e2e/dom-normalize.ts", "e2e/__baselines__/mock/PROVENANCE.json"]
+    "touches": [
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "packages/map/src/*",
+      "e2e/map-snapshot.spec.ts",
+      "e2e/map-contract.ts",
+      "e2e/dom-table.ts",
+      "e2e/dom-normalize.ts",
+      "e2e/__baselines__/mock/PROVENANCE.json"
+    ]
   },
   {
     "id": "map-render-many",
@@ -117,7 +169,16 @@
     "tag": "@path:map-render-many",
     "status": "covered",
     "paid": false,
-    "touches": ["packages/map/harness/*", "packages/map/fixtures/*", "packages/map/src/*", "e2e/map-snapshot.spec.ts", "e2e/map-contract.ts", "e2e/dom-table.ts", "e2e/dom-normalize.ts", "e2e/__baselines__/mock/PROVENANCE.json"]
+    "touches": [
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "packages/map/src/*",
+      "e2e/map-snapshot.spec.ts",
+      "e2e/map-contract.ts",
+      "e2e/dom-table.ts",
+      "e2e/dom-normalize.ts",
+      "e2e/__baselines__/mock/PROVENANCE.json"
+    ]
   },
   {
     "id": "map-render-empty",
@@ -127,7 +188,16 @@
     "tag": "@path:map-render-empty",
     "status": "covered",
     "paid": false,
-    "touches": ["packages/map/harness/*", "packages/map/fixtures/*", "packages/map/src/*", "e2e/map-snapshot.spec.ts", "e2e/map-contract.ts", "e2e/dom-table.ts", "e2e/dom-normalize.ts", "e2e/__baselines__/mock/PROVENANCE.json"]
+    "touches": [
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "packages/map/src/*",
+      "e2e/map-snapshot.spec.ts",
+      "e2e/map-contract.ts",
+      "e2e/dom-table.ts",
+      "e2e/dom-normalize.ts",
+      "e2e/__baselines__/mock/PROVENANCE.json"
+    ]
   },
   {
     "id": "map-render-compact",
@@ -137,7 +207,16 @@
     "tag": "@path:map-render-compact",
     "status": "covered",
     "paid": false,
-    "touches": ["packages/map/harness/*", "packages/map/fixtures/*", "packages/map/src/*", "e2e/map-snapshot.spec.ts", "e2e/map-contract.ts", "e2e/dom-table.ts", "e2e/dom-normalize.ts", "e2e/__baselines__/mock/PROVENANCE.json"]
+    "touches": [
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "packages/map/src/*",
+      "e2e/map-snapshot.spec.ts",
+      "e2e/map-contract.ts",
+      "e2e/dom-table.ts",
+      "e2e/dom-normalize.ts",
+      "e2e/__baselines__/mock/PROVENANCE.json"
+    ]
   },
   {
     "id": "map-window-pinned-by-markup",
@@ -147,7 +226,13 @@
     "tag": "@path:map-window-pinned-by-markup",
     "status": "covered",
     "paid": false,
-    "touches": ["packages/map/src/interact.ts", "packages/map/harness/*", "packages/map/fixtures/*", "e2e/map-behaviour.spec.ts", "e2e/map-contract.ts"]
+    "touches": [
+      "packages/map/src/interact.ts",
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "e2e/map-behaviour.spec.ts",
+      "e2e/map-contract.ts"
+    ]
   },
   {
     "id": "map-escape-tip-then-window",
@@ -157,7 +242,13 @@
     "tag": "@path:map-escape-tip-then-window",
     "status": "covered",
     "paid": false,
-    "touches": ["packages/map/src/interact.ts", "packages/map/harness/*", "packages/map/fixtures/*", "e2e/map-behaviour.spec.ts", "e2e/map-contract.ts"]
+    "touches": [
+      "packages/map/src/interact.ts",
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "e2e/map-behaviour.spec.ts",
+      "e2e/map-contract.ts"
+    ]
   },
   {
     "id": "map-window-opens-on-click",
@@ -167,6 +258,44 @@
     "tag": "@path:map-window-opens-on-click",
     "status": "covered",
     "paid": false,
-    "touches": ["packages/map/src/interact.ts", "packages/map/harness/*", "packages/map/fixtures/*", "e2e/map-behaviour.spec.ts", "e2e/map-contract.ts"]
+    "touches": [
+      "packages/map/src/interact.ts",
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "e2e/map-behaviour.spec.ts",
+      "e2e/map-contract.ts"
+    ]
+  },
+  {
+    "id": "map-hover-tip-and-lit-path",
+    "path": "Map module on its stand at 1440 px: the pointer on a leaf shows the tip of the lit leaf (the words of its data-tip, out of the reading of a screen reader) and lights the path leaf, twig, branch, thread to the core and nothing else; moving the pointer to a leaf of the next branch moves the light with it",
+    "input": "pointer",
+    "state": "map-default",
+    "tag": "@path:map-hover-tip-and-lit-path",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "packages/map/src/interact.ts",
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "e2e/map-behaviour.spec.ts",
+      "e2e/map-contract.ts"
+    ]
+  },
+  {
+    "id": "map-tab-and-arrow-keys",
+    "path": "Map module on its stand at 1440 px (and 390 px for the root svg): Tab stops once on every branch in the order of the picture and Shift+Tab goes back; the arrow keys visit every leaf of a branch exactly once without wrapping, Home and End go to the ends, and the picture keeps one stop of Tab per branch; the root svg of the picture is not a stop of Tab, at 1440 and at 390 px; a click on an empty place closes the tip and the next Tab goes to the first hub",
+    "input": "keyboard",
+    "state": "map-default",
+    "tag": "@path:map-tab-and-arrow-keys",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "packages/map/src/interact.ts",
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "e2e/map-behaviour.spec.ts",
+      "e2e/map-contract.ts"
+    ]
   }
 ]

@@ -47,6 +47,19 @@ export const SELECTORS = {
   hub: '.hubb',
   leaf: '.lf',
   tip: '.cl-ltip',
+  // The wide picture itself, and what the script lights on it (S2a): the lit leaf, its twigs, the lit branch, the lit threads to the core (one per branch, `data-b` names the branch),
+  // the class of the picture while anything is lit, the stops of Tab (the roving tabindex keeps one per branch) and the leaves of a branch with the twig each one hangs on.
+  wideSvg: 'svg.cl-art.wide',
+  // The root svg of the wide and of the compact picture, in the order of the markup (the wide one first).
+  rootSvgs: 'svg.cl-art',
+  litLeaf: '.lf.on',
+  litTwig: '.twg.on',
+  litBranch: '.br.act',
+  litThread: '.lit-thr.act',
+  thread: (id: string): string => `.lit-thr[data-b="${id}"]`,
+  tabStops: '[tabindex="0"]',
+  tipHead: '.hd b',
+  tipLines: 'div:not(.hd) > span',
 } as const;
 
 // The four styles of the window that the mock wrote inline and that the CSS of the module carries as rules (N4-23): what the
@@ -73,7 +86,7 @@ export interface PageRow {
 }
 
 export interface FixtureFile {
-  model: { nodes: { id: string }[] };
+  model: { nodes: { id: string; parent?: string }[] };
   options: { open?: string };
 }
 

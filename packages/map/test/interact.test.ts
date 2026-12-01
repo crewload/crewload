@@ -14,14 +14,26 @@ describe('the two scripts of the behaviour are the strings of the stamp (S2)', (
     expect(INTERACT_STAMP.pictureSha256).toBe(sha(ART_JS));
   });
 
-  // The picture is the script of the mock but for one edit (E4, the stamp names it): the press of Escape that closes the tip stops there and does not go on to the document,
-  // where the window script would close the window on the same press (N4-01). The other listener of Escape in the picture (on the document) is the mock's own.
+  // The picture is the script of the mock but for two edits (E4 and E5, the stamp names both): the press of Escape that closes the tip stops there and does not go on to the document,
+  // where the window script would close the window on the same press (N4-01); and the svg of the picture is taken out of the order of Tab (Q-3). The other listener of Escape in the picture
+  // (on the document) is the mock's own.
   it('the Escape key of the picture stops at the tip it closes (E4), and the document listener of the picture is untouched', () => {
     expect(ART_JS.split("if(!tip.hidden){e.stopPropagation();hideTip();return;}")).toHaveLength(2);
     expect(ART_JS).not.toContain("if(!tip.hidden){hideTip();return;}");
     expect(ART_JS).toContain("if(e.key==='Escape'&&!tip.hidden&&!map.contains(D.activeElement))hideTip();");
     expect(INTERACT_STAMP.edited).toContain('E4');
     expect(INTERACT_STAMP.pictureMockSha256).not.toBe(INTERACT_STAMP.pictureSha256);
+  });
+
+  // E5 (Q-3 of N4): an svg that listens to focusin is a stop of Tab in Chromium, so the first stop of Tab was the picture itself, not the first branch. The script takes every svg of the
+  // picture out of the order of Tab, once, at the top of the loop over the svgs, before any listener is put on it; the leaves and hubs keep the roving tabindex of the mock.
+  it('the svg of the picture is taken out of the order of Tab once, at the top of the loop over the svgs (E5)', () => {
+    const loop = "svgs.forEach(function(svg){svg.setAttribute('tabindex','-1');\n";
+    expect(ART_JS.split(loop)).toHaveLength(2);
+    expect(ART_JS.split("svg.setAttribute('tabindex','-1')")).toHaveLength(2);
+    expect(ART_JS).toContain("svgs.forEach(function(svg){svg.setAttribute('tabindex','-1');\n    svg.addEventListener('pointermove'");
+    expect(INTERACT_STAMP.edited).toContain('E5');
+    expect(INTERACT_STAMP.carried).toContain('(E4, E5)');
   });
 
   it('each script compiles as one plain script and is one function called once', () => {

@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeTables } from '../e2e/dom-normalize.js';
 
-// S1d (test-design A, slice 3b): the table of the DOM of the mock is compared with the table of the stand after two named differences and
+// S1d (test-design A, slice 3b): the table of the DOM of the mock is compared with the table of the stand after three named differences and
 // no other. This file keeps the normaliser honest: each difference is removed where it is, counted, and a row that merely looks like one is left.
 
-describe('the two named differences between the table of the mock and the table of the stand (S1d)', () => {
+describe('the three named differences between the table of the mock and the table of the stand (S1d)', () => {
   it('leaves two equal tables equal, with every count at zero', () => {
     const rows = ['div class=cl-artmap', 'ul class=cl-acts', 'g class=orb style=animation-duration:5.3s;animation-delay:-0.1s'];
     const out = normalizeTables(rows, rows);
     expect(out.mock).toEqual(rows);
     expect(out.stand).toEqual(rows);
-    expect(out.counts).toEqual({ moved: 0, ids: 0, orbs: 0 });
+    expect(out.counts).toEqual({ moved: 0, ids: 0, orbs: 0, e5: 0 });
   });
 
   it('moved (N4-23): takes the three inline styles off the rows of the mock, counts them, and takes nothing else off those rows', () => {
@@ -39,6 +39,39 @@ describe('the two named differences between the table of the mock and the table 
   it('moved: the stand is never touched, so a stand that still carries an inline style stays different', () => {
     const stand = ['ul class=cl-acts style=margin-top:8px'];
     expect(normalizeTables(['ul class=cl-acts'], stand).stand).toEqual(stand);
+  });
+
+  const WIDE = 'svg aria-label=Map of agent sessions on this machine: 12 sessions in 6 project folders. class=cl-mapsvg cl-art wide role=group';
+  const COMPACT = 'svg aria-label=Map of agent sessions on this machine: 12 sessions in 6 project folders. class=cl-mapsvg cl-art compact role=group';
+
+  it('e5 (Q-3): puts tabindex=-1 last on the row of each svg of a map with branches, on the side of the mock, and counts them', () => {
+    const out = normalizeTables([WIDE, COMPACT], []);
+    expect(out.mock).toEqual([`${WIDE} tabindex=-1`, `${COMPACT} tabindex=-1`]);
+    expect(out.counts.e5).toBe(2);
+  });
+
+  it('e5: a row that is not the svg of a map with branches is left as it is', () => {
+    const rows = [
+      'svg aria-label=This machine class=cl-mapsvg cl-art role=img',
+      'svg aria-hidden=true class=cl-defs',
+      'svg aria-hidden=true class=cl-ic cl-mapsvg style=display:inline-block;width:16px;height:16px',
+      'svg aria-label=Spend per day for web-app over 14 days, today about 8.00 dollars role=img',
+      // an svg of the mock that already carries the attribute is not given a second one
+      `${WIDE} tabindex=-1`,
+      // the words in another place of a row are not the svg
+      'div aria-label=class=cl-mapsvg cl-art wide role=group',
+    ];
+    const out = normalizeTables(rows, []);
+    expect(out.mock).toEqual(rows);
+    expect(out.counts.e5).toBe(0);
+  });
+
+  it('e5: the stand is never touched, so a stand without the attribute stays different from the mock and a stand with it is equal', () => {
+    const withoutAttribute = normalizeTables([WIDE], [WIDE]);
+    expect(withoutAttribute.stand).toEqual([WIDE]);
+    expect(withoutAttribute.stand).not.toEqual(withoutAttribute.mock);
+    const withAttribute = normalizeTables([WIDE], [`${WIDE} tabindex=-1`]);
+    expect(withAttribute.stand).toEqual(withAttribute.mock);
   });
 
   it('ids (N4-20): writes the folder with spaces the way the fixture writes it, in the id attributes only, and counts the rows', () => {

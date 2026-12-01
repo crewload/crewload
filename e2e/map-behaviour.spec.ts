@@ -136,3 +136,221 @@ test.describe('the keys of the picture and the window of a branch', () => {
     await expect(popup, 'a click on the hub opens the window of the branch').toBeVisible();
   });
 });
+
+// S2a and S2b (test-design A, slice 4, third commit, part a): the pointer on a leaf and the Tab key with the arrow keys.
+// Every name comes from the fixture of the `default` page (packages/map/fixtures/n1-default.json): the first node is the core, the nodes that hang on it are the branches in the
+// order the picture draws them, the nodes under a branch are its leaves. The test never spells a branch or a session.
+const DEFAULT_NODES = fixture('n1-default').model.nodes;
+const CORE_ID = DEFAULT_NODES[0]?.id ?? '';
+const BRANCH_IDS = DEFAULT_NODES.filter((node) => node.parent === CORE_ID).map((node) => node.id);
+if (!CORE_ID || BRANCH_IDS.length < 2) throw new Error('the default fixture needs a core and at least two branches');
+const [FIRST_BRANCH, SECOND_BRANCH] = BRANCH_IDS as [string, string];
+const descendantsOf = (id: string): string[] => {
+  const children = DEFAULT_NODES.filter((node) => node.parent === id).map((node) => node.id);
+  return children.flatMap((child) => [child, ...descendantsOf(child)]);
+};
+
+interface Lit {
+  pictureLit: boolean;
+  branches: string[];
+  leaves: string[];
+  twigs: string[];
+  threads: string[];
+}
+
+// What the picture lights right now, read from the classes the script sets (the wide picture only; the compact one is hidden at this width).
+async function litNow(page: Page): Promise<Lit> {
+  return page.locator(SELECTORS.wideSvg).evaluate(
+    (svg, s) => {
+      const names = (selector: string, attribute: string): string[] => [...svg.querySelectorAll(selector)].map((element) => element.getAttribute(attribute) ?? '').sort();
+      return {
+        pictureLit: svg.classList.contains('act-on'),
+        branches: names(s.litBranch, 'data-cl-branch'),
+        leaves: names(s.litLeaf, 'data-lf'),
+        twigs: names(s.litTwig, 'data-l'),
+        threads: names(s.litThread, 'data-b'),
+      };
+    },
+    { litBranch: SELECTORS.litBranch, litLeaf: SELECTORS.litLeaf, litTwig: SELECTORS.litTwig, litThread: SELECTORS.litThread },
+  );
+}
+
+// The tip must say the words of the leaf that is LIT (the one the picture decided on after the branch had opened), not of the leaf the pointer first touched: while a branch opens
+// it grows around its hub and the leaf under the pointer changes, so the script waits for the end of the opening and then asks which leaf is under the pointer.
+async function expectTipOfTheLitLeaf(page: Page, leafId: string): Promise<void> {
+  const leaf = page.locator(`${SELECTORS.wideSvg} .lf[data-lf="${leafId}"]`);
+  const parts = ((await leaf.getAttribute('data-tip')) ?? '').split('|');
+  const tip = page.locator(SELECTORS.tip);
+  await expect(tip, 'the tip is out of the reading of a screen reader: the leaf carries the same words in its own label').toHaveAttribute('aria-hidden', 'true');
+  await expect(tip.locator(SELECTORS.tipHead), 'the first line of the tip is the first part of data-tip of the lit leaf').toHaveText(parts[0] ?? '');
+  await expect(tip.locator(SELECTORS.tipLines), 'the other lines are the other parts of data-tip, the empty ones left out').toHaveText(parts.slice(1).filter(Boolean));
+}
+
+// A branch is lit when the picture is in the state "something is lit", the branch carries `act`, its thread is a lit one (opacity 1) and every other thread is not (opacity 0).
+async function expectOnlyThisBranchLit(page: Page, branchId: string): Promise<Lit> {
+  await expect.poll(async () => (await litNow(page)).branches, { message: `the branch ${branchId} is the one lit` }).toEqual([branchId]);
+  const lit = await litNow(page);
+  expect(lit.pictureLit, 'the picture is in the state of a lit path').toBe(true);
+  expect(lit.threads, 'only the thread of this branch is lit').toEqual([branchId]);
+  const wide = page.locator(SELECTORS.wideSvg);
+  await expect(wide.locator(SELECTORS.thread(branchId)), 'the lit thread is drawn: opacity 1').toHaveCSS('opacity', '1');
+  for (const other of BRANCH_IDS.filter((id) => id !== branchId)) {
+    await expect(wide.locator(SELECTORS.thread(other)), `the thread of ${other} is not drawn: opacity 0`).toHaveCSS('opacity', '0');
+  }
+  return lit;
+}
+
+// The leaf that is lit and the twigs it hangs on: its own and, for a helper, the one of the session it belongs to (`data-parent`).
+async function expectLeafAndItsTwigsLit(page: Page, lit: Lit, branchId: string): Promise<string> {
+  expect(lit.leaves, 'exactly one leaf is lit').toHaveLength(1);
+  const leafId = lit.leaves[0] ?? '';
+  expect(descendantsOf(branchId), 'the lit leaf is a leaf of the lit branch').toContain(leafId);
+  const parent = await page.locator(`${SELECTORS.wideSvg} .lf[data-lf="${leafId}"]`).getAttribute('data-parent');
+  expect(lit.twigs, 'the twigs lit are the ones the leaf hangs on: its own and its session\'s').toEqual([leafId, parent].filter((id): id is string => Boolean(id)).sort());
+  return leafId;
+}
+
+// A person's pointer: it comes to a leaf of a closed branch, the branch grows around its hub (240 ms), the leaf the pointer touched moves away from under the pointer, which has stopped, and the
+// branch shows its own tip after 420 ms (that is the sign the opening is over); the person then brings the pointer to the leaf again, where it is now, and the leaf is lit. A single `hover()`
+// would test the script against a pointer that never moves again, which no hand does.
+async function hoverLeafOfBranch(page: Page, branchId: string): Promise<void> {
+  const leaf = page.locator(SELECTORS.wideBranch(branchId)).locator(SELECTORS.leaf).first();
+  await leaf.hover();
+  await expect(page.locator(SELECTORS.tip), 'the branch the pointer came to shows its own tip once it has opened').toBeVisible();
+  await leaf.hover();
+}
+
+test.describe('the pointer on a leaf', () => {
+  test('shows the tip of the lit leaf and lights the path leaf, twig, branch, thread to the core and nothing else, then moves it to the next branch (S2a) @path:map-hover-tip-and-lit-path', async ({ page }) => {
+    await openStandPage(page, 'default-dark', DESKTOP, false);
+    const tip = page.locator(SELECTORS.tip);
+    await expect(tip, 'no tip before the pointer comes').toBeHidden();
+    await expect.poll(async () => (await litNow(page)).pictureLit, { message: 'nothing is lit before the pointer comes' }).toBe(false);
+
+    await hoverLeafOfBranch(page, FIRST_BRANCH);
+    await expect(tip, 'the pointer on a leaf shows the tip').toBeVisible();
+    const first = await expectOnlyThisBranchLit(page, FIRST_BRANCH);
+    const firstLeaf = await expectLeafAndItsTwigsLit(page, first, FIRST_BRANCH);
+    await expectTipOfTheLitLeaf(page, firstLeaf);
+
+    await hoverLeafOfBranch(page, SECOND_BRANCH);
+    const second = await expectOnlyThisBranchLit(page, SECOND_BRANCH);
+    const secondLeaf = await expectLeafAndItsTwigsLit(page, second, SECOND_BRANCH);
+    await expect(tip, 'the tip is on the leaf of the second branch').toBeVisible();
+    await expectTipOfTheLitLeaf(page, secondLeaf);
+  });
+});
+
+// What the keyboard is on: a guard of the test (a button the test put before or after the picture), the one stop of a branch (its hub) or a leaf.
+async function focusedNow(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const element = document.activeElement;
+    const guard = element?.getAttribute('data-test-guard');
+    if (guard) return `guard:${guard}`;
+    const branch = element?.closest('[data-cl-branch]')?.getAttribute('data-cl-branch');
+    const leaf = element?.closest('.lf')?.getAttribute('data-lf');
+    if (leaf) return `leaf:${leaf}`;
+    if (branch && element?.closest('.hubb')) return `hub:${branch}`;
+    return `other:${element?.tagName ?? 'none'}.${element?.getAttribute('class') ?? ''}`;
+  });
+}
+
+// The keys go one by one until the focus is where `stop` says or the limit is reached; the sequence is what the focus visited, in order.
+async function walk(page: Page, key: string, stop: string): Promise<string[]> {
+  const visited: string[] = [];
+  for (let step = 0; step < 4 * (DEFAULT_NODES.length + 2); step += 1) {
+    await page.keyboard.press(key);
+    const now = await focusedNow(page);
+    visited.push(now);
+    if (now === stop) break;
+  }
+  return visited;
+}
+
+// Two stops of the test, one before and one after the picture, so that "Tab leaves the picture" is something the test can see. They are put in by the test, not by the stand: the DOM of the stand is compared with the mock (S1d).
+async function addGuards(page: Page): Promise<void> {
+  await page.locator(SELECTORS.map).evaluate((map) => {
+    for (const where of ['before', 'after'] as const) {
+      const guard = document.createElement('button');
+      guard.setAttribute('data-test-guard', where);
+      guard.textContent = where;
+      if (where === 'before') map.before(guard);
+      else map.after(guard);
+    }
+  });
+}
+
+test.describe('the Tab key and the arrow keys on the picture', () => {
+  test('Tab stops once on every branch in the order of the fixture and Shift+Tab goes back; the arrow keys visit every leaf of a branch exactly once without wrapping, Home and End go to the ends (S2b) @path:map-tab-and-arrow-keys', async ({ page }) => {
+    await openStandPage(page, 'default-dark', DESKTOP, false);
+    await addGuards(page);
+    const hubs = BRANCH_IDS.map((id) => `hub:${id}`);
+
+    await page.locator('[data-test-guard="before"]').focus();
+    expect(await walk(page, 'Tab', 'guard:after'), 'Tab stops once on every branch, in the order of the fixture, then leaves the picture').toEqual([...hubs, 'guard:after']);
+    expect(await walk(page, 'Shift+Tab', 'guard:before'), 'Shift+Tab goes back through the same stops').toEqual([...[...hubs].reverse(), 'guard:before']);
+
+    const branch = page.locator(SELECTORS.wideBranch(FIRST_BRANCH));
+    const leavesInDom = await branch.locator(SELECTORS.leaf).evaluateAll((leaves) => leaves.map((leaf) => leaf.getAttribute('data-lf') ?? ''));
+    expect([...leavesInDom].sort(), 'the picture draws every session and helper of the branch as a leaf, once').toEqual([...descendantsOf(FIRST_BRANCH)].sort());
+    const leafStops = leavesInDom.map((id) => `leaf:${id}`);
+    const lastLeaf = leafStops[leafStops.length - 1] ?? '';
+
+    await branch.locator(SELECTORS.hub).focus();
+    expect(await focusedNow(page)).toBe(`hub:${FIRST_BRANCH}`);
+    expect(await walk(page, 'ArrowRight', lastLeaf), 'ArrowRight visits every leaf of the branch once, in the order of the picture').toEqual(leafStops);
+    await page.keyboard.press('ArrowRight');
+    expect(await focusedNow(page), 'there is no wrap at the end: ArrowRight on the last leaf stays on it').toBe(lastLeaf);
+    await page.keyboard.press('Home');
+    expect(await focusedNow(page), 'Home goes to the hub of the branch').toBe(`hub:${FIRST_BRANCH}`);
+    await page.keyboard.press('ArrowLeft');
+    expect(await focusedNow(page), 'there is no wrap at the start: ArrowLeft on the hub stays on it').toBe(`hub:${FIRST_BRANCH}`);
+    await page.keyboard.press('End');
+    expect(await focusedNow(page), 'End goes to the last leaf of the branch').toBe(lastLeaf);
+
+    expect(await page.locator(SELECTORS.wideSvg).locator(SELECTORS.tabStops).count(), 'after the walk there is still one stop of Tab per branch (the roving tabindex moved it, did not multiply it)').toBe(BRANCH_IDS.length);
+  });
+
+  // E5 (Q-3 of N4): the svg that listens to focusin is a stop of Tab in Chromium, so without E5 the first stop of Tab is the picture itself, at 1440 and at 390 (each picture has its own svg).
+  // The attribute is read as an attribute, not as the property `tabIndex`: the property of the root already says -1 without E5, and the root is a stop all the same.
+  for (const viewport of [DESKTOP, PHONE]) {
+    test(`the root of the picture is not a stop of Tab: both svg say tabindex -1 and the walk of Tab meets only the hubs of the branches, at ${viewport.width} px (S2b) @path:map-tab-and-arrow-keys`, async ({ page }) => {
+      await openStandPage(page, 'default-dark', viewport, false);
+      await addGuards(page);
+      const roots = await page.locator(SELECTORS.rootSvgs).evaluateAll((svgs) => svgs.map((svg) => `${svg.getAttribute('class')}:${svg.getAttribute('tabindex')}`));
+      expect(roots, 'the wide and the compact picture each take their root out of the order of Tab').toEqual(['cl-mapsvg cl-art wide:-1', 'cl-mapsvg cl-art compact:-1']);
+      await page.locator('[data-test-guard="before"]').focus();
+      const visited = await walk(page, 'Tab', 'guard:after');
+      expect(visited.filter((stop) => stop.startsWith('other:svg')), 'no stop of Tab is the svg of a picture').toEqual([]);
+      expect(visited.filter((stop) => stop.startsWith('hub:')), 'the hubs come in the order of the fixture, one stop each').toEqual(BRANCH_IDS.map((id) => `hub:${id}`));
+    });
+  }
+
+  // The guard of "no worse than it was" (Q-3; finding N4-38 for the blue frame, which is the founder's question for a later batch): a click of the mouse on an empty place of the picture closes the tip and puts the
+  // focus on the root svg (a click focuses an element with a tabindex of -1; without E5 it focused it too), and the next Tab goes to the first hub, not to the leaf where the roving left a 0.
+  // No mutant of E5 dies here, because the picture does the same with and without it; the test holds what a click did before E5 and must go on doing. It runs on a fresh page, before the arrow keys.
+  test('a click on an empty place of the picture closes the tip and leaves the focus on the root, and the next Tab goes to the first hub (S2b) @path:map-tab-and-arrow-keys', async ({ page }) => {
+    await openStandPage(page, 'default-dark', DESKTOP, false);
+    await addGuards(page);
+    await page.locator('[data-test-guard="before"]').focus();
+    await page.keyboard.press('Tab');
+    expect(await focusedNow(page), 'the first Tab is the first hub').toBe(`hub:${BRANCH_IDS[0]}`);
+    await expect(page.locator(SELECTORS.tip), 'the focus on a hub shows the tip of the branch (the branch opens for 240 ms first)').toBeVisible();
+    // A point of the picture where the page answers with the svg itself: found by asking the page over a grid, not by assuming a corner is empty.
+    const empty = await page.locator(SELECTORS.wideSvg).evaluate((svg) => {
+      const box = svg.getBoundingClientRect();
+      for (let y = box.top + 4; y < box.bottom - 4; y += 12) {
+        for (let x = box.left + 4; x < box.right - 4; x += 12) {
+          if (document.elementFromPoint(x, y) === svg) return { x, y };
+        }
+      }
+      return null;
+    });
+    if (!empty) throw new Error('no point of the wide picture answers with the svg itself');
+    await page.mouse.click(empty.x, empty.y);
+    await expect(page.locator(SELECTORS.tip), 'a click on an empty place closes the tip').toBeHidden();
+    expect(await focusedNow(page), 'the click leaves the focus on the root of the wide picture').toBe('other:svg.cl-mapsvg cl-art wide');
+    await page.keyboard.press('Tab');
+    expect(await focusedNow(page), 'the next Tab goes to the first hub').toBe(`hub:${BRANCH_IDS[0]}`);
+  });
+});
