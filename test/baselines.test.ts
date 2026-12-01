@@ -75,6 +75,18 @@ describe('the baselines of the mock (S8d)', () => {
     for (const scene of new Set(MOCK_SHOTS.map((s) => s.scene))) expect(p.dom[scene]?.length ?? 0, scene).toBeGreaterThan(0);
     for (const shot of p.shots) expect(shot.domSha256, shot.name).toMatch(/^[0-9a-f]{64}$/);
   });
+  it('the table of the DOM of a scene does not depend on the theme or the viewport: one hash for every shot of a scene, the hash of the stored table', () => {
+    const p = provenance();
+    for (const scene of new Set(MOCK_SHOTS.map((s) => s.scene))) {
+      const hashes = new Set(p.shots.filter((s) => s.scene === scene).map((s) => s.domSha256));
+      expect([...hashes], scene).toEqual([createHash('sha256').update(JSON.stringify(p.dom[scene])).digest('hex')]);
+    }
+  });
+  it('keeps where the picture started on the page of the mock, a number each way (the stand is put on the same fraction before the pixels are compared)', () => {
+    for (const shot of provenance().shots) {
+      expect(Number.isFinite(shot.origin?.x) && Number.isFinite(shot.origin?.y), shot.name).toBe(true);
+    }
+  });
   it('the mock does not draw by the same name two ways: a shot of each theme differs (the theme was read)', () => {
     const p = provenance();
     const byName = new Map(p.shots.map((s) => [s.name, s.sha256]));

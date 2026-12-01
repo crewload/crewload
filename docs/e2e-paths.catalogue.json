@@ -88,5 +88,55 @@
     "status": "covered",
     "paid": false,
     "touches": ["packages/map/harness/*", "packages/map/fixtures/*", "packages/map/src/*", "e2e/map-stand.spec.ts", "e2e/map-contract.ts", "scripts/serve-stand.mjs"]
+  },
+  {
+    "id": "map-render-default",
+    "path": "Map module on its stand: the default scene (six branches, the open window of one) draws the picture of the accepted mock in both themes at 1440 px, the same box (±0.5 px), the same table of the DOM and the same pixels (0.02 of the picture)",
+    "input": "data",
+    "state": "map-default",
+    "tag": "@path:map-render-default",
+    "status": "covered",
+    "paid": false,
+    "touches": ["packages/map/harness/*", "packages/map/fixtures/*", "packages/map/src/*", "e2e/map-snapshot.spec.ts", "e2e/map-contract.ts", "e2e/dom-table.ts", "e2e/dom-normalize.ts", "e2e/__baselines__/mock/PROVENANCE.json"]
+  },
+  {
+    "id": "map-render-branch-window",
+    "path": "Map module on its stand: the scene with a branch window open draws the picture and the open window of the accepted mock in both themes (the window has its own shot: place, size and pixels)",
+    "input": "data",
+    "state": "map-branch-window",
+    "tag": "@path:map-render-branch-window",
+    "status": "covered",
+    "paid": false,
+    "touches": ["packages/map/harness/*", "packages/map/fixtures/*", "packages/map/src/*", "e2e/map-snapshot.spec.ts", "e2e/map-contract.ts", "e2e/dom-table.ts", "e2e/dom-normalize.ts", "e2e/__baselines__/mock/PROVENANCE.json"]
+  },
+  {
+    "id": "map-render-many",
+    "path": "Map module on its stand: the scene with more leaves than a branch shows (the rest folded into a `+N` leaf) draws the picture of the accepted mock in both themes",
+    "input": "data",
+    "state": "map-many",
+    "tag": "@path:map-render-many",
+    "status": "covered",
+    "paid": false,
+    "touches": ["packages/map/harness/*", "packages/map/fixtures/*", "packages/map/src/*", "e2e/map-snapshot.spec.ts", "e2e/map-contract.ts", "e2e/dom-table.ts", "e2e/dom-normalize.ts", "e2e/__baselines__/mock/PROVENANCE.json"]
+  },
+  {
+    "id": "map-render-empty",
+    "path": "Map module on its stand: the scene with no sessions draws the picture of the accepted mock in both themes",
+    "input": "data",
+    "state": "map-empty",
+    "tag": "@path:map-render-empty",
+    "status": "covered",
+    "paid": false,
+    "touches": ["packages/map/harness/*", "packages/map/fixtures/*", "packages/map/src/*", "e2e/map-snapshot.spec.ts", "e2e/map-contract.ts", "e2e/dom-table.ts", "e2e/dom-normalize.ts", "e2e/__baselines__/mock/PROVENANCE.json"]
+  },
+  {
+    "id": "map-render-compact",
+    "path": "Map module on its stand at 390 px: the compact picture and the list of branches under it draw the picture of the accepted mock in both themes",
+    "input": "data",
+    "state": "map-compact",
+    "tag": "@path:map-render-compact",
+    "status": "covered",
+    "paid": false,
+    "touches": ["packages/map/harness/*", "packages/map/fixtures/*", "packages/map/src/*", "e2e/map-snapshot.spec.ts", "e2e/map-contract.ts", "e2e/dom-table.ts", "e2e/dom-normalize.ts", "e2e/__baselines__/mock/PROVENANCE.json"]
   }
 ]

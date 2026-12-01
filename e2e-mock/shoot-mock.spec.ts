@@ -84,6 +84,7 @@ test.describe('shoot the mock', () => {
         file: path.slice(path.lastIndexOf('/') + 1),
         sha256: sha256(readFileSync(path)),
         box: { width: box.width, height: box.height },
+        origin: { x: box.x, y: box.y },
         animations,
         domSha256: sha256(JSON.stringify(rows)),
       });

@@ -2961,6 +2961,10 @@
         "width": 946,
         "height": 417.703125
       },
+      "origin": {
+        "x": 65,
+        "y": 311.78125
+      },
       "animations": 16,
       "domSha256": "207f61b5ca281044339b2bb14878a76a4302fcec617f90c88a0e6bd6ab8f2654"
     },
@@ -2977,6 +2981,10 @@
       "box": {
         "width": 946,
         "height": 417.703125
+      },
+      "origin": {
+        "x": 65,
+        "y": 311.78125
       },
       "animations": 16,
       "domSha256": "207f61b5ca281044339b2bb14878a76a4302fcec617f90c88a0e6bd6ab8f2654"
@@ -2995,6 +3003,10 @@
         "width": 946,
         "height": 417.703125
       },
+      "origin": {
+        "x": 65,
+        "y": 311.78125
+      },
       "animations": 16,
       "domSha256": "b713bf8c84d151dafe295c7fe9ca5f62e738a1df54636dc8b37560a7a23b82c5"
     },
@@ -3011,6 +3023,10 @@
       "box": {
         "width": 316,
         "height": 598.4375
+      },
+      "origin": {
+        "x": 37,
+        "y": 1019.734375
       },
       "animations": 16,
       "domSha256": "b713bf8c84d151dafe295c7fe9ca5f62e738a1df54636dc8b37560a7a23b82c5"
@@ -3029,6 +3045,10 @@
         "width": 946,
         "height": 417.703125
       },
+      "origin": {
+        "x": 65,
+        "y": 311.78125
+      },
       "animations": 16,
       "domSha256": "b713bf8c84d151dafe295c7fe9ca5f62e738a1df54636dc8b37560a7a23b82c5"
     },
@@ -3045,6 +3065,10 @@
       "box": {
         "width": 316,
         "height": 598.4375
+      },
+      "origin": {
+        "x": 37,
+        "y": 1019.734375
       },
       "animations": 16,
       "domSha256": "b713bf8c84d151dafe295c7fe9ca5f62e738a1df54636dc8b37560a7a23b82c5"
@@ -3063,6 +3087,10 @@
         "width": 954,
         "height": 185.375
       },
+      "origin": {
+        "x": 61,
+        "y": 283.78125
+      },
       "animations": 1,
       "domSha256": "b33a73ac9cd622cd380b38923ecfaeba42fdc463522040cb28670c0d496f3a8c"
     },
@@ -3079,6 +3107,10 @@
       "box": {
         "width": 954,
         "height": 185.375
+      },
+      "origin": {
+        "x": 61,
+        "y": 283.78125
       },
       "animations": 1,
       "domSha256": "b33a73ac9cd622cd380b38923ecfaeba42fdc463522040cb28670c0d496f3a8c"
@@ -3097,6 +3129,10 @@
         "width": 946,
         "height": 487.765625
       },
+      "origin": {
+        "x": 65,
+        "y": 311.78125
+      },
       "animations": 15,
       "domSha256": "b3e90b08dee05a1d9df46c706971749e15eb6b66f6b9b1c795433c2e5ab437c9"
     },
@@ -3113,6 +3149,10 @@
       "box": {
         "width": 946,
         "height": 487.765625
+      },
+      "origin": {
+        "x": 65,
+        "y": 311.78125
       },
       "animations": 15,
       "domSha256": "b3e90b08dee05a1d9df46c706971749e15eb6b66f6b9b1c795433c2e5ab437c9"

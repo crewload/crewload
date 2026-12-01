@@ -7,6 +7,8 @@
 // sheets of a page, in this order: the fonts, the tokens of the design system (tokens.css), the resets of the page
 // of the mock (base.css), then the CSS the module hands out (renderMap().css). The theme reaches the page only as
 // the option of renderMap, never as an attribute of the page: a light page must not pass when the option is ignored.
+// The width of the picture comes from the address of the page, `?w=<px>` (WIDTH_SCRIPT): the specs of the baselines of the mock open a page with
+// the width of the box the mock was shot in, so the box of the stand is compared with that box (S1) and not with the width of the window.
 //   node packages/map/harness/build.mjs [--out <dir>]      (needs the built module: npm run build:map)
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -15,6 +17,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const FONTS_DIR = join(HERE, 'fonts');
 const MAP_DIR = resolve(HERE, '..');
+
+// The one script of a map page. It runs at the end of the body, before the first paint, and does one thing: when the address carries `w` as
+// a positive number of at most four digits (an optional fraction), the root of the picture gets that width in px; anything else leaves the page as
+// it was drawn (the whole width of the card of the host). It reads nothing from the outside and writes nothing but the one style.
+export const WIDTH_SCRIPT = String.raw`(function () {
+  var match = /[?&]w=([1-9]\d{0,3}(?:\.\d+)?)(?:&|$)/.exec(location.search);
+  var picture = document.querySelector('.cl-artmap');
+  if (match && picture) picture.style.width = match[1] + 'px';
+})();`;
 
 // The module is read from its build (dist), the way a host reads it. A missing or older build is an error that
 // names the command, never a page drawn by yesterday's code.
@@ -89,6 +100,7 @@ ${css}
 <section class="portal-card">
 ${html}
 </section>
+<script>${WIDTH_SCRIPT}</script>
 </body>
 </html>
 `;

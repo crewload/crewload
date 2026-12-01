@@ -130,6 +130,9 @@ export interface MockProvenanceShot {
   file: string;
   sha256: string;
   box: { width: number; height: number };
+  // Where the box of the picture started on the page of the mock (px from the corner of the viewport). The raster of a picture depends on the
+  // fraction of its place, so the stand puts its picture on the same fraction before it is compared pixel by pixel (S1).
+  origin: { x: number; y: number };
   animations: number;
   domSha256: string;
 }
