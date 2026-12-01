@@ -50,6 +50,16 @@
       "name": "busy-dark",
       "fixture": "busy",
       "theme": "dark"
+    },
+    {
+      "name": "queue-light",
+      "fixture": "queue",
+      "theme": "light"
+    },
+    {
+      "name": "queue-dark",
+      "fixture": "queue",
+      "theme": "dark"
     }
   ]
 }

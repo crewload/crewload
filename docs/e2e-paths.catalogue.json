@@ -427,5 +427,23 @@
       "e2e/map-behaviour.spec.ts",
       "e2e/map-contract.ts"
     ]
+  },
+  {
+    "id": "map-queue-numbers",
+    "path": "Map module on its stand at 1440 and 390 px, both themes: a map whose nodes carry the numbers of a queue draws the same picture as the map without them, byte for byte in the pixels and character for character in the markup, and writes the two numbers of a node only as data-queue-open and data-queue-unassigned on the element of its id",
+    "input": "data",
+    "state": "map-queue",
+    "tag": "@path:map-queue-numbers",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "packages/map/src/svg.ts",
+      "packages/map/src/layers.ts",
+      "packages/map/src/geometry.ts",
+      "packages/map/src/core.ts",
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "e2e/map-depth.spec.ts"
+    ]
   }
 ]
