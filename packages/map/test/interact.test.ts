@@ -14,6 +14,16 @@ describe('the two scripts of the behaviour are the strings of the stamp (S2)', (
     expect(INTERACT_STAMP.pictureSha256).toBe(sha(ART_JS));
   });
 
+  // The picture is the script of the mock but for one edit (E4, the stamp names it): the press of Escape that closes the tip stops there and does not go on to the document,
+  // where the window script would close the window on the same press (N4-01). The other listener of Escape in the picture (on the document) is the mock's own.
+  it('the Escape key of the picture stops at the tip it closes (E4), and the document listener of the picture is untouched', () => {
+    expect(ART_JS.split("if(!tip.hidden){e.stopPropagation();hideTip();return;}")).toHaveLength(2);
+    expect(ART_JS).not.toContain("if(!tip.hidden){hideTip();return;}");
+    expect(ART_JS).toContain("if(e.key==='Escape'&&!tip.hidden&&!map.contains(D.activeElement))hideTip();");
+    expect(INTERACT_STAMP.edited).toContain('E4');
+    expect(INTERACT_STAMP.pictureMockSha256).not.toBe(INTERACT_STAMP.pictureSha256);
+  });
+
   it('each script compiles as one plain script and is one function called once', () => {
     for (const text of [WINDOW_JS, ART_JS]) {
       expect(() => new Script(text)).not.toThrow();

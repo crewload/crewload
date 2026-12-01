@@ -56,9 +56,10 @@ async function passThroughWindow(page: Page, id: string): Promise<number> {
   return Number(await popup.getAttribute('data-test-leaves'));
 }
 
-async function openStandPage(page: Page, name: string, viewport: { width: number; height: number }): Promise<void> {
+// `fakeClock`: the page's own clock, moved by the test (S2h waits for a timer of the script); a spec of the keys leaves it real, because the picture moves by requestAnimationFrame.
+async function openStandPage(page: Page, name: string, viewport: { width: number; height: number }, fakeClock = true): Promise<void> {
   await page.setViewportSize(viewport);
-  await page.clock.install();
+  if (fakeClock) await page.clock.install();
   await page.goto(`/${name}.html`);
 }
 
@@ -93,5 +94,45 @@ test.describe('the window of a branch that the markup drew open', () => {
     await page.clock.fastForward(PAST_THE_TIMER_MS);
 
     await expect(popup, 'a window that is not pinned closes once the timer of the script has run').toBeHidden();
+  });
+});
+
+// S2c (test-design A, slice 4): the keys. Enter on the hub of a branch opens its window; the arrow key moves to a leaf and shows its tip; the first Escape closes the tip and nothing
+// else (the window stays, the focus stays where it was); the second Escape closes the window. A click on the hub opens the window too. In the mock the first Escape closed both
+// (N4-01: the handler of the picture hid the tip and let the key go on to the document, where the window script closed the window on the same press); the card and README 3.1 say two presses.
+// The picture is the `default` page at 1440; the branch is the one whose window the `branch-window` fixture opens, so the id comes from a fixture, not from this file.
+test.describe('the keys of the picture and the window of a branch', () => {
+  test('Enter opens the window, the first Escape closes the tip and leaves the window and the focus, the second Escape closes the window (S2c) @path:map-escape-tip-then-window', async ({ page }) => {
+    await openStandPage(page, 'default-dark', DESKTOP, false);
+    const branch = page.locator(SELECTORS.wideBranch(OPEN_ID));
+    const hub = branch.locator(SELECTORS.hub);
+    const firstLeaf = branch.locator(SELECTORS.leaf).first();
+    const tip = page.locator(SELECTORS.tip);
+    const popup = page.locator(SELECTORS.pop(OPEN_ID));
+    await expect(popup, 'no window is open before the key').toBeHidden();
+
+    await hub.focus();
+    await page.keyboard.press('Enter');
+    await expect(popup, 'Enter on the hub of the branch opens its window').toBeVisible();
+
+    await page.keyboard.press('ArrowRight');
+    await expect(firstLeaf, 'the arrow key moves the focus to the first leaf').toBeFocused();
+    await expect(tip, 'and shows the tip of the leaf').toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(tip, 'the first Escape closes the tip').toBeHidden();
+    await expect(popup, 'and leaves the window where it is').toBeVisible();
+    await expect(firstLeaf, 'and the focus where it was').toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(popup, 'the second Escape closes the window').toBeHidden();
+  });
+
+  test('a click on the hub of a branch opens its window (S2c) @path:map-window-opens-on-click', async ({ page }) => {
+    await openStandPage(page, 'default-dark', DESKTOP, false);
+    const popup = page.locator(SELECTORS.pop(OPEN_ID));
+    await expect(popup).toBeHidden();
+    await page.locator(SELECTORS.wideBranch(OPEN_ID)).locator(SELECTORS.hub).click();
+    await expect(popup, 'a click on the hub opens the window of the branch').toBeVisible();
   });
 });

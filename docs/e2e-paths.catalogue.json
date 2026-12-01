@@ -148,5 +148,25 @@
     "status": "covered",
     "paid": false,
     "touches": ["packages/map/src/interact.ts", "packages/map/harness/*", "packages/map/fixtures/*", "e2e/map-behaviour.spec.ts", "e2e/map-contract.ts"]
+  },
+  {
+    "id": "map-escape-tip-then-window",
+    "path": "Map module on its stand at 1440 px: Enter on the hub of a branch opens its window, the arrow key shows the tip of a leaf, the first Escape closes the tip and leaves the window and the focus, the second Escape closes the window",
+    "input": "keyboard",
+    "state": "map-default",
+    "tag": "@path:map-escape-tip-then-window",
+    "status": "covered",
+    "paid": false,
+    "touches": ["packages/map/src/interact.ts", "packages/map/harness/*", "packages/map/fixtures/*", "e2e/map-behaviour.spec.ts", "e2e/map-contract.ts"]
+  },
+  {
+    "id": "map-window-opens-on-click",
+    "path": "Map module on its stand at 1440 px: a click on the hub of a branch opens the window of that branch",
+    "input": "pointer",
+    "state": "map-default",
+    "tag": "@path:map-window-opens-on-click",
+    "status": "covered",
+    "paid": false,
+    "touches": ["packages/map/src/interact.ts", "packages/map/harness/*", "packages/map/fixtures/*", "e2e/map-behaviour.spec.ts", "e2e/map-contract.ts"]
   }
 ]

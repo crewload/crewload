@@ -42,6 +42,11 @@ export const SELECTORS = {
   branchButton: (id: string): string => `.cl-blist button[data-branch="${id}"]`,
   // What the pointer must not be over when it has left a window: a branch (the button, the hidden proxy) or a window; the next branch would show its own window.
   branchOrWindow: '[data-branch], .cl-pop',
+  // The branch of the wide picture by its id (the compact one is drawn too, hidden at the wide width), its hub (the one stop of the branch for Tab) and the leaves; the tip of a leaf (one per map).
+  wideBranch: (id: string): string => `svg.cl-art.wide [data-cl-branch="${id}"]`,
+  hub: '.hubb',
+  leaf: '.lf',
+  tip: '.cl-ltip',
 } as const;
 
 // The four styles of the window that the mock wrote inline and that the CSS of the module carries as rules (N4-23): what the
