@@ -110,7 +110,7 @@ describe('one stop for the keyboard per branch, a target of its own per leaf (S1
   it('a leaf says what it is: a tip, a name read aloud, its state and its shape', () => {
     const input: LayoutInput = { ...radial(), branches: [{ id: 'one', name: 'One', open: 1, going: true, dots: [{ id: 'x', st: 'waiting', shape: 'q', tip: ['One', 'waiting'], aria: 'one: waiting' }, { id: 'y', st: 'done', tip: ['Two'] }] }] };
     const html = drawOf(input);
-    expect(html).toContain('data-lf="x" data-tip="One|waiting"');
+    expect(html).toContain('data-lf="x" data-node-id="x" data-tip="One|waiting"');
     expect(html).toContain('data-tip="One|waiting" data-sw="waiting q" tabindex="-1" role="button" aria-label="one: waiting"');
     expect(html).toContain('data-tip="Two" data-sw="done c" tabindex="-1" role="button" aria-label="Two"');
   });
@@ -123,7 +123,7 @@ describe('one stop for the keyboard per branch, a target of its own per leaf (S1
     // The parent is a rounded square; its small leaves stay circles.
     const input: LayoutInput = { ...radial(), branches: [{ id: 'one', name: 'One', open: 1, going: true, dots: [{ id: 'sq', st: 'working', shape: 'q', subs: ['working', 'done'] }] }] };
     const squares = drawOf(input);
-    expect(squares).toContain('data-lf="sq" data-sw="working q"');
+    expect(squares).toContain('data-lf="sq" data-node-id="sq" data-sw="working q"');
     expect(count(drawings(squares).wide, /class="lf lf-sub" [^>]*data-sw="[a-z]+ c"/g)).toBe(2);
   });
 
@@ -198,6 +198,8 @@ describe('what moves, what sleeps (S2e, S6a)', () => {
     expect(count(wide, /class="marks dim"/g)).toBe(1);
     const dim = wide.match(/<g class="marks dim">[\s\S]*?<\/g><\/g>/)?.[0] ?? '';
     expect(dim).toContain('data-lf="n-5"');
+    // 5a(i): a dimmed leaf is a node of the model like any other and keeps its id (`renderMap` never makes one — the adapter does not set `dim` — so only a direct drawing can show it).
+    expect(dim, 'the dimmed leaf names itself by data-node-id').toContain('data-lf="n-5" data-node-id="n-5"');
     expect(dim).not.toContain('class="pulse');
     const lit = layoutMap(radial()).T.flatMap((b) => b.pts.filter((p) => !p.dim && (p.st === 'waiting' || p.st === 'review')));
     expect(count(wide, /class="pulse/g)).toBe(lit.length);

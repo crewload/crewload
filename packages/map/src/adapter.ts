@@ -97,7 +97,7 @@ export function toLayoutInput(model: TreeModel, options: MapOptions): LayoutInpu
       ...opt('cap', leaf.cap),
       aria: leaf.aria ?? leaf.label,
       ...opt('tip', leaf.tip),
-      ...(subs.length === 0 ? {} : { subs: subs.map((s) => s.state ?? 'idle'), subTips: subs.map((s) => s.tip), subAria: subs.map((s) => s.aria ?? s.label) }),
+      ...(subs.length === 0 ? {} : { subs: subs.map((s) => s.state ?? 'idle'), subTips: subs.map((s) => s.tip), subAria: subs.map((s) => s.aria ?? s.label), subIds: subs.map((s) => s.id) }),
     };
   };
   // The lines of a window are the leaves of the branch, in the order of the model; the small leaves on a leaf are not lines. The words of a
@@ -132,7 +132,7 @@ export function toLayoutInput(model: TreeModel, options: MapOptions): LayoutInpu
     ...opt('W', scene.width), ...opt('cx', scene.cx), ...opt('cy', scene.cy), rx: scene.rx, ry: scene.ry, ...opt('start', scene.start), ...opt('dotR', scene.dotR),
     layout,
     bins: options.bins ?? BINS,
-    core: { t: root.label, ...opt('s', root.sub) },
+    core: { t: root.label, ...opt('s', root.sub), id: root.id },
     branches: branchNodes.map(branchOf),
     ...(listed.length === 0 ? {} : { list: branchNodes.flatMap((b) => (b.list === undefined ? [] : [{ id: b.id, name: b.label, state: b.list.state, text: b.list.text }])) }),
     aria: root.aria ?? root.label,

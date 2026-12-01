@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeTables } from '../e2e/dom-normalize.js';
 
-// S1d (test-design A, slice 3b): the table of the DOM of the mock is compared with the table of the stand after three named differences and
+// S1d (test-design A, slice 3b): the table of the DOM of the mock is compared with the table of the stand after four named differences and
 // no other. This file keeps the normaliser honest: each difference is removed where it is, counted, and a row that merely looks like one is left.
 
-describe('the three named differences between the table of the mock and the table of the stand (S1d)', () => {
+describe('the four named differences between the table of the mock and the table of the stand (S1d)', () => {
   it('leaves two equal tables equal, with every count at zero', () => {
     const rows = ['div class=cl-artmap', 'ul class=cl-acts', 'g class=orb style=animation-duration:5.3s;animation-delay:-0.1s'];
     const out = normalizeTables(rows, rows);
     expect(out.mock).toEqual(rows);
     expect(out.stand).toEqual(rows);
-    expect(out.counts).toEqual({ moved: 0, ids: 0, orbs: 0, e5: 0 });
+    expect(out.counts).toEqual({ moved: 0, ids: 0, orbs: 0, e5: 0, nodeId: { core: 0, branch: 0, leaf: 0, small: 0 } });
   });
 
   it('moved (N4-23): takes the three inline styles off the rows of the mock, counts them, and takes nothing else off those rows', () => {
@@ -112,5 +112,40 @@ describe('the three named differences between the table of the mock and the tabl
     const extra = normalizeTables(mock, [...mock, 'p class=cl-sub']);
     expect(missing.stand).not.toEqual(missing.mock);
     expect(extra.stand).not.toEqual(extra.mock);
+  });
+});
+
+describe('nodeId (slice 5a): the id of a node is put on the rows of the mock from the row itself or the fixture, never from the stand (S1d)', () => {
+  const ids = { root: 'r', small: { 'l1-s0': 'helper-a', 'l1-s1': 'helper-b' } };
+  const mock = [
+    'svg aria-label=Map class=cl-mapsvg cl-art wide role=group',
+    'g aria-label=Folder b1 class=br data-bb=1 2 3 4 data-cl-branch=b1 data-hx=5 data-md=9 data-te=7 8 role=group',
+    'g aria-label=Session in b1: Idle. class=lf data-card=l1 data-lf=l1 data-sw=idle c role=button tabindex=-1',
+    'g aria-label=Sub-agent: Idle. class=lf lf-sub data-lf=l1-s0 data-parent=l1 data-sw=idle c role=button tabindex=-1',
+    'g aria-label=Sub-agent: Idle. class=lf lf-sub data-lf=l1-s1 data-parent=l1 data-sw=idle c role=button tabindex=-1',
+  ];
+  const want = [
+    'svg aria-label=Map class=cl-mapsvg cl-art wide data-node-id=r role=group tabindex=-1',
+    'g aria-label=Folder b1 class=br data-bb=1 2 3 4 data-cl-branch=b1 data-hx=5 data-md=9 data-node-id=b1 data-te=7 8 role=group',
+    'g aria-label=Session in b1: Idle. class=lf data-card=l1 data-lf=l1 data-node-id=l1 data-sw=idle c role=button tabindex=-1',
+    'g aria-label=Sub-agent: Idle. class=lf lf-sub data-lf=l1-s0 data-node-id=helper-a data-parent=l1 data-sw=idle c role=button tabindex=-1',
+    'g aria-label=Sub-agent: Idle. class=lf lf-sub data-lf=l1-s1 data-node-id=helper-b data-parent=l1 data-sw=idle c role=button tabindex=-1',
+  ];
+
+  it('works the id out for the core, a branch, a leaf and each small leaf, in the place its attribute sorts to, and counts each class', () => {
+    const out = normalizeTables(mock, want, ids);
+    expect(out.mock).toEqual(want);
+    expect(out.counts.nodeId).toEqual({ core: 1, branch: 1, leaf: 1, small: 2 });
+  });
+  it('the stand is never touched: a stand with another id, or none, on a node stays different from the mock', () => {
+    const other = want.map((row, i) => (i === 3 ? row.replace('data-node-id=helper-a', 'data-node-id=l1-s0') : row));
+    expect(normalizeTables(mock, other, ids).stand).not.toEqual(normalizeTables(mock, other, ids).mock);
+    const none = want.map((row) => row.replace(/ data-node-id=\S+/, ''));
+    expect(normalizeTables(mock, none, ids).stand).not.toEqual(normalizeTables(mock, none, ids).mock);
+  });
+  it('without ids nothing is added, and a small leaf the fixture does not know is refused by name', () => {
+    // The svg still gets its tabindex (the class e5 does not depend on the ids); no row gets a data-node-id.
+    expect(normalizeTables(mock, mock).mock.some((row) => row.includes('data-node-id'))).toBe(false);
+    expect(() => normalizeTables(mock, [], { root: 'r', small: {} })).toThrow(/small leaf l1-s0/);
   });
 });

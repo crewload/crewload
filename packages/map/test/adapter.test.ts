@@ -27,13 +27,13 @@ describe('toLayoutInput: the tree', () => {
   const input = toLayoutInput(model, opts);
 
   it('takes the core words and the name of the whole picture from the root', () => {
-    expect(input.core).toStrictEqual({ t: 'Core', s: 'second line' });
+    expect(input.core).toStrictEqual({ t: 'Core', s: 'second line', id: 'r' });
     expect(input.aria).toBe('The whole map');
   });
   it('reads the name of the picture from the label of the root when `aria` is missing, and no second line when there is none', () => {
     const bare = toLayoutInput({ tiers, nodes: [{ id: 'r', tier: 'a', label: 'Bare core' }, ...nodes.slice(1)] }, opts);
     expect(bare.aria).toBe('Bare core');
-    expect(bare.core).toStrictEqual({ t: 'Bare core' });
+    expect(bare.core).toStrictEqual({ t: 'Bare core', id: 'r' });
   });
   it('takes the kind of the layout from the tier of the branches, not from the first tier nor from the leaves', () => {
     expect(input.kind).toBe('grouped');
@@ -45,7 +45,7 @@ describe('toLayoutInput: the tree', () => {
       id: 'b1', name: 'North', sub: 'north line', open: 3, going: true, more: 2, aria: 'north aria', groupAria: 'north group', hubAria: 'north hub', tipB: ['n1', 'n2'],
       dots: [
         { id: 'l1', st: 'working', shape: 'q', card: true, cap: ['c1', 'c2'], aria: 'leaf aria', tip: ['t1'],
-          subs: ['done', 'idle'], subTips: [['ht'], undefined], subAria: ['helper aria', 'Helper two'] },
+          subs: ['done', 'idle'], subTips: [['ht'], undefined], subAria: ['helper aria', 'Helper two'], subIds: ['l1-s0', 'l1-s1'] },
         { id: 'l2', st: 'idle', aria: 'Leaf two' },
       ],
     });

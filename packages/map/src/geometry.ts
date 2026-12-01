@@ -51,6 +51,8 @@ export interface DotIn {
   readonly tip?: readonly string[];
   readonly subTips?: readonly (readonly string[] | undefined)[];
   readonly subAria?: readonly (string | undefined)[];
+  // The id each small leaf has in the model, by the place of the small leaf in `subs`; the picture writes it as `data-node-id`.
+  readonly subIds?: readonly string[];
 }
 
 export interface BranchIn {
@@ -90,7 +92,8 @@ export interface LayoutInput {
   readonly start?: number;
   readonly layout?: Readonly<Record<string, LayoutHint>>;
   readonly bins: readonly (readonly [number, number])[];
-  readonly core: { readonly t: string; readonly s?: string };
+  // `id` is the id of the root in the model; the picture writes it as `data-node-id` on its svg.
+  readonly core: { readonly t: string; readonly s?: string; readonly id?: string };
   readonly branches: readonly BranchIn[];
   // The list of links, one item for each branch in the order of the model; the layout does not read it, the picture draws it.
   readonly list?: readonly ListItem[];
@@ -113,6 +116,8 @@ export interface SubLeaf {
   k: number;
   tip: readonly string[] | undefined;
   aria: string | undefined;
+  // The id of the small leaf in the model. Its `data-lf` stays `<leaf>-s<k>`: the twigs and the lit path find it by that.
+  nid: string | undefined;
   orb?: boolean;
 }
 
@@ -132,6 +137,7 @@ export interface Leaf {
   tip?: readonly string[];
   subTips?: readonly (readonly string[] | undefined)[];
   subAria?: readonly (string | undefined)[];
+  subIds?: readonly string[];
   // The fork the leaf is in (a grouped tier only).
   g?: NodeState | null;
   bend?: number;
@@ -458,7 +464,7 @@ export function layoutMap(o: LayoutInput): Layout {
         const da = o.subGap ? o.subGap / r : 0.62;
         p.sp = subs.map((s, k): SubLeaf => {
           const ta = (p.ang ?? 0) + (k - (subs.length - 1) / 2) * da;
-          return { st: need(s), x: p.x + r * Math.cos(ta), y: p.y + r * Math.sin(ta), k, tip: p.subTips?.[k], aria: p.subAria?.[k] };
+          return { st: need(s), x: p.x + r * Math.cos(ta), y: p.y + r * Math.sin(ta), k, tip: p.subTips?.[k], aria: p.subAria?.[k], nid: p.subIds?.[k] };
         });
       }
     }

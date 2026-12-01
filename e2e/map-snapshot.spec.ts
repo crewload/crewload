@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
 import { domTable } from './dom-table.js';
-import { normalizeTables } from './dom-normalize.js';
+import { normalizeTables, type NodeIds } from './dom-normalize.js';
 import { expect, test } from './fixtures.js';
 import {
+  FIXTURES_DIR,
   MOCK_PROVENANCE_FILE,
   MOCK_SHOTS,
   MOCK_WINDOW_SHOTS,
@@ -44,6 +45,27 @@ const pageOf = (shot: MockShot): string => {
   const row = pages.find((page) => page.name === `${shot.scene}-${shot.theme}`);
   if (!row) throw new Error(`${shot.scene}-${shot.theme}: no such page in ${PAGES_FILE}`);
   return `/${row.name}.html`;
+};
+
+// The ids the fixture of a page gives its nodes (S1d, second half): all of them, the root, and each small leaf under the name its `data-lf` has
+// (`<leaf>-s<k>`, k = its place among the children of the leaf). Read from the fixture file, the one source the stand and the table of the mock share.
+const nodeIdsOf = (shot: MockShot): NodeIds & { all: string[] } => {
+  const row = pages.find((page) => page.name === `${shot.scene}-${shot.theme}`);
+  if (!row) throw new Error(`${shot.scene}-${shot.theme}: no such page in ${PAGES_FILE}`);
+  const { model } = JSON.parse(readFileSync(resolve(FIXTURES_DIR, `${row.fixture}.json`), 'utf8')) as { model: { nodes: { id: string; parent?: string }[] } };
+  const byId = new Map(model.nodes.map((n) => [n.id, n]));
+  const depth = (id: string): number => {
+    const parent = byId.get(id)?.parent;
+    return parent === undefined ? 1 : 1 + depth(parent);
+  };
+  const root = model.nodes.find((n) => n.parent === undefined);
+  if (!root) throw new Error(`${row.fixture}: the fixture has no root`);
+  const small: Record<string, string> = {};
+  for (const n of model.nodes) {
+    if (depth(n.id) !== 4 || n.parent === undefined) continue;
+    small[`${n.parent}-s${model.nodes.filter((c) => c.parent === n.parent).findIndex((c) => c.id === n.id)}`] = n.id;
+  }
+  return { root: root.id, small, all: model.nodes.map((n) => n.id) };
 };
 
 // The raster of a picture depends on the fraction of its place on the page (the mock's picture started at y = 311.78, so its PNG is one pixel
@@ -93,9 +115,16 @@ for (const shot of MOCK_SHOTS) {
     // The table of the DOM does not depend on the theme or the viewport (S8d keeps one hash for every shot of a scene), so every shot of a scene
     // is compared with the one table of the scene, after the three named differences (e2e/dom-normalize.ts) and with their counts in the report.
     const rows = await page.evaluate(domTable, SELECTORS.root);
-    const tables = normalizeTables(provenance.dom[shot.scene] ?? [], rows);
+    const ids = nodeIdsOf(shot);
+    const tables = normalizeTables(provenance.dom[shot.scene] ?? [], rows, ids);
     test.info().annotations.push({ type: 'dom-normalised', description: JSON.stringify(tables.counts) });
     expect(tables.stand, 'the table of the DOM against the mock').toEqual(tables.mock);
+    // S1d, the second half: the ids the picture hands out are the ids of the fixture, each once (the wide drawing only: the compact one repeats them).
+    const handed = await page.evaluate(
+      (sel) => Array.from(document.querySelectorAll(sel)).map((el) => el.getAttribute('data-node-id') ?? ''),
+      `${SELECTORS.root} svg.cl-art:not(.compact)[data-node-id], ${SELECTORS.root} svg.cl-art:not(.compact) [data-node-id]`,
+    );
+    expect(handed.sort(), 'the data-node-id of the wide drawing against the ids of the fixture').toEqual([...ids.all].sort());
 
     const moved = await alignToFraction(page, taken.origin);
     test.info().annotations.push({ type: 'fraction-moved', description: JSON.stringify(moved) });
