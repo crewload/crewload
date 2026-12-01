@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
-import { FIXTURES_DIR, SELECTORS, type FixtureFile } from './map-contract.js';
+import { FIXTURES_DIR, MOCK_PROVENANCE_FILE, SELECTORS, type FixtureFile, type MockProvenance } from './map-contract.js';
 
 // S2h (test-design A, slice 4): the window of a branch that the markup drew open stays open when the pointer comes into it and leaves it.
 // The script of the mock closes a window 400 ms after the pointer leaves it, unless the window is the pinned one (a click or the Enter key pins
@@ -353,4 +353,113 @@ test.describe('the Tab key and the arrow keys on the picture', () => {
     await page.keyboard.press('Tab');
     expect(await focusedNow(page), 'the next Tab goes to the first hub').toBe(`hub:${BRANCH_IDS[0]}`);
   });
+});
+
+// S2d and S2e (test-design A, slice 4, fourth commit): the motion of the picture.
+// What moves is read from the page the way the mock was read when it was shot (e2e-mock/shoot-mock.spec.ts): `getAnimations({ subtree: true })` on the root of the picture, and the same
+// call on the document, so a transition of the page or of the picture that no rule of the picture names would be seen too. Both calls flush the style, so a transition that a class change
+// has just started is counted at once.
+interface Motion {
+  document: number;
+  map: number;
+}
+
+async function motionNow(page: Page): Promise<Motion> {
+  return page.evaluate((root) => ({ document: document.getAnimations().length, map: document.querySelector(root)?.getAnimations({ subtree: true }).length ?? -1 }), SELECTORS.root);
+}
+
+// The pointer comes onto a leaf of a closed branch, and the page is read in the same task that sent the event, so no timer and no frame has run since: what the branch is at that instant is
+// what the script did synchronously. With no preference the opening runs on frames (240 ms), so the branch has not started to grow; with `reduce` the script jumps to the end at once.
+async function pointerOverALeaf(page: Page, branchId: string): Promise<Motion & { transform: string | null }> {
+  return page.evaluate(
+    ({ branch, leaf, root }) => {
+      const branchElement = document.querySelector(branch);
+      const leafElement = branchElement?.querySelector(leaf);
+      if (!branchElement || !leafElement) throw new Error(`no leaf on the branch ${branch}`);
+      leafElement.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+      return {
+        transform: branchElement.getAttribute('transform'),
+        document: document.getAnimations().length,
+        map: document.querySelector(root)?.getAnimations({ subtree: true }).length ?? -1,
+      };
+    },
+    { branch: SELECTORS.wideBranch(branchId), leaf: SELECTORS.leaf, root: SELECTORS.root },
+  );
+}
+
+// The keyboard comes onto the hub of a branch in the same way (the focus opens the branch as the pointer does).
+async function focusTheHub(page: Page, branchId: string): Promise<Motion & { transform: string | null }> {
+  return page.evaluate(
+    ({ branch, hub, root }) => {
+      const branchElement = document.querySelector(branch);
+      const hubElement = branchElement?.querySelector<SVGElement>(hub);
+      if (!branchElement || !hubElement) throw new Error(`no hub on the branch ${branch}`);
+      hubElement.focus();
+      return {
+        transform: branchElement.getAttribute('transform'),
+        document: document.getAnimations().length,
+        map: document.querySelector(root)?.getAnimations({ subtree: true }).length ?? -1,
+      };
+    },
+    { branch: SELECTORS.wideBranch(branchId), hub: SELECTORS.hub, root: SELECTORS.root },
+  );
+}
+
+test.describe('reduced motion', () => {
+  test('under reduce nothing animates after the load, the pointer and the focus, and a branch is at its final size at once; with no preference the same event starts it small and the frames take it to the same size (S2d) @path:map-reduced-motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openStandPage(page, 'default-dark', DESKTOP, false);
+    expect(await motionNow(page), 'under reduce no animation and no transition runs after the load').toEqual({ document: 0, map: 0 });
+
+    const pointer = await pointerOverALeaf(page, FIRST_BRANCH);
+    expect({ document: pointer.document, map: pointer.map }, 'the pointer on a leaf starts no animation and no transition (the thread lights at once)').toEqual({ document: 0, map: 0 });
+    expect(pointer.transform, 'the branch the pointer came to is already at its final size, the same instant').toMatch(/^translate\(.+\) scale\(\d/);
+    const final = pointer.transform;
+
+    const focus = await focusTheHub(page, SECOND_BRANCH);
+    expect({ document: focus.document, map: focus.map }, 'the focus on a hub starts no animation and no transition').toEqual({ document: 0, map: 0 });
+    expect(focus.transform, 'the branch the focus came to is at its final size at once').toMatch(/^translate\(.+\) scale\(\d/);
+    expect(await page.locator(SELECTORS.wideBranch(FIRST_BRANCH)).getAttribute('transform'), 'and the branch the pointer left has already gone back to its own size').toBeNull();
+
+    // The control: the same page and the same event with no preference. It starts at its own size and reaches the size the reduced page jumped to, so the "final size" above is the one the frames end on.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await openStandPage(page, 'default-dark', DESKTOP, false);
+    const running = await motionNow(page);
+    expect(running.document, 'with no preference the picture does move after the load (the control: the zero above is the preference, not an empty page)').toBeGreaterThan(0);
+    expect(running.map, 'and what moves is inside the picture').toBeGreaterThan(0);
+    const started = await pointerOverALeaf(page, FIRST_BRANCH);
+    expect(started.transform, 'with no preference the branch has not started to grow at the instant of the event').toBeNull();
+    await expect.poll(() => page.locator(SELECTORS.wideBranch(FIRST_BRANCH)).getAttribute('transform'), { message: 'the frames take the branch to the size the reduced page jumped to' }).toBe(final);
+  });
+});
+
+// S2e: the ceiling of moving things. The core breathes (1), a glint runs along the thread of every branch that has something working, a pulse rings on every leaf that waits (waits for you, waits
+// for review), and orbits go round some of the working leaves; the module counts them and stops the orbits when the sum would pass the ceiling (24, `bloom.mjs:287-295` of the mock and the card).
+// The `default` scene is the mock's own count; a scene with forty working leaves on three branches and nothing that waits is the case where the orbits alone must meet the ceiling, not pass it.
+const provenance = JSON.parse(readFileSync(resolve(MOCK_PROVENANCE_FILE), 'utf8')) as MockProvenance;
+const MOTION_CEILING = 24;
+const BUSY = fixture('busy').model.nodes;
+const BUSY_BRANCHES = BUSY.filter((node) => node.parent === BUSY[0]?.id);
+
+test.describe('the ceiling of moving things', () => {
+  test('the busy scene is what the test says: forty working leaves on at most three branches and nothing that waits (the control of S2e)', () => {
+    const leaves = BUSY.filter((node) => BUSY_BRANCHES.some((branch) => branch.id === node.parent));
+    expect(leaves.filter((node) => node.state === 'working').length, 'working leaves').toBe(40);
+    expect(BUSY.filter((node) => node.state === 'waiting' || node.state === 'review'), 'no node waits').toEqual([]);
+    expect(BUSY_BRANCHES.length, 'branches').toBeLessThanOrEqual(3);
+  });
+
+  for (const viewport of [DESKTOP, PHONE]) {
+    test(`the default scene moves exactly what the mock moved, and the busy scene moves exactly the ceiling, at ${viewport.width} px (S2e) @path:map-motion-ceiling`, async ({ page }) => {
+      const mock = provenance.shots.find((shot) => shot.scene === 'default' && shot.theme === 'dark' && shot.viewport.width === viewport.width);
+      if (!mock) throw new Error(`the mock was not shot at ${viewport.width} px`);
+      await openStandPage(page, 'default-dark', viewport, false);
+      expect((await motionNow(page)).map, 'the default scene: the animations under the root = the count the mock was shot with').toBe(mock.animations);
+
+      await openStandPage(page, 'busy-dark', viewport, false);
+      const busy = await motionNow(page);
+      expect(busy.map, 'forty working leaves: the glints, the pulses and the orbits fill the ceiling and stop at it').toBe(MOTION_CEILING);
+      expect(busy.document, 'and nothing else on the page moves').toBe(MOTION_CEILING);
+    });
+  }
 });

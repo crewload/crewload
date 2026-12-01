@@ -40,6 +40,16 @@
       "name": "empty-dark",
       "fixture": "empty",
       "theme": "dark"
+    },
+    {
+      "name": "busy-light",
+      "fixture": "busy",
+      "theme": "light"
+    },
+    {
+      "name": "busy-dark",
+      "fixture": "busy",
+      "theme": "dark"
     }
   ]
 }

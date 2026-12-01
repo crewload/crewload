@@ -297,5 +297,38 @@
       "e2e/map-behaviour.spec.ts",
       "e2e/map-contract.ts"
     ]
+  },
+  {
+    "id": "map-reduced-motion",
+    "path": "Map module on its stand at 1440 px with the system asking for reduced motion: after the load, the pointer on a leaf and the focus on a hub no animation and no transition runs, and a branch is at its final size at once; with no preference the same event starts the branch small and the frames take it to the same size",
+    "input": "pointer",
+    "state": "map-reduced-motion",
+    "tag": "@path:map-reduced-motion",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "packages/map/src/interact.ts",
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "e2e/map-behaviour.spec.ts",
+      "e2e/map-contract.ts"
+    ]
+  },
+  {
+    "id": "map-motion-ceiling",
+    "path": "Map module on its stand at 1440 and 390 px: the default scene moves exactly what the mock moved (the glints, the pulses, the orbits and the breath of the core), and a scene with forty working leaves on three branches and nothing that waits moves exactly 24 things, the ceiling",
+    "input": "data",
+    "state": "map-many",
+    "tag": "@path:map-motion-ceiling",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "packages/map/src/art.ts",
+      "packages/map/src/geometry.ts",
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "e2e/map-behaviour.spec.ts",
+      "e2e/map-contract.ts"
+    ]
   }
 ]

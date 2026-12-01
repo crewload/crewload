@@ -86,7 +86,7 @@ export interface PageRow {
 }
 
 export interface FixtureFile {
-  model: { nodes: { id: string; parent?: string }[] };
+  model: { nodes: { id: string; parent?: string; state?: string }[] };
   options: { open?: string };
 }
 
