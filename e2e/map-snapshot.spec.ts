@@ -21,13 +21,24 @@ import {
 // (e2e/__baselines__/mock); here the page of the stand for the same scene and theme opens at the same viewport, with the width of the
 // picture taken from the box of that shot (?w=), and is compared three ways, in this order: the box (±0.5 px, so a missing leaf or another
 // height is told before the pixels), the table of the DOM (the function of the shot, e2e/dom-table.ts, with the three named differences of
-// e2e/dom-normalize.ts) and the pixels (0.02 of the picture).
+// e2e/dom-normalize.ts) and the pixels (a budget of 300 pixels at the colour threshold 0.02 for a picture, 100 at 0.2 for a window; see PICTURE_PIXELS).
 // The window the mock opens on load leaves the box of the picture, so it has a shot of its own, compared by its place, its size and its pixels.
 // The browser asks for the dark scheme in every test (the config): a light page that passes was drawn by the option of the caller, not by the browser.
 const provenance = JSON.parse(readFileSync(resolve(MOCK_PROVENANCE_FILE), 'utf8')) as MockProvenance;
 const pages = (JSON.parse(readFileSync(resolve(PAGES_FILE), 'utf8')) as { pages: PageRow[] }).pages;
 const BOX_TOLERANCE = 0.5;
-const PIXELS = { maxDiffPixelRatio: 0.02, animations: 'disabled', scale: 'css' } as const;
+// The pixels are held by a count, not by a share of the picture: a share of 0.02 is about 8 000 pixels of a 946 x 418 picture, and the stand and the mock differ by
+// a few dozen (measured 01.12, e2e/probe logs of the card N4, Q-2). So a mutant that changes the colour of the marks (V4: 825-1070 pixels on the pictures of 1440)
+// or the colour of the stage in the light theme (V2: 789 to 11 425 on the light shots) passed under it. Two budgets, each with its own colour threshold:
+//  - a picture: 300 pixels at the colour threshold 0.02. The noise of a clean stand at that threshold is 0-128 pixels (anti-aliasing of edges; budget x2.3); V2 is only
+//    seen at that threshold: the stage token moves the colour by 13.5 (YIQ delta of pixelmatch, the allowed delta is 35215 x threshold squared: 14.1 at 0.02, 1408 at 0.2),
+//    and what the thin threshold catches are the pixels where the stage colour is mixed with the other layers.
+//  - a window: 100 pixels at the default threshold 0.2. The noise is 9-10 pixels (budget x10); at 0.02 the text of a window grows to 126-134 pixels of noise and no
+//    mutant needs the thin threshold there.
+// The two numbers hold on this machine (the Linux image under emulation); the shots of the mock were taken the same way, and the first run of the e2e job on CI
+// (native amd64) is the one proof the noise is the same there. A red on a clean tree there is a question to the director with the number and the diff PNG, not a raise.
+const PICTURE_PIXELS = { maxDiffPixels: 300, threshold: 0.02, animations: 'disabled', scale: 'css' } as const;
+const WINDOW_PIXELS = { maxDiffPixels: 100, threshold: 0.2, animations: 'disabled', scale: 'css' } as const;
 
 const pageOf = (shot: MockShot): string => {
   const row = pages.find((page) => page.name === `${shot.scene}-${shot.theme}`);
@@ -88,7 +99,7 @@ for (const shot of MOCK_SHOTS) {
 
     const moved = await alignToFraction(page, taken.origin);
     test.info().annotations.push({ type: 'fraction-moved', description: JSON.stringify(moved) });
-    await expect(root).toHaveScreenshot(['mock', `${name}.png`], PIXELS);
+    await expect(root).toHaveScreenshot(['mock', `${name}.png`], PICTURE_PIXELS);
   });
 }
 
@@ -118,6 +129,6 @@ for (const shot of MOCK_WINDOW_SHOTS) {
 
     const moved = await alignToFraction(page, picture.origin);
     test.info().annotations.push({ type: 'fraction-moved', description: JSON.stringify(moved) });
-    await expect(open).toHaveScreenshot(['mock', `${name}.png`], PIXELS);
+    await expect(open).toHaveScreenshot(['mock', `${name}.png`], WINDOW_PIXELS);
   });
 }
