@@ -14,7 +14,7 @@ describe('the two scripts of the behaviour are the strings of the stamp (S2)', (
     expect(INTERACT_STAMP.pictureSha256).toBe(sha(ART_JS));
   });
 
-  // The picture is the script of the mock but for two edits (E4 and E5, the stamp names both): the press of Escape that closes the tip stops there and does not go on to the document,
+  // The picture is the script of the mock but for three edits (E4, E5 and E6, the stamp names all three): the press of Escape that closes the tip stops there and does not go on to the document,
   // where the window script would close the window on the same press (N4-01); and the svg of the picture is taken out of the order of Tab (Q-3). The other listener of Escape in the picture
   // (on the document) is the mock's own.
   it('the Escape key of the picture stops at the tip it closes (E4), and the document listener of the picture is untouched', () => {
@@ -33,7 +33,17 @@ describe('the two scripts of the behaviour are the strings of the stamp (S2)', (
     expect(ART_JS.split("svg.setAttribute('tabindex','-1')")).toHaveLength(2);
     expect(ART_JS).toContain("svgs.forEach(function(svg){svg.setAttribute('tabindex','-1');\n    svg.addEventListener('pointermove'");
     expect(INTERACT_STAMP.edited).toContain('E5');
-    expect(INTERACT_STAMP.carried).toContain('(E4, E5)');
+    expect(INTERACT_STAMP.carried).toContain('(E4, E5, E6)');
+  });
+
+  // E6 (Q-4 of N4): on the zoomed compact picture the second Escape gave the whole map back and then moved the focus to the node of the branch, whose focusin zoomed the picture in again
+  // and showed the tip of the branch. The script now gives the focus first, while the picture is still zoomed on that branch (the focusin takes the ordinary way), then zooms out, drops the
+  // pending tip and hides the tip the focus has shown.
+  it('the second Escape on the zoomed compact picture gives the focus to the node first, then zooms out and leaves no tip (E6)', () => {
+    const now = "if(compact(svg)&&S.zoom){var h=br.querySelector('.hubb');rove(br,h);h.focus();zoom(svg,null);S.pend=null;hideTip();}";
+    expect(ART_JS.split(now)).toHaveLength(2);
+    expect(ART_JS).not.toContain("S.zoom){zoom(svg,null);var h=br.querySelector('.hubb')");
+    expect(INTERACT_STAMP.edited).toContain('E6');
   });
 
   it('each script compiles as one plain script and is one function called once', () => {

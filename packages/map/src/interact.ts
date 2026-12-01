@@ -11,9 +11,9 @@ export const INTERACT_STAMP = {
   interactSha256: 'bdad676ed26dd610c150dc9ee8a2f7f009efff6c3f17720f1bb5e9c807bdd09d',
   windowSha256: 'ba2d12f1e4635540df2e48221020b6f472452153a7faf40fa2d72ceef32b0bdc',
   pictureMockSha256: '8144f2397fc96ca57bcac18e34ba8513a64f7d279a48f0dfb1e31a708a9f1857',
-  pictureSha256: 'ecf0dbadb314dbf29781fb5eec4d949a7806c8bd3d667039d0db65fb73e1f0b0',
-  carried: 'window: 387 395-405 415 418 of lib.mjs as they are; picture: the whole string ART_JS of interact.mjs, evaluated, byte for byte except the two edits named in edited (E4, E5)',
-  edited: 'window: 388 (only the document is kept: the address, the theme and the root of the page are the page\'s); 414 (Escape closes the window and nothing else: no drawer and no quiet switch are drawn here); 416 (the window the markup drew open is the pinned one: the mock pins the one the address names); picture: the Escape key on the picture (E4: the press that closes the tip does not go on to the document, so it does not close the window as well; N4-01); the picture takes its svg out of the order of Tab (E5: an svg that listens to focusin is a stop of Tab, so the first stop was the picture, not the first branch; Q-3 of N4)',
+  pictureSha256: '1ef299eb793c4a7144a0e15f58d38e971a370bdea5f28afb2e6b64e646057c57',
+  carried: 'window: 387 395-405 415 418 of lib.mjs as they are; picture: the whole string ART_JS of interact.mjs, evaluated, byte for byte except the three edits named in edited (E4, E5, E6)',
+  edited: 'window: 388 (only the document is kept: the address, the theme and the root of the page are the page\'s); 414 (Escape closes the window and nothing else: no drawer and no quiet switch are drawn here); 416 (the window the markup drew open is the pinned one: the mock pins the one the address names); picture: the Escape key on the picture (E4: the press that closes the tip does not go on to the document, so it does not close the window as well; N4-01); the picture takes its svg out of the order of Tab (E5: an svg that listens to focusin is a stop of Tab, so the first stop was the picture, not the first branch; Q-3 of N4); on the zoomed compact picture the second Escape gives the focus to the node of the branch before it gives the whole map back, then drops the pending tip and hides the tip (E6: the focus on the node after the zoom-out made the picture zoom in again and show the tip of the branch; Q-4 of N4)',
   left: 'window: 389-394 the theme (reading, the links that keep it, the switch); 406-413 the drawer, the elements that open and close it, the switch, the copy button, the quiet switch; 417 the drawer the address names',
 } as const;
 
@@ -126,7 +126,7 @@ arr(D.querySelectorAll('.cl-artmap')).forEach(function(map){
       if(k==='ArrowRight'||k==='ArrowDown'||k==='ArrowLeft'||k==='ArrowUp'||k==='Home'||k==='End'){var it=items(br),i=it.indexOf(cl(t,'.lf')||cl(t,'.hubb'));
         var n=k==='Home'?0:k==='End'?it.length-1:(k==='ArrowRight'||k==='ArrowDown')?Math.min(it.length-1,i+1):Math.max(0,i-1);e.preventDefault();rove(br,it[n]);it[n].focus();return;}
       if(k==='Enter'||k===' '){var lf=cl(t,'.lf');if(lf&&lf.hasAttribute('data-card'))return;e.preventDefault();activate(br,lf);return;}
-      if(k==='Escape'){if(!tip.hidden){e.stopPropagation();hideTip();return;}if(compact(svg)&&S.zoom){zoom(svg,null);var h=br.querySelector('.hubb');rove(br,h);h.focus();}}});
+      if(k==='Escape'){if(!tip.hidden){e.stopPropagation();hideTip();return;}if(compact(svg)&&S.zoom){var h=br.querySelector('.hubb');rove(br,h);h.focus();zoom(svg,null);S.pend=null;hideTip();}}});
     /* touch and pen: first tap shows the tip (and opens the cluster), a second tap on the same leaf or node activates it */
     svg.addEventListener('pointerdown',function(e){S.sup=false;if(e.pointerType==='mouse')return;var br=cl(e.target,'[data-cl-branch]');if(!br)return;
       if(compact(svg)&&S.zoom!==br)return;var lf=cl(e.target,'.lf'),el=lf||br;if(S.tipFor===el)return;

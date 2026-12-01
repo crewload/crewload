@@ -57,6 +57,10 @@ export const SELECTORS = {
   litBranch: '.br.act',
   litThread: '.lit-thr.act',
   thread: (id: string): string => `.lit-thr[data-b="${id}"]`,
+  // The root svg of the compact picture (the one a phone shows), the pad of a leaf that the script grows to 24.8 px on an open cluster, and the button that gives the whole map back (S2f, S2g).
+  compactSvg: 'svg.cl-art.compact',
+  hit: '.lhit',
+  zoomOut: '.cl-zoomout',
   tabStops: '[tabindex="0"]',
   tipHead: '.hd b',
   tipLines: 'div:not(.hd) > span',

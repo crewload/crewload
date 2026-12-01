@@ -463,3 +463,242 @@ test.describe('the ceiling of moving things', () => {
     });
   }
 });
+
+// S2g and S2f (test-design A, slice 4, fifth commit): the hit pads of the leaves and the touch on the compact picture.
+// A pad is the transparent circle round a leaf that the pointer and the finger land on (`.lhit`); the script grows the pads of an open cluster to 24.8 px (12.4 px of radius on the screen) and
+// opens the cluster far enough that neighbouring pads do not run into each other (WCAG 2.2 SC 2.5.8, README 3.3: the 24 px were so far only a calculation). The test measures them on the page:
+// the box of every pad on the screen, not the radius of the script, so a wrong scale of the picture would show too. The names (the branch, its leaves) come from the fixture of the page.
+const PAD_MIN_PX = 24;
+
+interface Pad {
+  leaf: string;
+  width: number;
+  height: number;
+  x: number;
+  y: number;
+}
+
+async function padsOf(page: Page, svgSelector: string, branchId: string): Promise<Pad[]> {
+  return page.locator(`${svgSelector} [data-cl-branch="${branchId}"]`).evaluate(
+    (branch, hit) =>
+      [...branch.querySelectorAll(hit)].map((pad) => {
+        const box = pad.getBoundingClientRect();
+        return { leaf: pad.closest('.lf')?.getAttribute('data-lf') ?? '', width: box.width, height: box.height, x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      }),
+    SELECTORS.hit,
+  );
+}
+
+function closestPair(pads: Pad[]): { distance: number; pair: string } {
+  let closest = { distance: Number.POSITIVE_INFINITY, pair: '' };
+  pads.forEach((a, i) => {
+    for (const b of pads.slice(i + 1)) {
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      if (distance < closest.distance) closest = { distance, pair: `${a.leaf} and ${b.leaf}` };
+    }
+  });
+  return closest;
+}
+
+// A cluster that is open: every pad is at least 24 x 24 and no two centres are closer than 24 px. `leaves` is what the branch draws, so a pad missing from the measure shows as a count.
+function expectPadsOfAnOpenCluster(pads: Pad[], leaves: number, where: string): void {
+  expect(pads.length, `${where}: one pad per leaf of the branch (a branch measured with a pad too few would pass for nothing)`).toBe(leaves);
+  expect(leaves, `${where}: a branch of one leaf has no distance to measure`).toBeGreaterThanOrEqual(2);
+  for (const pad of pads) {
+    expect(pad.width, `${where}: the pad of ${pad.leaf} is at least ${PAD_MIN_PX} px wide`).toBeGreaterThanOrEqual(PAD_MIN_PX);
+    expect(pad.height, `${where}: the pad of ${pad.leaf} is at least ${PAD_MIN_PX} px high`).toBeGreaterThanOrEqual(PAD_MIN_PX);
+  }
+  const closest = closestPair(pads);
+  expect(closest.distance, `${where}: no two centres closer than ${PAD_MIN_PX} px (the closest are ${closest.pair})`).toBeGreaterThanOrEqual(PAD_MIN_PX);
+}
+
+const viewBoxNow = (page: Page): Promise<number[]> =>
+  page.locator(SELECTORS.compactSvg).evaluate((svg: SVGSVGElement) => [svg.viewBox.baseVal.x, svg.viewBox.baseVal.y, svg.viewBox.baseVal.width, svg.viewBox.baseVal.height]);
+
+// The viewBox moves for a few frames after a zoom; it has settled when two reads 150 ms apart agree.
+async function viewBoxSettled(page: Page): Promise<number[]> {
+  let previous = '';
+  await expect.poll(async () => {
+    const now = JSON.stringify(await viewBoxNow(page));
+    const same = now === previous;
+    previous = now;
+    return same;
+  }, { message: 'the viewBox of the compact picture stops moving', intervals: [150], timeout: 10_000 }).toBe(true);
+  return JSON.parse(previous) as number[];
+}
+
+// A finger or a pointer on a cluster of the picture a phone shows. Before the zoom the leaves and the hub of the compact picture take no events (art.ts: `.compact:not(.zoomed) .lf, .hubb`),
+// so what the finger meets is the glow of the branch, which sits on the branch; the test touches the place of the hub, as a person does, and lets the page decide who answers.
+async function touchPlaceOfTheHub(page: Page, branchId: string): Promise<{ x: number; y: number }> {
+  const box = await page.locator(`${SELECTORS.compactSvg} [data-cl-branch="${branchId}"]`).locator(SELECTORS.hub).boundingBox();
+  if (!box) throw new Error(`the hub of ${branchId} has no box on the compact picture`);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+test.describe('the hit pads of an open cluster (WCAG 2.5.8)', () => {
+  test('at 1440 px the pads of an open cluster are 24 px and the centres are 24 px apart (S2g) @path:map-hit-pads-24px', async ({ page }) => {
+    await openStandPage(page, 'default-dark', DESKTOP, false);
+    const leaves = await page.locator(SELECTORS.wideBranch(FIRST_BRANCH)).locator(SELECTORS.leaf).count();
+    const closed = await padsOf(page, SELECTORS.wideSvg, FIRST_BRANCH);
+    expect(Math.min(...closed.map((pad) => pad.width)), 'the control: a closed cluster has pads under 24 px, so the pads measured below are the script\'s work').toBeLessThan(PAD_MIN_PX);
+    await hoverLeafOfBranch(page, FIRST_BRANCH);
+    expectPadsOfAnOpenCluster(await padsOf(page, SELECTORS.wideSvg, FIRST_BRANCH), leaves, '1440');
+  });
+
+  test('at 390 px the pads of a cluster the picture has zoomed onto are 24 px and the centres are 24 px apart (S2g) @path:map-hit-pads-24px', async ({ page }) => {
+    await openStandPage(page, 'default-dark', PHONE, false);
+    const leaves = await page.locator(`${SELECTORS.compactSvg} [data-cl-branch="${FIRST_BRANCH}"]`).locator(SELECTORS.leaf).count();
+    const closed = await padsOf(page, SELECTORS.compactSvg, FIRST_BRANCH);
+    expect(Math.min(...closed.map((pad) => pad.width)), 'the control: before the zoom the pads are under 24 px').toBeLessThan(PAD_MIN_PX);
+    const place = await touchPlaceOfTheHub(page, FIRST_BRANCH);
+    await page.mouse.click(place.x, place.y);
+    await expect(page.locator(SELECTORS.zoomOut), 'the click on the cluster zooms onto it and shows the button for the whole map').toBeVisible();
+    await viewBoxSettled(page);
+    expectPadsOfAnOpenCluster(await padsOf(page, SELECTORS.compactSvg, FIRST_BRANCH), leaves, '390 after the zoom');
+  });
+});
+
+// S2f: the same picture under a finger. A touch on a cluster zooms the viewBox onto it and shows "Whole map"; on a leaf the first touch shows its tip and does not activate it, the second touch on the
+// same leaf does (a click that reaches the page with the card of the leaf); Escape and the button give the whole map back. The card of a leaf is read from `data-card`, which the page's own click
+// would use (the stand has no card to open): a listener on the document in the bubbling phase sees a click only when the picture let it through, so a click the picture held back is not counted.
+async function listenForCardClicks(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { __cardClicks: string[] }).__cardClicks = seen;
+    document.addEventListener('click', (event) => {
+      const card = (event.target as Element | null)?.closest('[data-card]')?.getAttribute('data-card');
+      if (card) seen.push(card);
+    });
+  });
+}
+
+const cardClicksSoFar = (page: Page): Promise<string[]> => page.evaluate(() => (window as unknown as { __cardClicks: string[] }).__cardClicks);
+
+async function touchIntoTheBranch(page: Page): Promise<number[]> {
+  await openStandPage(page, 'default-dark', PHONE, false);
+  await listenForCardClicks(page);
+  const before = await viewBoxNow(page);
+  const place = await touchPlaceOfTheHub(page, FIRST_BRANCH);
+  await page.touchscreen.tap(place.x, place.y);
+  await expect(page.locator(SELECTORS.zoomOut), 'a touch on a cluster shows the button for the whole map').toBeVisible();
+  const zoomed = await viewBoxSettled(page);
+  expect(zoomed, 'and moves the viewBox onto the cluster').not.toEqual(before);
+  expect(zoomed[2], 'the picture is closer: a narrower part of the scene').toBeLessThan(before[2] ?? 0);
+  return before;
+}
+
+function expectViewBoxBack(now: number[], before: number[], what: string): void {
+  now.forEach((value, index) => expect(value, `${what}: ${['x', 'y', 'width', 'height'][index]} of the viewBox is the whole map's`).toBeCloseTo(before[index] ?? Number.NaN, 0));
+}
+
+test.describe('the touch on the compact picture', () => {
+  test.use({ hasTouch: true });
+
+  test('a touch on a cluster zooms onto it, the first touch on a leaf shows its tip and holds the card back, the second touch on the same leaf lets the card through (S2f) @path:map-touch-zoom-tip-card', async ({ page }) => {
+    await touchIntoTheBranch(page);
+    expect(await cardClicksSoFar(page), 'the touch that zoomed did not open a card').toEqual([]);
+    const leaf = page.locator(`${SELECTORS.compactSvg} [data-cl-branch="${FIRST_BRANCH}"]`).locator(`${SELECTORS.leaf}[data-card]`).first();
+    const card = await leaf.getAttribute('data-card');
+    const tipWords = ((await leaf.getAttribute('data-tip')) ?? '').split('|');
+    if (!card) throw new Error('the first leaf with a card has no card');
+    const tipHead = page.locator(SELECTORS.tip).locator(SELECTORS.tipHead);
+    await expect(tipHead, 'the zoom shows the tip of the branch first, not the leaf\'s').not.toHaveText(tipWords[0] ?? '');
+
+    await leaf.tap();
+    await expect(page.locator(SELECTORS.tip), 'the first touch on a leaf shows its tip').toBeVisible();
+    await expect(tipHead, 'the tip is the leaf\'s: its first line is the first part of data-tip').toHaveText(tipWords[0] ?? '');
+    expect(await cardClicksSoFar(page), 'and holds the click back: no card yet').toEqual([]);
+
+    await leaf.tap();
+    expect(await cardClicksSoFar(page), 'the second touch on the same leaf lets the click through with the card of the leaf').toEqual([card]);
+  });
+
+  // The tip is the touch's own (Q-5 of N4). In Chromium a touch focuses a leaf and `focusin` shows the same tip as `pointerdown` does, so the test of the first touch cannot tell the two apart (mutant
+  // T3, `showTip` taken out of `pointerdown`, lived through it). After the first Escape has closed the tip the focus stays on the leaf: the next touch on it moves no focus, no `focusin` comes, and
+  // only `pointerdown` can show the tip. A browser whose touch does not focus a leaf goes the same way.
+  test('after the first Escape closed the tip, a touch on the same leaf, which keeps the focus, shows the tip again by itself and holds the card back, the next touch lets the card through (S2f) @path:map-touch-tip-again-after-escape', async ({ page }) => {
+    await touchIntoTheBranch(page);
+    const leaf = page.locator(`${SELECTORS.compactSvg} [data-cl-branch="${FIRST_BRANCH}"]`).locator(`${SELECTORS.leaf}[data-card]`).first();
+    const card = await leaf.getAttribute('data-card');
+    const tipWords = ((await leaf.getAttribute('data-tip')) ?? '').split('|');
+    if (!card) throw new Error('the first leaf with a card has no card');
+    const tipHead = page.locator(SELECTORS.tip).locator(SELECTORS.tipHead);
+
+    await leaf.tap();
+    await expect(page.locator(SELECTORS.tip), 'the first touch shows the tip').toBeVisible();
+    await expect(leaf, 'and leaves the focus on the leaf').toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator(SELECTORS.tip), 'the first Escape closes the tip').toBeHidden();
+    await expect(leaf, 'and the focus stays on the leaf').toBeFocused();
+
+    await page.evaluate(() => {
+      const w = window as unknown as { __focusins: number };
+      w.__focusins = 0;
+      document.addEventListener('focusin', () => { w.__focusins += 1; }, true);
+    });
+    await leaf.tap();
+    await expect(page.locator(SELECTORS.tip), 'the touch on the focused leaf shows the tip again').toBeVisible();
+    await expect(tipHead, 'the tip is the leaf\'s: its first line is the first part of data-tip').toHaveText(tipWords[0] ?? '');
+    expect(await cardClicksSoFar(page), 'and holds the click back: no card yet').toEqual([]);
+    expect(await page.evaluate(() => (window as unknown as { __focusins: number }).__focusins), 'no focusin: the tip is the touch\'s own').toBe(0);
+    await expect(leaf, 'the focus did not move').toBeFocused();
+
+    await leaf.tap();
+    expect(await cardClicksSoFar(page), 'the next touch on the same leaf lets the click through with the card of the leaf').toEqual([card]);
+  });
+
+  test('Escape gives the whole map back: the first closes the tip, the second zooms out (S2f) @path:map-touch-zoom-out-by-escape', async ({ page }) => {
+    const before = await touchIntoTheBranch(page);
+    const leaf = page.locator(`${SELECTORS.compactSvg} [data-cl-branch="${FIRST_BRANCH}"]`).locator(`${SELECTORS.leaf}[data-card]`).first();
+    await leaf.tap();
+    await expect(page.locator(SELECTORS.tip)).toBeVisible();
+    await expect(leaf, 'the touch left the focus on the leaf, where the keys of a keyboard on the phone go').toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator(SELECTORS.tip), 'the first Escape closes the tip').toBeHidden();
+    expect(await viewBoxSettled(page), 'and leaves the view where it is').not.toEqual(before);
+    await expect(page.locator(SELECTORS.zoomOut), 'and the button for the whole map').toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator(SELECTORS.zoomOut), 'the second Escape hides the button for the whole map').toBeHidden();
+    await expect.poll(async () => (await viewBoxNow(page))[2], { message: 'the view comes back to the whole width of the scene' }).toBeCloseTo(before[2] ?? 0, 0);
+    expectViewBoxBack(await viewBoxSettled(page), before, 'the second Escape');
+    await expect(page.locator(SELECTORS.tip), 'and no tip of a branch is left on the whole map (read after the view has come back, not before)').toBeHidden();
+    // Where the focus goes (WAI-ARIA APG: it stays visible and moves logically; it does not fall to the body or stay on a leaf of a cluster that is no longer open): onto the node of the branch,
+    // and the node shows it (WCAG 2.4.7).
+    const node = page.locator(`${SELECTORS.compactSvg} [data-cl-branch="${FIRST_BRANCH}"]`).locator(SELECTORS.hub);
+    await expect(node, 'the focus is on the node of the branch that was zoomed').toBeFocused();
+    expect(await node.evaluate((element) => element.matches(':focus-visible')), 'and the node shows the focus ring').toBe(true);
+  });
+
+  // The race (Q-4 of N4): the key comes while the zoom of the focus is still running (the clock of the page is stopped, so the frames have not run). The first zoom's end would show the tip it
+  // kept for the branch, and the zoom out must not leave it behind: after the frames have run, the whole map is back, the button is gone, no tip, the focus on the node.
+  test('Escape pressed before the zoom has ended still gives the whole map back and leaves no tip (S2f) @path:map-keys-compact-zoom-out-by-escape', async ({ page }) => {
+    await openStandPage(page, 'default-dark', PHONE);
+    await addGuards(page);
+    const clockNow = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(clockNow + 1000);
+    const before = await viewBoxNow(page);
+    await page.locator('[data-test-guard="before"]').focus();
+    await page.keyboard.press('Tab');
+    expect(await focusedNow(page), 'the first Tab is the node of the first branch').toBe(`hub:${FIRST_BRANCH}`);
+    await expect(page.locator(SELECTORS.zoomOut), 'the control: the zoom has started (the button is there)').toBeVisible();
+    expect(await viewBoxNow(page), 'and the frames have not run (the view is still the whole map\'s), so the key comes in the middle of the zoom').toEqual(before);
+
+    await page.keyboard.press('Escape');
+    await page.clock.runFor(1000);
+    await expect(page.locator(SELECTORS.zoomOut), 'the button for the whole map is gone').toBeHidden();
+    expectViewBoxBack(await viewBoxNow(page), before, 'after the frames have run');
+    await expect(page.locator(SELECTORS.tip), 'no tip is left on the whole map').toBeHidden();
+    await expect(page.locator(`${SELECTORS.compactSvg} [data-cl-branch="${FIRST_BRANCH}"]`).locator(SELECTORS.hub), 'the focus is on the node').toBeFocused();
+  });
+
+  test('the button for the whole map gives the whole map back (S2f) @path:map-touch-zoom-out-by-button', async ({ page }) => {
+    const before = await touchIntoTheBranch(page);
+    await page.locator(SELECTORS.zoomOut).tap();
+    await expect(page.locator(SELECTORS.zoomOut), 'the button goes away').toBeHidden();
+    await expect.poll(async () => (await viewBoxNow(page))[2], { message: 'the view comes back to the whole width of the scene' }).toBeCloseTo(before[2] ?? 0, 0);
+    expectViewBoxBack(await viewBoxSettled(page), before, 'the button');
+    await expect(page.locator(SELECTORS.tip), 'and no tip is left on the whole map').toBeHidden();
+  });
+});

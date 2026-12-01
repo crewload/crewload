@@ -330,5 +330,102 @@
       "e2e/map-behaviour.spec.ts",
       "e2e/map-contract.ts"
     ]
+  },
+  {
+    "id": "map-hit-pads-24px",
+    "path": "Map module on its stand: on a cluster that is open (the pointer at 1440 px, the zoom at 390 px) the pad of every leaf is at least 24 x 24 px on the screen and no two centres are closer than 24 px (WCAG 2.2 SC 2.5.8); a closed cluster has smaller pads, so the pads measured are the script's work",
+    "input": "pointer",
+    "state": "map-default",
+    "tag": "@path:map-hit-pads-24px",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "packages/map/src/interact.ts",
+      "packages/map/src/geometry.ts",
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "e2e/map-behaviour.spec.ts",
+      "e2e/map-contract.ts"
+    ]
+  },
+  {
+    "id": "map-touch-zoom-tip-card",
+    "path": "Map module on its stand at 390 px with a touch screen: a touch on a cluster zooms the viewBox onto it and shows the button Whole map; the first touch on a leaf shows its tip and holds its card back, the second touch on the same leaf lets the click through with the card of the leaf",
+    "input": "touch",
+    "state": "map-compact",
+    "tag": "@path:map-touch-zoom-tip-card",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "packages/map/src/interact.ts",
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "e2e/map-behaviour.spec.ts",
+      "e2e/map-contract.ts"
+    ]
+  },
+  {
+    "id": "map-touch-tip-again-after-escape",
+    "path": "Map module on its stand at 390 px with a touch screen: after the first Escape has closed the tip of a leaf the touch showed (the focus stays on the leaf), the next touch on the same leaf shows its tip again by itself (the focus does not move, no focusin) and holds its card back; the touch after it lets the click through with the card of the leaf",
+    "input": "touch",
+    "state": "map-compact",
+    "tag": "@path:map-touch-tip-again-after-escape",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "packages/map/src/interact.ts",
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "e2e/map-behaviour.spec.ts",
+      "e2e/map-contract.ts"
+    ]
+  },
+  {
+    "id": "map-touch-zoom-out-by-escape",
+    "path": "Map module on its stand at 390 px with a touch screen: on a zoomed cluster the first Escape closes the tip and leaves the view, the second Escape gives the whole map back, hides the button and leaves no tip",
+    "input": "keyboard",
+    "state": "map-compact",
+    "tag": "@path:map-touch-zoom-out-by-escape",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "packages/map/src/interact.ts",
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "e2e/map-behaviour.spec.ts",
+      "e2e/map-contract.ts"
+    ]
+  },
+  {
+    "id": "map-touch-zoom-out-by-button",
+    "path": "Map module on its stand at 390 px with a touch screen: a touch on the button Whole map gives the whole map back, hides the button and leaves no tip",
+    "input": "touch",
+    "state": "map-compact",
+    "tag": "@path:map-touch-zoom-out-by-button",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "packages/map/src/interact.ts",
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "e2e/map-behaviour.spec.ts",
+      "e2e/map-contract.ts"
+    ]
+  },
+  {
+    "id": "map-keys-compact-zoom-out-by-escape",
+    "path": "Map module on its stand at 390 px: Tab to the node of a branch zooms onto it; Escape pressed before the zoom has ended gives the whole map back, hides the button for the whole map, leaves no tip and the focus on the node",
+    "input": "keyboard",
+    "state": "map-compact",
+    "tag": "@path:map-keys-compact-zoom-out-by-escape",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "packages/map/src/interact.ts",
+      "packages/map/harness/*",
+      "packages/map/fixtures/*",
+      "e2e/map-behaviour.spec.ts",
+      "e2e/map-contract.ts"
+    ]
   }
 ]
