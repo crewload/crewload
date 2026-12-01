@@ -81,7 +81,7 @@ body { margin: 24px; background: #0b1020; color: #e8ecf5; }
 // root of the picture (tokens.css, rewrite 4), so no theme is set on html, body or the card.
 function mapPage({ name, fixture, theme }, map) {
   const { model, options } = readJson(join(MAP_DIR, 'fixtures', `${fixture}.json`));
-  const { html, css } = map.renderMap(model, { ...options, theme });
+  const { html, css, js } = map.renderMap(model, { ...options, theme });
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -101,6 +101,8 @@ ${css}
 ${html}
 </section>
 <script>${WIDTH_SCRIPT}</script>
+<script>${js.window}</script>
+<script>${js.picture}</script>
 </body>
 </html>
 `;

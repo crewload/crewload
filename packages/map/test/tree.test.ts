@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ART_CSS } from '../src/art.js';
+import { ART_JS, WINDOW_JS } from '../src/interact.js';
 import { MAP_CSS } from '../src/map-css.js';
 import { renderMap } from '../src/render.js';
 import type { MapOptions, Theme, TreeModel, TreeNode } from '../src/types.js';
@@ -83,6 +84,12 @@ describe.each(NAMES)('renderMap draws the tree of the fixture "%s"', (name) => {
       });
       it('hands the page the CSS of the picture with the markup', () => {
         expect(draw(fx, theme).css).toBe(MAP_CSS + ART_CSS);
+      });
+      it('hands the page the two scripts of the behaviour, the window first and the picture second', () => {
+        const { js } = draw(fx, theme);
+        expect(Object.keys(js)).toEqual(['window', 'picture']);
+        expect(js.window).toBe(WINDOW_JS);
+        expect(js.picture).toBe(ART_JS);
       });
       it('draws the same picture twice from the same tree', () => {
         expect(draw(fx, theme).html).toBe(html());

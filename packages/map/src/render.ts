@@ -1,16 +1,20 @@
-// The one door of the module: a tree and the options in, the markup and the CSS of the picture out.
-// The page puts `html` into the document and `css` into a style element; nothing else is needed to see the map.
+// The one door of the module: a tree and the options in, the markup, the CSS and the behaviour of the picture out.
+// The page puts `html` into the document, `css` into a style element and the two scripts of `js` into two script elements after the markup, in
+// this order: the window first, then the picture (the order of the mock's page; the listeners of the two scripts meet on the document).
 import type { MapOptions, TreeModel } from './types.js';
 import { toLayoutInput } from './adapter.js';
 import { ART_CSS } from './art.js';
 import { bloomCore } from './core.js';
 import { layoutMap } from './geometry.js';
+import { ART_JS, WINDOW_JS } from './interact.js';
 import { drawMap } from './layers.js';
 import { MAP_CSS } from './map-css.js';
 
 export interface MapOutput {
   readonly html: string;
   readonly css: string;
+  // Two scripts, not one string: the order of their listeners is the order of the page, and a caller that joins them must say so.
+  readonly js: { readonly window: string; readonly picture: string };
 }
 
 export function renderMap(model: TreeModel, options: MapOptions): MapOutput {
@@ -22,5 +26,5 @@ export function renderMap(model: TreeModel, options: MapOptions): MapOutput {
     ? bloomCore({ t: core.t, ...(core.s === undefined ? {} : { s: core.s }), ...named, theme: options.theme })
     : drawMap(layoutMap(input), { core, ...named, theme: options.theme, ...(options.open === undefined ? {} : { open: options.open }), ...(input.list === undefined ? {} : { list: input.list }) });
   // The order of the page of the mock: the base rules of the map first, then the CSS of the picture.
-  return { html, css: MAP_CSS + ART_CSS };
+  return { html, css: MAP_CSS + ART_CSS, js: { window: WINDOW_JS, picture: ART_JS } };
 }

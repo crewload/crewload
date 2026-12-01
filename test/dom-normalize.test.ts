@@ -1,18 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeTables } from '../e2e/dom-normalize.js';
 
-// S1d (test-design A, slice 3b): the table of the DOM of the mock is compared with the table of the stand after three named differences and
+// S1d (test-design A, slice 3b): the table of the DOM of the mock is compared with the table of the stand after two named differences and
 // no other. This file keeps the normaliser honest: each difference is removed where it is, counted, and a row that merely looks like one is left.
-const ZOOM = ['button class=wa-btn wa-btn--neutral-outline wa-btn--sm cl-zoomout style=display: none;', 'span class=wa-btn__content', 'span: Whole map'];
-const TOOLTIP = ['div aria-hidden=true class=cl-ltip hidden=', 'div class=hd'];
 
-describe('the three named differences between the table of the mock and the table of the stand (S1d)', () => {
+describe('the two named differences between the table of the mock and the table of the stand (S1d)', () => {
   it('leaves two equal tables equal, with every count at zero', () => {
     const rows = ['div class=cl-artmap', 'ul class=cl-acts', 'g class=orb style=animation-duration:5.3s;animation-delay:-0.1s'];
     const out = normalizeTables(rows, rows);
     expect(out.mock).toEqual(rows);
     expect(out.stand).toEqual(rows);
-    expect(out.counts).toEqual({ moved: 0, ids: 0, orbs: 0, runtime: 0 });
+    expect(out.counts).toEqual({ moved: 0, ids: 0, orbs: 0 });
   });
 
   it('moved (N4-23): takes the three inline styles off the rows of the mock, counts them, and takes nothing else off those rows', () => {
@@ -73,23 +71,6 @@ describe('the three named differences between the table of the mock and the tabl
     // The duration is not masked: only the delay follows the seed.
     const other = normalizeTables(['path class=twg data-l=m-4 more folders-0', 'g class=orb style=animation-duration:5.3s;animation-delay:-1s'], ['g class=orb style=animation-duration:6.1s;animation-delay:-1s']);
     expect(other.mock[1]).not.toBe(other.stand[0]);
-  });
-
-  it('runtime: drops the button "Whole map" as the three rows it is and the tooltip box and its head as the last two rows of the table, and counts them', () => {
-    const mock = ['div class=cl-artmap', ...ZOOM, 'ul class=cl-blist', ...TOOLTIP];
-    const out = normalizeTables(mock, []);
-    expect(out.mock).toEqual(['div class=cl-artmap', 'ul class=cl-blist']);
-    expect(out.counts.runtime).toBe(5);
-  });
-
-  it('runtime: a row that only looks like a runtime row stays (not the three in this order, not the last two)', () => {
-    const lone = ['div class=cl-artmap', ZOOM[0] ?? '', 'ul class=cl-blist'];
-    expect(normalizeTables(lone, []).mock).toEqual(lone);
-    const broken = ['div class=cl-artmap', ZOOM[0] ?? '', 'span: Whole map', 'ul class=cl-blist'];
-    expect(normalizeTables(broken, []).mock).toEqual(broken);
-    const early = ['div aria-hidden=true class=cl-ltip hidden=', 'div class=hd', 'ul class=cl-blist', 'p class=cl-sub'];
-    expect(normalizeTables(early, []).mock).toEqual(early);
-    expect(normalizeTables(early, []).counts.runtime).toBe(0);
   });
 
   it('a stand that has an extra or a missing row is still different after the normalising (nothing is swallowed on its side)', () => {
