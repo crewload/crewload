@@ -18,9 +18,11 @@
     "src/**/*.ts",
     "test/**/*.ts",
     "e2e/**/*.ts",
+    "e2e-mock/**/*.ts",
     "packages/*/test/**/*.ts",
     "vitest.config.ts",
     "vitest.net.config.ts",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    "playwright.mock.config.ts"
   ]
 }

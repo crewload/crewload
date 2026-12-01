@@ -156,3 +156,57 @@ describe('scripts/e2e-linux.sh (S8a)', () => {
     copyFileSync(join(root, 'scripts/e2e-linux.sh'), join(home, 'copy.sh'));
   });
 });
+
+describe('scripts/e2e-linux.sh --shoot-mock (S8a, the shot of the mock)', () => {
+  function mockFolder(): string {
+    const dir = tempDir();
+    trees.push(dir);
+    writeTree(dir, { 'n1-agent-map--default.html': '<html></html>\n' });
+    return dir;
+  }
+  const runs = (): string[] => dockerCalls().filter((c) => c.startsWith('docker run'));
+
+  it('mounts the mock read-only beside the read-only repository and the folder of the baselines, in the image of the lock', () => {
+    const dir = repo('9.8.7');
+    const mock = mockFolder();
+    expect(e2e(dir, ['--shoot-mock', mock]).status).toBe(0);
+    const line = runs()[0] ?? '';
+    expect(runs()).toHaveLength(1);
+    expect(line).toContain(` -v ${dir}:/src:ro`);
+    expect(line).toContain(` -v ${mock}:/mock:ro`);
+    expect(line).toContain(` -v ${dir}/e2e/__baselines__/mock:/out/baselines`);
+    expect(line).toContain('-e CREWLOAD_MOCK_DIR=/mock');
+    expect(line).toContain('--platform linux/amd64');
+    expect(line).toContain(' mcr.microsoft.com/playwright:v9.8.7-noble ');
+  });
+  it('shoots the spec of the mock when none is named, and the one it is given otherwise', () => {
+    const dir = repo('1.0.0');
+    const mock = mockFolder();
+    e2e(dir, ['--shoot-mock', mock]);
+    expect((runs()[0] ?? '').endsWith(' _ e2e-mock/shoot-mock.spec.ts')).toBe(true);
+    e2e(dir, ['--shoot-mock', mock, 'e2e-mock/other.spec.ts']);
+    expect((runs()[0] ?? '').endsWith(' _ e2e-mock/other.spec.ts')).toBe(true);
+  });
+  it('runs the config of the shot with the flag the script adds itself, and does not build the repository', () => {
+    const mode = SCRIPT.slice(SCRIPT.indexOf('if [ -n "$SHOOT_MOCK" ]; then\n  BASELINES'), SCRIPT.lastIndexOf('docker run --rm'));
+    expect(mode).toContain('playwright test -c playwright.mock.config.ts --update-snapshots=all');
+    expect(mode).not.toContain('npm run build');
+    expect(SCRIPT.slice(SCRIPT.lastIndexOf('docker run --rm'))).not.toContain('--update-snapshots');
+  });
+  it('refuses -u and --update-snapshots in this mode too, with exit 2 and no docker run', () => {
+    for (const flag of ['-u', '--update-snapshots', '--update-snapshots=all']) {
+      const result = e2e(repo('1.0.0'), ['--shoot-mock', mockFolder(), 'e2e-mock/shoot-mock.spec.ts', flag]);
+      expect(result.status, flag).toBe(2);
+      expect(runs(), flag).toHaveLength(0);
+    }
+  });
+  it('refuses a missing folder and a folder that is not the mock, with exit 2 and no docker run', () => {
+    expect(e2e(repo('1.0.0'), ['--shoot-mock']).status).toBe(2);
+    const empty = tempDir();
+    trees.push(empty);
+    const result = e2e(repo('1.0.0'), ['--shoot-mock', empty]);
+    expect(result.status).toBe(2);
+    expect(`${result.stderr}`).toContain('n1-agent-map--default.html');
+    expect(runs()).toHaveLength(0);
+  });
+});

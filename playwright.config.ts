@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { SNAPSHOT_PATH_TEMPLATE } from './e2e/baselines.js';
+import { SNAPSHOT_DIR, SNAPSHOT_PATH_TEMPLATE } from './e2e/baselines.js';
 import { MANIFEST_FILE, STAND_ORIGIN, STAND_PORT } from './e2e/map-contract.js';
 
 // The one Playwright config of the repository. It runs only inside the image of scripts/e2e-linux.sh
@@ -9,6 +9,7 @@ import { MANIFEST_FILE, STAND_ORIGIN, STAND_PORT } from './e2e/map-contract.js';
 export default defineConfig({
   testDir: './e2e',
   testMatch: '*.spec.ts',
+  snapshotDir: SNAPSHOT_DIR,
   snapshotPathTemplate: SNAPSHOT_PATH_TEMPLATE,
   updateSnapshots: 'none',
   forbidOnly: true,

@@ -77,3 +77,54 @@ export interface ManifestPage {
 export interface Manifest {
   pages: ManifestPage[];
 }
+
+// The shots of the mock (S1, S1b, S1d; test-design A): the pages of the accepted mock, shot by the mode `--shoot-mock` of
+// scripts/e2e-linux.sh, are the baselines the stand is compared with. The folder, the provenance and the list of shots live here, so the
+// mode that writes them (e2e-mock/shoot-mock.spec.ts), the specs that read them and the test that guards them (test/baselines.test.ts) agree.
+export const MOCK_BASELINES_DIR = 'e2e/__baselines__/mock';
+export const MOCK_PROVENANCE_FILE = `${MOCK_BASELINES_DIR}/PROVENANCE.json`;
+// The environment variable the mode sets to the folder of the mock inside the container (mounted read-only); a path of this machine is never
+// written into the repository (test/repo.test.ts, S18).
+export const MOCK_DIR_ENV = 'CREWLOAD_MOCK_DIR';
+export const MOCK_FILE = (scene: string): string => `n1-agent-map--${scene}.html`;
+export const MOCK_MAX_PNG_BYTES = 2_500_000;
+
+export interface MockShot {
+  scene: 'default' | 'branch-window' | 'many' | 'empty';
+  theme: Theme;
+  viewport: { width: number; height: number };
+}
+
+const DESKTOP = { width: 1440, height: 900 } as const;
+const PHONE = { width: 390, height: 844 } as const;
+
+// The four scenes of the stand in both themes at 1440; `default` also at 390 (the compact picture and the list of branches under it).
+export const MOCK_SHOTS: readonly MockShot[] = [
+  ...(['default', 'branch-window', 'many', 'empty'] as const).flatMap((scene) =>
+    (['dark', 'light'] as const).map((theme): MockShot => ({ scene, theme, viewport: DESKTOP })),
+  ),
+  ...(['dark', 'light'] as const).map((theme): MockShot => ({ scene: 'default', theme, viewport: PHONE })),
+];
+
+export const mockShotName = (shot: MockShot): string => `${shot.scene}-${shot.theme}-${shot.viewport.width}`;
+
+export interface MockProvenanceShot {
+  name: string;
+  scene: MockShot['scene'];
+  theme: Theme;
+  viewport: { width: number; height: number };
+  file: string;
+  sha256: string;
+  box: { width: number; height: number };
+  animations: number;
+  domSha256: string;
+}
+
+export interface MockProvenance {
+  source: 'mock';
+  playwright: { version: string; image: string };
+  pages: Record<string, { file: string; sha256: string }>;
+  // The table of the DOM of a scene (dark theme, 1440): see e2e/dom-table.ts.
+  dom: Record<string, string[]>;
+  shots: MockProvenanceShot[];
+}
