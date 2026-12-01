@@ -6,7 +6,7 @@ import type { NodeState, Theme } from './types.js';
 import { PULSE, qpt, qtan } from './geometry.js';
 import type { Branch, Layout, LayoutInput, LabelSpot, Leaf, Pt, SubLeaf } from './geometry.js';
 import { defs, glow, POOL, sun, tmark } from './marks.js';
-import { esc, f1, rng } from './svg.js';
+import { esc, f1, nodeAttr, rng } from './svg.js';
 import { listHtml } from './list.js';
 import { windowHtml } from './window.js';
 
@@ -55,10 +55,6 @@ const orbit = (x: number, y: number, r: number, seed: string): string => {
   const R2 = rng(`orbit-${seed}`);
   return `<g class="orb" style="animation-duration:${f1(3.6 + R2() * 2.6)}s;animation-delay:-${f1(R2() * 6)}s"><circle class="orb-c" cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" pathLength="100"/></g>`;
 };
-
-// The id the node has in the model: the one handle a page and a test use to find a node, whatever the picture calls it inside (a small leaf is
-// `<leaf>-s<k>` in `data-lf`, that name stays: the twigs and the lit path find it by that).
-const nodeAttr = (id: string | undefined): string => (id === undefined ? '' : ` data-node-id="${esc(id)}"`);
 
 const tipAttr = (p: { readonly tip?: readonly string[] | undefined }): string => (p.tip ? ` data-tip="${esc(p.tip.join('|'))}"` : '');
 
@@ -113,7 +109,7 @@ const glint = (b: Branch, i: number): string => {
 // A leaf is an object of its own: an invisible disc that takes the hit, the mark, and the light or the ring that moves.
 const leaf = (DR: number, p: Leaf, inner: string, { card = false, sub }: { card?: boolean; sub?: Sub } = {}): string => {
   const s: Spot = sub ?? p;
-  return `<g class="lf${sub ? ' lf-sub' : ''}" data-lf="${esc(s.id)}"${nodeAttr(sub ? sub.nid : p.id)}${p.g && !sub ? ` data-g="${p.g}"` : ''}${card ? ` data-card="${esc(p.id)}"` : ''}${sub ? ` data-parent="${esc(p.id)}"` : ''}`
+  return `<g class="lf${sub ? ' lf-sub' : ''}" data-lf="${esc(s.id)}"${nodeAttr(sub ? sub.nid : p.id, sub ? sub.queue : p.queue)}${p.g && !sub ? ` data-g="${p.g}"` : ''}${card ? ` data-card="${esc(p.id)}"` : ''}${sub ? ` data-parent="${esc(p.id)}"` : ''}`
     + `${tipAttr(s)} data-sw="${s.st} ${sub ? 'c' : p.shape === 'q' ? 'q' : 'c'}" tabindex="-1" role="button" aria-label="${esc(s.aria || s.tip?.join(', ') || '')}">`
     + `<circle class="lhit" cx="${f1(s.x)}" cy="${f1(s.y)}" r="${f1(sub ? 7 : DR + 4)}"/>${inner}</g>`;
 };
@@ -205,7 +201,7 @@ const svgFor = (L: Layout, o: DrawInput, compact: boolean): string => {
     g2(cx + 40, cy + 40);
     vb = `${f1(a0 - 10)} ${f1(b0 - 10)} ${f1(a1 - a0 + 20)} ${f1(b1 - b0 + 20)}`;
   }
-  let s = `<svg class="cl-mapsvg cl-art ${compact ? 'compact' : 'wide'}" viewBox="${vb}"${nodeAttr(o.core.id)} role="group" aria-label="${esc(o.aria || '')}">`;
+  let s = `<svg class="cl-mapsvg cl-art ${compact ? 'compact' : 'wide'}" viewBox="${vb}"${nodeAttr(o.core.id, o.core.queue)} role="group" aria-label="${esc(o.aria || '')}">`;
   s += `<g aria-hidden="true">`;
   // 1 - the light of the scene: the halo of the core, the haze, the pools of the forks. The lift of the shadow under a cluster
   // and the petals of colour behind the tips of the forks belong to the light theme only (the dark one hides them).
@@ -252,7 +248,7 @@ const svgFor = (L: Layout, o: DrawInput, compact: boolean): string => {
   // 3 - the branches: a group each; the one Tab stop is the node (.hubb); the leaves are targets of their own (tabindex -1, arrows);
   // the window opens with Enter and with a click on the branch.
   for (const b of T) {
-    s += `<g class="br" data-cl-branch="${esc(b.id)}"${nodeAttr(b.id)} role="group" aria-label="${esc(b.groupAria || b.name)}"${b.tipB ? ` data-tip="${esc(b.tipB.join('|'))}"` : ''}${geomAttrs(L, b, compact)}>`;
+    s += `<g class="br" data-cl-branch="${esc(b.id)}"${nodeAttr(b.id, b.queue)} role="group" aria-label="${esc(b.groupAria || b.name)}"${b.tipB ? ` data-tip="${esc(b.tipB.join('|'))}"` : ''}${geomAttrs(L, b, compact)}>`;
     s += `<circle class="hit" cx="${f1(b.lc.x)}" cy="${f1(b.lc.y)}" r="${f1(Math.max(24, b.ext * 0.92))}"/>`;
     let tw = '';
     for (const g of b.groups) {

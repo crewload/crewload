@@ -23,7 +23,7 @@ export function renderMap(model: TreeModel, options: MapOptions): MapOutput {
   const named = aria === undefined ? {} : { aria };
   // A tree of the root alone is the core of the map: the sun and its words, the picture of a map with no data yet.
   const html = input.branches.length === 0
-    ? bloomCore({ t: core.t, ...(core.s === undefined ? {} : { s: core.s }), ...(core.id === undefined ? {} : { id: core.id }), ...named, theme: options.theme })
+    ? bloomCore({ t: core.t, ...(core.s === undefined ? {} : { s: core.s }), ...(core.id === undefined ? {} : { id: core.id }), ...(core.queue === undefined ? {} : { queue: core.queue }), ...named, theme: options.theme })
     : drawMap(layoutMap(input), { core, ...named, theme: options.theme, ...(options.open === undefined ? {} : { open: options.open }), ...(input.list === undefined ? {} : { list: input.list }) });
   // The order of the page of the mock: the base rules of the map first, then the CSS of the picture.
   return { html, css: MAP_CSS + ART_CSS, js: { window: WINDOW_JS, picture: ART_JS } };

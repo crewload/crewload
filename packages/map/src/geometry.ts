@@ -1,7 +1,7 @@
 // Where everything sits on the picture: the branches around the core, the forks and rings of leaves on every branch,
 // the words with no box around them, the captions of live leaves, the frame and the count of what moves.
 // This part only computes; the markup of the layers is drawn from its result by the next part of the module.
-import type { NodeState, Shape, TierKind } from './types.js';
+import type { NodeState, QueueNumbers, Shape, TierKind } from './types.js';
 import { need } from './marks.js';
 import { rng } from './svg.js';
 import type { ListItem } from './list.js';
@@ -53,6 +53,9 @@ export interface DotIn {
   readonly subAria?: readonly (string | undefined)[];
   // The id each small leaf has in the model, by the place of the small leaf in `subs`; the picture writes it as `data-node-id`.
   readonly subIds?: readonly string[];
+  // The numbers of the queue of the leaf, and of each small leaf by its place in `subs` (an entry may be missing): two attributes, no word.
+  readonly queue?: QueueNumbers;
+  readonly subQueues?: readonly (QueueNumbers | undefined)[];
 }
 
 export interface BranchIn {
@@ -70,6 +73,8 @@ export interface BranchIn {
   readonly groupAria?: string;
   readonly hubAria?: string;
   readonly tipB?: readonly string[];
+  // The numbers of the queue of the branch: its own, never the sum of its leaves.
+  readonly queue?: QueueNumbers;
 }
 
 export interface LayoutHint {
@@ -93,7 +98,7 @@ export interface LayoutInput {
   readonly layout?: Readonly<Record<string, LayoutHint>>;
   readonly bins: readonly (readonly [number, number])[];
   // `id` is the id of the root in the model; the picture writes it as `data-node-id` on its svg.
-  readonly core: { readonly t: string; readonly s?: string; readonly id?: string };
+  readonly core: { readonly t: string; readonly s?: string; readonly id?: string; readonly queue?: QueueNumbers };
   readonly branches: readonly BranchIn[];
   // The list of links, one item for each branch in the order of the model; the layout does not read it, the picture draws it.
   readonly list?: readonly ListItem[];
@@ -118,6 +123,8 @@ export interface SubLeaf {
   aria: string | undefined;
   // The id of the small leaf in the model. Its `data-lf` stays `<leaf>-s<k>`: the twigs and the lit path find it by that.
   nid: string | undefined;
+  // The numbers of the queue of the small leaf; the key is missing when it has none.
+  queue?: QueueNumbers;
   orb?: boolean;
 }
 
@@ -138,6 +145,8 @@ export interface Leaf {
   subTips?: readonly (readonly string[] | undefined)[];
   subAria?: readonly (string | undefined)[];
   subIds?: readonly string[];
+  queue?: QueueNumbers;
+  subQueues?: readonly (QueueNumbers | undefined)[];
   // The fork the leaf is in (a grouped tier only).
   g?: NodeState | null;
   bend?: number;
@@ -196,6 +205,7 @@ export interface Branch {
   groupAria?: string;
   hubAria?: string;
   tipB?: readonly string[];
+  queue?: QueueNumbers;
   angle: number;
   rr: number;
   bend: number;
@@ -464,7 +474,7 @@ export function layoutMap(o: LayoutInput): Layout {
         const da = o.subGap ? o.subGap / r : 0.62;
         p.sp = subs.map((s, k): SubLeaf => {
           const ta = (p.ang ?? 0) + (k - (subs.length - 1) / 2) * da;
-          return { st: need(s), x: p.x + r * Math.cos(ta), y: p.y + r * Math.sin(ta), k, tip: p.subTips?.[k], aria: p.subAria?.[k], nid: p.subIds?.[k] };
+          return { st: need(s), x: p.x + r * Math.cos(ta), y: p.y + r * Math.sin(ta), k, tip: p.subTips?.[k], aria: p.subAria?.[k], nid: p.subIds?.[k], ...(p.subQueues?.[k] === undefined ? {} : { queue: p.subQueues[k] }) };
         });
       }
     }
