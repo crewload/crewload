@@ -24,6 +24,9 @@ export const SELECTORS = {
   fontSample: '[data-font-sample]',
   // The root of the picture (the core alone carries `.cl-artcore` on it; a map with branches carries `.cl-map`) and the picture itself.
   root: '.cl-artmap',
+  // The card of the host the stand draws the map in (harness/host.css, Q-1 of 01.12): the page and the card follow the theme of the root.
+  card: '.portal-card',
+  themed: '[data-theme]',
   map: '.cl-map',
   picture: '.cl-mapsvg.wide',
   // The window of one branch, by the id the caller opens; the others are hidden and so are never matched by it.

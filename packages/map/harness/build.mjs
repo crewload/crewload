@@ -66,6 +66,8 @@ body { margin: 24px; background: #0b1020; color: #e8ecf5; }
 }
 
 // A page that draws the map of one fixture in one theme. The options are the fixture's own plus the theme, nothing else.
+// The map lies in the card of the mock's host (host.css, Q-1 of 01.12); the page and the card follow the theme the module wrote on the
+// root of the picture (tokens.css, rewrite 4), so no theme is set on html, body or the card.
 function mapPage({ name, fixture, theme }, map) {
   const { model, options } = readJson(join(MAP_DIR, 'fixtures', `${fixture}.json`));
   const { html, css } = map.renderMap(model, { ...options, theme });
@@ -79,11 +81,14 @@ function mapPage({ name, fixture, theme }, map) {
 ${inlinedFontsCss()}
 ${readFileSync(join(HERE, 'tokens.css'), 'utf8')}
 ${readFileSync(join(HERE, 'base.css'), 'utf8')}
+${readFileSync(join(HERE, 'host.css'), 'utf8')}
 ${css}
 </style>
 </head>
 <body>
+<section class="portal-card">
 ${html}
+</section>
 </body>
 </html>
 `;

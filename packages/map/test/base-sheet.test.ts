@@ -59,7 +59,7 @@ describe('a page of the stand, built (N4-27)', () => {
     return readFileSync(join(dir, entry.file), 'utf8');
   };
 
-  it('lays the sheets in the order of the page of the mock: fonts, tokens, resets, then the CSS of the module', async () => {
+  it('lays the sheets in the order of the page of the mock: fonts, tokens, resets, the card of the host, then the CSS of the module', async () => {
     const { dir, pages } = await built();
     try {
       const html = readPage(dir, pages, 'default-dark');
@@ -67,9 +67,11 @@ describe('a page of the stand, built (N4-27)', () => {
       const fonts = first('@font-face');
       const tokens = first(readFileSync(join(HARNESS, 'tokens.css'), 'utf8').trim());
       const resets = first(text.trim());
+      const host = first(readFileSync(join(HARNESS, 'host.css'), 'utf8').trim());
       const module_ = first('.cl-map{position:relative');
-      expect([fonts, tokens, resets, module_].every((at) => at >= 0), String([fonts, tokens, resets, module_])).toBe(true);
-      expect([fonts, tokens, resets, module_]).toEqual([fonts, tokens, resets, module_].sort((a, b) => a - b));
+      const order = [fonts, tokens, resets, host, module_];
+      expect(order.every((at) => at >= 0), String(order)).toBe(true);
+      expect(order).toEqual([...order].sort((a, b) => a - b));
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -101,5 +103,40 @@ describe('a page of the stand, built (N4-27)', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+// Q-1 of 01.12 (FINDINGS Н4-28): the card the mock puts the map in. The copy is three whole lines of the mock with a recorded hash; the
+// tokens it reads must exist (a missing one would turn the padding into nothing without a word), and it carries no channel of the theme.
+describe('the copy of the card of the host (Q-1, N4-28)', () => {
+  const hostText = readFileSync(join(HARNESS, 'host.css'), 'utf8');
+  const hostProvenance = JSON.parse(readFileSync(join(HARNESS, 'host.PROVENANCE.json'), 'utf8')) as {
+    source: { file: string; lines: string; linesSha256: string; fileSha256: string };
+    tokensRead: string[];
+    rewrite: unknown[];
+    file: string;
+    sha256: string;
+  };
+
+  it('is the file the provenance describes: hash, three whole lines, no rewrite, names without a path', () => {
+    expect(createHash('sha256').update(readFileSync(join(HARNESS, 'host.css'))).digest('hex')).toBe(hostProvenance.sha256);
+    expect(hostProvenance.file).toBe('host.css');
+    expect(hostProvenance.source.lines).toBe('122-124');
+    expect(hostProvenance.source.linesSha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(hostProvenance.source.fileSha256).toBe(provenance.source.fileSha256);
+    expect(hostProvenance.rewrite).toEqual([]);
+    expect(hostText.trim().split('\n')).toHaveLength(3);
+    const private_ = ['/Us' + 'ers/', 'pending-' + 'review', 'resources' + '/', 'webappski' + '-ops'];
+    for (const word of private_) expect(JSON.stringify(hostProvenance).includes(word), word).toBe(false);
+  });
+
+  it('reads only tokens the copy of the tokens defines, and carries no channel of the theme', () => {
+    const tokens = readFileSync(join(HARNESS, 'tokens.css'), 'utf8');
+    const light = tokens.slice(0, tokens.indexOf('[data-theme="dark"]'));
+    const read = [...new Set([...hostText.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1] ?? ''))];
+    expect(read.sort()).toEqual([...hostProvenance.tokensRead].sort());
+    expect(read.length).toBeGreaterThan(2);
+    expect(read.filter((name) => !light.includes(`${name}:`))).toEqual([]);
+    expect(hostText).not.toMatch(/data-theme|prefers-color-scheme|\.cl-/);
   });
 });

@@ -1,0 +1,3 @@
+/* ── .portal-card: _portal-primitives.scss:3-27 (no hover lift — reference M4, PATTERNS §9) ── */
+.portal-card{background:var(--background-secondary);border:1px solid var(--border-primary);border-radius:16px;padding:var(--spacing-s)}
+@media (max-width:599px){.portal-card{padding:var(--spacing-xs-plus)}}

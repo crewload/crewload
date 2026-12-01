@@ -1,0 +1,18 @@
+{
+  "note": "The card the accepted mock puts the map in (.portal-card), so the stand draws the map in the same host. Not part of the module: the stand puts this sheet after the resets and before the CSS of the picture, and wraps the map in <section class=\"portal-card\">. Three whole lines, no byte rewritten (Q-1, FINDINGS Н4-28).",
+  "source": {
+    "file": "lib.mjs",
+    "lines": "122-124",
+    "linesSha256": "b783b9aabbf755883ebe448ddd67363db362deb99017544886c4901a30832de0",
+    "fileSha256": "10fdcb7c5725b3b450d0d47b67ed1090c0d7dde4f9501e5036a71953db5398e8"
+  },
+  "tokensRead": [
+    "--background-secondary",
+    "--border-primary",
+    "--spacing-s",
+    "--spacing-xs-plus"
+  ],
+  "rewrite": [],
+  "file": "host.css",
+  "sha256": "9241d0167046f55d9d55930f6e236d66d0dda125367ae62cca4f8b12da06bab9"
+}

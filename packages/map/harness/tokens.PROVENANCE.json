@@ -1,5 +1,5 @@
 {
-  "note": "The tokens of the Webappski design system that the picture reads, as the accepted mock carries them (the extraction of 2026-11-25, listed in KIT_STAMP). Colours are read from the extraction, not typed; names are the names of the Webappski code. Three rewrites make the theme come from the root of the picture instead of the page (FINDINGS Н4-17); nothing else is changed.",
+  "note": "The tokens of the Webappski design system that the picture reads, as the accepted mock carries them (the extraction of 2026-11-25, listed in KIT_STAMP). Colours are read from the extraction, not typed; names are the names of the Webappski code. Four rewrites make the theme come from the root of the picture instead of the page, and the host of the stand follow it (FINDINGS Н4-17, Н4-28); nothing else is changed.",
   "source": {
     "file": "lib.mjs",
     "export": "TOKENS_CSS",
@@ -18,8 +18,12 @@
     {
       "from": "--cl-ray-alpha (2 lines)",
       "to": "removed: a variable of the old radial map, which the picture does not draw"
+    },
+    {
+      "from": "[data-theme=\"dark\"] { … }",
+      "to": "[data-theme=\"dark\"], :root:has(.cl-artmap[data-theme=\"dark\"]) { … }: the page that holds a dark picture takes the dark values too, so the body and the card of the stand follow the theme the module wrote on the root of the picture (no theme on html, body or a wrapper; a trick of the stand, not for the kit)"
     }
   ],
   "file": "tokens.css",
-  "sha256": "5fa586a59317e4aece963faf0371112df900d6f66dfec45f5a9d9c8aec4c2d7c"
+  "sha256": "768873a14cc5ab4ddb8b54277d3b1a1cd3f9f841d68b5fdbe231fd3b6851db65"
 }

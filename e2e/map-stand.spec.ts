@@ -122,6 +122,38 @@ test('the dark theme changes the tokens the picture reads, and only the option o
   expect(darkValue, 'the dark page gets its own value of the token').not.toBe(lightValue);
 });
 
+// The host follows the theme the module wrote (Q-1 of 01.12, FINDINGS Н4-28): the theme sits on the root of the picture and on nothing else,
+// and the body and the card the map lies in take the colours of that theme. A token reads as text (`#0A1120`) and a background as a computed
+// `rgb(…)`, so each token is turned into a colour by a probe inside the root of the picture: nothing is typed here, nothing is compared as text.
+for (const row of pages) {
+  test(`the ${row.name} page: the theme sits only on the root of the picture, and the body and the card follow it @path:map-stand-offline`, async ({ page }) => {
+    await page.goto(standPage(row.name).http);
+    await expect(page.locator(SELECTORS.themed), 'the theme is written on one element only').toHaveCount(1);
+    await expect(page.locator(`${SELECTORS.themed}${SELECTORS.root}`), 'and that element is the root of the picture').toHaveCount(1);
+    const colours = await page.locator(SELECTORS.root).evaluate((root, cardSelector) => {
+      const colourOf = (token: string): string => {
+        const probe = document.createElement('i');
+        probe.style.backgroundColor = `var(${token})`;
+        root.append(probe);
+        const colour = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return colour;
+      };
+      const card = document.querySelector(cardSelector);
+      return {
+        primary: colourOf('--background-primary'),
+        secondary: colourOf('--background-secondary'),
+        body: getComputedStyle(document.body).backgroundColor,
+        card: card ? getComputedStyle(card).backgroundColor : 'no card',
+      };
+    }, SELECTORS.card);
+    expect(colours.primary, 'the two tokens differ, so the comparison below says something').not.toBe(colours.secondary);
+    expect(colours.body, 'the body takes --background-primary of the theme of the root').toBe(colours.primary);
+    await expect(page.locator(`${SELECTORS.card} ${SELECTORS.root}`), 'the map lies in the card of the host').toHaveCount(1);
+    expect(colours.card, 'the card takes --background-secondary of the theme of the root').toBe(colours.secondary);
+  });
+}
+
 // The window of the open branch: the three inline styles of the mock live in the CSS of the module (N4-23) and the resets of
 // the page sit under them (N4-27). The window is found by the id the fixture opens, the rest of the windows are hidden.
 for (const row of windowPages) {

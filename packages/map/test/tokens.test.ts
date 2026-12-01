@@ -1,6 +1,8 @@
 // S1 (the host half): the stand draws the picture with the tokens of the Webappski design system, copied from the
 // accepted mock and rewritten in three places so the theme comes from the root of the picture, not from the page.
-// The copy is an exact file with a recorded hash; every token the picture reads is in it.
+// The copy is an exact file with a recorded hash; every token the picture reads is in it. The dark block also answers the page that holds a
+// dark picture (rewrite 4, Q-1 of 01.12): the host of the stand follows the theme the module wrote on the root, with no second channel.
+const DARK = '[data-theme="dark"], :root:has(.cl-artmap[data-theme="dark"])';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,27 +25,28 @@ const rules = [...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{
 const names = (selector: string): Set<string> => new Set(rules.filter(([s]) => s === selector).flatMap(([, body]) => [...declarations(body).keys()]));
 
 describe('the copy of the tokens of the design system (S1)', () => {
-  it('is the file the provenance describes: hash, names without a path, three rewrites', () => {
+  it('is the file the provenance describes: hash, names without a path, four rewrites', () => {
     expect(createHash('sha256').update(readFileSync(FILE)).digest('hex')).toBe(provenance.sha256);
     expect(provenance.file).toBe('tokens.css');
     expect(provenance.source.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(provenance.source.export).toBe('TOKENS_CSS');
-    expect(provenance.rewrite).toHaveLength(3);
+    expect(provenance.rewrite).toHaveLength(4);
     // Words of a private setup, built from pieces: this file must not contain them whole (S18).
     const private_ = ['/Us' + 'ers/', 'pending-' + 'review', 'resources' + '/', 'webappski' + '-ops'];
     for (const word of private_) expect(JSON.stringify(provenance).includes(word), word).toBe(false);
   });
 
-  it('takes the theme from the root of the picture: light on :root, dark on [data-theme="dark"], no page query', () => {
+  it('takes the theme from the root of the picture: light on :root, dark on the root of the picture and on the page that holds it, no page query', () => {
     expect(text).not.toMatch(/prefers-color-scheme|:root\[data-theme|data-theme="light"/);
-    expect(rules.filter(([s]) => s === '[data-theme="dark"]')).toHaveLength(1);
+    expect(rules.filter(([s]) => s === DARK)).toHaveLength(1);
+    expect(text.match(/data-theme/g)).toHaveLength(2);
     expect(rules.some(([s]) => s === ':root')).toBe(true);
     expect(text).not.toMatch(/--cl-/);
   });
 
   it('redefines in dark only names that light defines, and redefines some', () => {
     const light = names(':root');
-    const dark = names('[data-theme="dark"]');
+    const dark = names(DARK);
     expect(dark.size).toBeGreaterThan(10);
     expect([...dark].filter((name) => !light.has(name))).toEqual([]);
   });

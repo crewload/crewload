@@ -104,7 +104,7 @@
   --font-size-4xl: 36px; /* variables.scss:447 */
   --font-size-5xl: 48px; /* variables.scss:448 */
 }
-[data-theme="dark"] {
+[data-theme="dark"], :root:has(.cl-artmap[data-theme="dark"]) {
   color-scheme: dark;
   --heading-color: #E4E7EB; /* variables.scss:492 */
   --text-primary: #FFFFFF; /* variables.scss:493 */
