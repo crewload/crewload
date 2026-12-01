@@ -11,7 +11,10 @@ import {
   MOCK_MAX_PNG_BYTES,
   MOCK_PROVENANCE_FILE,
   MOCK_SHOTS,
+  MOCK_WINDOW_SHOTS,
   mockShotName,
+  mockWindowShotName,
+  type FixtureFile,
   type MockProvenance,
 } from '../e2e/map-contract.js';
 import { readText, root } from './helpers.js';
@@ -20,6 +23,13 @@ import { readText, root } from './helpers.js';
 // provenance names, shot in the image of the version the lock names, on linux, and nothing else lives in their folder.
 const provenance = (): MockProvenance => JSON.parse(readText(MOCK_PROVENANCE_FILE)) as MockProvenance;
 const sha256 = (path: string): string => createHash('sha256').update(readFileSync(join(root, path))).digest('hex');
+// The size a PNG says about itself (the IHDR chunk follows the 8-byte signature and the 8 bytes of the chunk head).
+const pngSize = (path: string): { width: number; height: number } => {
+  const head = readFileSync(join(root, path)).subarray(0, 24);
+  return { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
+};
+// Every PNG the provenance names, the shots of the pictures and the shots of the open windows.
+const pictures = (p: MockProvenance): { name: string; file: string; sha256: string; box: { width: number; height: number } }[] => [...p.shots, ...p.windows];
 
 describe('the baselines of the mock (S8d)', () => {
   it('has the provenance of a shot of the mock, and one shot for every entry of the list', () => {
@@ -36,13 +46,13 @@ describe('the baselines of the mock (S8d)', () => {
     }
   });
   it('the folder holds the provenance and the PNGs the provenance names, no foreign file, no darwin shot', () => {
-    const named = new Set(['PROVENANCE.json', ...provenance().shots.map((s) => s.file)]);
+    const named = new Set(['PROVENANCE.json', ...pictures(provenance()).map((s) => s.file)]);
     const found = readdirSync(join(root, MOCK_BASELINES_DIR));
     expect(found.filter((f) => !named.has(f))).toEqual([]);
     expect(found.filter((f) => f.includes('-darwin'))).toEqual([]);
   });
   it('no PNG is larger than the limit', () => {
-    for (const shot of provenance().shots) {
+    for (const shot of pictures(provenance())) {
       const bytes = statSync(join(root, MOCK_BASELINES_DIR, shot.file)).size;
       expect(bytes, shot.file).toBeLessThanOrEqual(MOCK_MAX_PNG_BYTES);
     }
@@ -71,6 +81,46 @@ describe('the baselines of the mock (S8d)', () => {
     for (const scene of ['default', 'branch-window', 'many', 'empty']) {
       expect(byName.get(`${scene}-dark-1440`), scene).not.toBe(byName.get(`${scene}-light-1440`));
     }
+  });
+});
+
+describe('the open window of the mock (S8d, N4-29)', () => {
+  // The picture of the mock is shot by the box of the picture and cuts the window that leaves it; the window has a shot of its own.
+  const fixtureOpen = (): string => (JSON.parse(readText('packages/map/fixtures/branch-window.json')) as FixtureFile).options.open ?? '';
+
+  it('has one shot of the window for every entry of the list, and none else', () => {
+    expect(provenance().windows.map((w) => w.name).sort()).toEqual(MOCK_WINDOW_SHOTS.map(mockWindowShotName).sort());
+  });
+  it('every PNG of a window is the file the provenance names: same sha256, linux only', () => {
+    for (const w of provenance().windows) {
+      expect(w.file, w.name).toBe(`${w.name}-linux.png`);
+      const path = `${MOCK_BASELINES_DIR}/${w.file}`;
+      expect(existsSync(join(root, path)), path).toBe(true);
+      expect(sha256(path), path).toBe(w.sha256);
+    }
+  });
+  it('the window the mock drew open is the window the fixture opens, in both themes', () => {
+    for (const w of provenance().windows) expect(w.id, w.name).toBe(fixtureOpen());
+    expect(fixtureOpen()).not.toBe('');
+  });
+  it('every PNG is as large as the box the provenance says, up to the pixel the fractional edge adds (a window is not cut by the box of the picture)', () => {
+    for (const shot of pictures(provenance())) {
+      const size = pngSize(`${MOCK_BASELINES_DIR}/${shot.file}`);
+      expect(size.width - shot.box.width, `${shot.name} width ${size.width} against box ${shot.box.width}`).toBeGreaterThanOrEqual(0);
+      expect(size.width - shot.box.width, `${shot.name} width ${size.width} against box ${shot.box.width}`).toBeLessThan(2);
+      expect(size.height - shot.box.height, `${shot.name} height ${size.height} against box ${shot.box.height}`).toBeGreaterThanOrEqual(0);
+      expect(size.height - shot.box.height, `${shot.name} height ${size.height} against box ${shot.box.height}`).toBeLessThan(2);
+    }
+  });
+  it('the place of a window is a number inside the page, and the two themes shot it in the same place', () => {
+    const [dark, light] = [provenance().windows.find((w) => w.theme === 'dark'), provenance().windows.find((w) => w.theme === 'light')];
+    for (const w of [dark, light]) {
+      expect(Number.isFinite(w?.offset.x) && Number.isFinite(w?.offset.y), w?.name).toBe(true);
+      expect(w?.box.width ?? 0, w?.name).toBeGreaterThan(0);
+      expect(w?.box.height ?? 0, w?.name).toBeGreaterThan(0);
+    }
+    expect(dark?.offset).toEqual(light?.offset);
+    expect(dark?.sha256).not.toBe(light?.sha256);
   });
 });
 

@@ -36,6 +36,8 @@ export const SELECTORS = {
   popList: 'ul.cl-acts',
   popLineButton: 'ul.cl-acts .cl-lk',
   popClosing: 'p.cl-sub',
+  // The window the mock draws open on load (one at most; the others carry `hidden`). Its id is the `data-pop` it carries.
+  openPop: '.cl-pop:not([hidden])',
 } as const;
 
 // The four styles of the window that the mock wrote inline and that the CSS of the module carries as rules (N4-23): what the
@@ -108,6 +110,18 @@ export const MOCK_SHOTS: readonly MockShot[] = [
 
 export const mockShotName = (shot: MockShot): string => `${shot.scene}-${shot.theme}-${shot.viewport.width}`;
 
+// The open window of the mock (N4-29): it leaves the box of the picture, so the shot of the picture cuts it. The window is shot by itself, beside
+// the picture, in the scene that draws it open, and its place is kept as the offset of its box from the box of the picture.
+export interface MockWindowShot {
+  scene: 'branch-window';
+  theme: Theme;
+  viewport: { width: number; height: number };
+}
+
+export const MOCK_WINDOW_SHOTS: readonly MockWindowShot[] = (['dark', 'light'] as const).map((theme): MockWindowShot => ({ scene: 'branch-window', theme, viewport: DESKTOP }));
+
+export const mockWindowShotName = (shot: MockWindowShot): string => `${shot.scene}-${shot.theme}-${shot.viewport.width}-window`;
+
 export interface MockProvenanceShot {
   name: string;
   scene: MockShot['scene'];
@@ -120,6 +134,20 @@ export interface MockProvenanceShot {
   domSha256: string;
 }
 
+export interface MockProvenanceWindow {
+  name: string;
+  scene: MockWindowShot['scene'];
+  theme: Theme;
+  viewport: { width: number; height: number };
+  file: string;
+  sha256: string;
+  // The `data-pop` of the window the mock drew open; it is the `options.open` of the fixture of the scene.
+  id: string;
+  box: { width: number; height: number };
+  // Where the box of the window starts, from the corner of the box of the picture (the window may start left of it or above it).
+  offset: { x: number; y: number };
+}
+
 export interface MockProvenance {
   source: 'mock';
   playwright: { version: string; image: string };
@@ -127,4 +155,5 @@ export interface MockProvenance {
   // The table of the DOM of a scene (dark theme, 1440): see e2e/dom-table.ts.
   dom: Record<string, string[]>;
   shots: MockProvenanceShot[];
+  windows: MockProvenanceWindow[];
 }

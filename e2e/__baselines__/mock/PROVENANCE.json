@@ -3117,5 +3117,47 @@
       "animations": 15,
       "domSha256": "b3e90b08dee05a1d9df46c706971749e15eb6b66f6b9b1c795433c2e5ab437c9"
     }
+  ],
+  "windows": [
+    {
+      "name": "branch-window-dark-1440-window",
+      "scene": "branch-window",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "file": "branch-window-dark-1440-window-linux.png",
+      "sha256": "686f1020bf870469c69fc7229c435ac51a7efc7ded8f972fc58bfe07694ffd64",
+      "id": "web-app",
+      "box": {
+        "width": 320,
+        "height": 444.546875
+      },
+      "offset": {
+        "x": 258.30938720703125,
+        "y": 29.10687255859375
+      }
+    },
+    {
+      "name": "branch-window-light-1440-window",
+      "scene": "branch-window",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "file": "branch-window-light-1440-window-linux.png",
+      "sha256": "77b42504d12681e5b4680bfa22ad8a966e5dd59bb7fa2e98c855f1ab7f330d12",
+      "id": "web-app",
+      "box": {
+        "width": 320,
+        "height": 444.546875
+      },
+      "offset": {
+        "x": 258.30938720703125,
+        "y": 29.10687255859375
+      }
+    }
   ]
 }
