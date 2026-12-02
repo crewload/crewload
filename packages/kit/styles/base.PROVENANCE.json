@@ -1,0 +1,29 @@
+{
+  "note": "The styles of the components of the accepted mock: buttons, card, banner, tags, header, tabs, steps, fields, code, help, layout, quiet status, switch, meter, lists and tables. A page puts this sheet after reset.css and before its own styles. Cuts only: no rule is rewritten.",
+  "source": {
+    "file": "lib.mjs",
+    "export": "BASE_CSS",
+    "sha256": "89e786b94264575808e28e17c909f115e1f2cc49a746fa08d0a969ba192d2ddd",
+    "fileSha256": "10fdcb7c5725b3b450d0d47b67ed1090c0d7dde4f9501e5036a71953db5398e8"
+  },
+  "rewrite": [
+    {
+      "from": "BASE_CSS up to the comment of the app buttons",
+      "to": "left behind: the resets of the page, carried by reset.css"
+    },
+    {
+      "from": "the block of the mock-up notice",
+      "to": "left behind: it is the notice and the navigation of the presentation, not a part of the product"
+    },
+    {
+      "from": "BASE_CSS from the comment of the radial map on",
+      "to": "left behind: the picture of the map, carried by MAP_CSS of the map module, and the parts of single screens"
+    },
+    {
+      "from": "the comments that point at lines of source files",
+      "to": "cut to the reasons they give"
+    }
+  ],
+  "file": "base.css",
+  "sha256": "c5cb370d0ee6bee0c8841a72cd17f18a9159c860f59cf0114a3c236ede45a3fc"
+}

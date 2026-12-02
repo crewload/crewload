@@ -1,5 +1,6 @@
-// K7: the sheets of the kit. The resets of the page of the accepted mock: a file with a recorded hash and recorded cuts, holding the
-// resets the screens read and nothing of a component, of the picture or of the outside world.
+// K7: the sheets of the kit, cut out of the page of the accepted mock: files with a recorded hash and recorded cuts. The resets hold
+// what the screens read and nothing of a component; the styles hold the components and nothing of the mock-up notice. Neither holds
+// the picture or anything of the outside world.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -28,5 +29,23 @@ describe('the resets of the page (K7)', () => {
       expect(text, reset).toContain(reset);
     }
     expect(text).not.toMatch(/\.wa-btn|\.cl-|prefers-color-scheme|@import|url\(/);
+  });
+});
+
+const base = readFileSync(join(STYLES, 'base.css'), 'utf8');
+const baseProvenance = JSON.parse(readFileSync(join(STYLES, 'base.PROVENANCE.json'), 'utf8')) as typeof provenance;
+
+describe('the styles of the components (K7)', () => {
+  it('is the file the provenance describes: hash, the same export as the resets, four cuts', () => {
+    expect(createHash('sha256').update(readFileSync(join(STYLES, 'base.css'))).digest('hex')).toBe(baseProvenance.sha256);
+    expect(baseProvenance.file).toBe('base.css');
+    expect(baseProvenance.source).toEqual(provenance.source);
+    expect(baseProvenance.rewrite).toHaveLength(4);
+  });
+  it('holds the components of the screens, and nothing of the mock-up notice or the picture', () => {
+    for (const rule of ['.wa-btn{', '.portal-card{', '.portal-banner{', '.tfu-badge{', '.header{', '.theme-switcher{', '.aeo-tabs{', '.portal-code-block{', '.ai-help__box{', '.cl-switch{', '.cl-table{', '.cl-lk{']) {
+      expect(base, rule).toContain(rule);
+    }
+    expect(base).not.toMatch(/\.cl-show|\.cl-map|\.cl-artmap|prefers-color-scheme|@import|url\(/);
   });
 });

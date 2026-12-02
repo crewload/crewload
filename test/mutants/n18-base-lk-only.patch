@@ -1,0 +1,9 @@
+--- a/packages/kit/styles/base.css
++++ b/packages/kit/styles/base.css
+@@ -179,5 +179,5 @@
+ .cl-sumline{display:flex;flex-wrap:wrap;gap:6px 8px;margin-bottom:var(--spacing-xxs-plus)}
+ .cl-legend{display:flex;flex-wrap:wrap;gap:4px var(--spacing-xs);font-size:var(--font-size-xs);color:var(--text-secondary);margin-top:10px;align-items:center}
+ .cl-legend span{display:inline-flex;align-items:center;gap:6px}
+-.cl-lk{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--link-color);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:pointer;min-height:24px;text-align:left}
++.cl-lk{background:none;border:0;padding:1px;font:inherit;font-weight:600;color:var(--link-color);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:pointer;min-height:24px;text-align:left}
+ .cl-ic{display:inline-block;vertical-align:-2px}

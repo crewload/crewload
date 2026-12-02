@@ -1,0 +1,11 @@
+--- a/packages/kit/styles/base.css
++++ b/packages/kit/styles/base.css
+@@ -90,7 +90,7 @@
+ .wizard__steps li.is-active .dot{background:var(--background-accent);color:var(--text-on-accent)}
+ .wizard__steps li.is-done .dot{background:var(--accent-soft);color:var(--link-color)}
+ 
+-/* ── checkbox: .cbox ── */
++/* ── checkbox: .cbox, users.component.html:139 ── */
+ .cl-check{display:flex;align-items:center;gap:12px;min-height:32px;cursor:pointer}
+ .cbox{appearance:none;-webkit-appearance:none;flex-shrink:0;width:20px;height:20px;margin:0;padding:0;border:1.5px solid var(--text-secondary);border-radius:5px;background:transparent;display:inline-grid;place-content:center;cursor:pointer}
+ .cbox:checked{background:var(--link-color);border-color:var(--link-color)}

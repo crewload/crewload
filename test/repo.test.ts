@@ -141,6 +141,8 @@ describe('manifest (S17)', () => {
       'packages/kit/tokens/PROVENANCE.json',
       'packages/kit/styles/reset.css',
       'packages/kit/styles/reset.PROVENANCE.json',
+      'packages/kit/styles/base.css',
+      'packages/kit/styles/base.PROVENANCE.json',
       'test/e2e-script.test.ts',
       'test/net-guard.mjs',
       'package-lock.json',

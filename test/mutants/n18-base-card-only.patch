@@ -1,0 +1,11 @@
+--- a/packages/kit/styles/base.css
++++ b/packages/kit/styles/base.css
+@@ -20,7 +20,7 @@
+ 
+ /* ── .portal-card (no hover lift) ── */
+ .portal-card{background:var(--background-secondary);border:1px solid var(--border-primary);border-radius:16px;padding:var(--spacing-s)}
+-@media (max-width:599px){.portal-card{padding:var(--spacing-xs-plus)}}
++@media (max-width:599px){.portal-card{padding:var(--spacing-xs)}}
+ .portal-card--centered{text-align:center}
+ .cl-dialog{max-width:560px;margin:var(--spacing-m-plus) auto;box-shadow:var(--shadow-card)}
+ 
