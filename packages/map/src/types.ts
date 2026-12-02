@@ -5,7 +5,9 @@ export type Theme = 'dark' | 'light';
 
 // How the nodes of one tier are laid out: `grouped` puts the children into forks by state, `radial` spreads them
 // around the node in rings. The kind is read from the tier of the branches (the children of the root): it rules how
-// the children of that tier are laid out. A tree deeper than that tier is revisited in the slice of the deep tree.
+// the children of that tier are laid out. The kind of a tier deeper than the branches is not read (the picture draws every level below a leaf the
+// way it draws a small leaf). A `radial` tree has no limit of depth; a `grouped` tree has three levels (the core, a branch, a leaf): a node below
+// a leaf is refused by name, because the forks have no place to draw it.
 export type TierKind = 'grouped' | 'radial';
 
 export interface TierDef {

@@ -1,7 +1,7 @@
 // The adapter: the tree the caller gives -> the input of the layout. It is the one place that knows both shapes. A tree is nodes that
 // name their parents; the layout wants branches with their leaves in a list, and the helpers of a leaf as a list of states.
 // Nothing here knows what a tier or a node means: the order of the nodes in the model is the order on the picture.
-import type { BranchIn, DotIn, LayoutHint, LayoutInput } from './geometry.js';
+import type { BranchIn, DeepIn, DotIn, LayoutHint, LayoutInput } from './geometry.js';
 import type { BranchLayout, BranchWindow, MapOptions, Scene, TreeModel, TreeNode } from './types.js';
 import { assertModel } from './validate.js';
 import type { BranchWin } from './window.js';
@@ -12,8 +12,9 @@ export const BINS: readonly (readonly [number, number])[] = [[1, 1], [2, 2], [3,
 // The scene when the caller gives none: the size the first picture was drawn on (the layout fills the rest).
 const SCENE: Scene = { rx: 262, ry: 158 };
 
-// The picture draws four levels: the core, a branch, a leaf and a small leaf on a leaf.
-const LEVELS = 4;
+// A `radial` tree has no limit of depth: the core, a branch, a leaf, a small leaf on a leaf, and below it every level is drawn the way a small leaf
+// is. A `grouped` tree has three levels (the core, a branch, a leaf): the forks have no place for a small leaf, so a node below a leaf is refused.
+const GROUPED_LEVELS = 3;
 
 // A key that is there only when the value is: with `exactOptionalPropertyTypes` a missing key and an undefined one differ.
 const opt = <K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } => (value === undefined ? {} : ({ [key]: value } as { [P in K]?: V }));
@@ -36,17 +37,19 @@ export function toLayoutInput(model: TreeModel, options: MapOptions): LayoutInpu
   const root = model.nodes.find((n) => n.parent === undefined);
   if (root === undefined) throw new Error('map: the model has no root');
 
+  const branchNodes = childrenOf(root.id);
+  // The kind of the layout is the kind of the tier of the branches; the tiers deeper than that are not read.
+  const kind = model.tiers.find((t) => t.id === branchNodes[0]?.tier)?.kind ?? 'radial';
   // Level by level from the root, so a tree of any width is walked once.
   let level: readonly TreeNode[] = [root];
   for (let depth = 0; level.length > 0; depth++) {
     const next = level.flatMap((n) => childrenOf(n.id));
-    if (depth + 1 >= LEVELS && next.length > 0) {
-      throw new Error(`map: node "${next[0]?.id ?? ''}" is deeper than the picture draws (${LEVELS} levels: the core, a branch, a leaf, a small leaf)`);
+    if (kind === 'grouped' && depth + 1 >= GROUPED_LEVELS && next.length > 0) {
+      throw new Error(`map: node "${next[0]?.id ?? ''}" is deeper than the picture draws for a grouped tier (${GROUPED_LEVELS} levels: the core, a branch, a leaf)`);
     }
     level = next;
   }
 
-  const branchNodes = childrenOf(root.id);
   // A window is the window of a branch. On the core, on a leaf or on a small leaf it would be dropped without a word, so it is refused by name.
   const branchIds = new Set(branchNodes.map((b) => b.id));
   for (const node of model.nodes) {
@@ -85,8 +88,19 @@ export function toLayoutInput(model: TreeModel, options: MapOptions): LayoutInpu
   }
   const tiers = new Set(branchNodes.map((b) => b.tier));
   if (tiers.size > 1) throw new Error(`map: the branches are in more than one tier (${[...tiers].map((t) => `"${t}"`).join(', ')}); the picture lays out one`);
-  const kind = model.tiers.find((t) => t.id === branchNodes[0]?.tier)?.kind ?? 'radial';
 
+  // What hangs on a small leaf: the same things a small leaf has, and its children; the key is missing on a node that has none.
+  const deepOf = (n: TreeNode): DeepIn => {
+    const below = childrenOf(n.id);
+    return {
+      id: n.id,
+      st: n.state ?? 'idle',
+      ...opt('tip', n.tip),
+      aria: n.aria ?? n.label,
+      ...opt('queue', n.queue),
+      ...(below.length === 0 ? {} : { kids: below.map(deepOf) }),
+    };
+  };
   const dotOf = (leaf: TreeNode): DotIn => {
     const subs = childrenOf(leaf.id);
     return {
@@ -98,7 +112,8 @@ export function toLayoutInput(model: TreeModel, options: MapOptions): LayoutInpu
       aria: leaf.aria ?? leaf.label,
       ...opt('tip', leaf.tip),
       ...opt('queue', leaf.queue),
-      ...(subs.length === 0 ? {} : { subs: subs.map((s) => s.state ?? 'idle'), subTips: subs.map((s) => s.tip), subAria: subs.map((s) => s.aria ?? s.label), subIds: subs.map((s) => s.id), ...(subs.some((s) => s.queue !== undefined) ? { subQueues: subs.map((s) => s.queue) } : {}) }),
+      ...(subs.length === 0 ? {} : { subs: subs.map((s) => s.state ?? 'idle'), subTips: subs.map((s) => s.tip), subAria: subs.map((s) => s.aria ?? s.label), subIds: subs.map((s) => s.id), ...(subs.some((s) => s.queue !== undefined) ? { subQueues: subs.map((s) => s.queue) } : {}),
+        ...(subs.some((s) => childrenOf(s.id).length > 0) ? { subKids: subs.map((s) => { const below = childrenOf(s.id); return below.length === 0 ? undefined : below.map(deepOf); }) } : {}) }),
     };
   };
   // The lines of a window are the leaves of the branch, in the order of the model; the small leaves on a leaf are not lines. The words of a

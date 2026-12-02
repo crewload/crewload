@@ -56,6 +56,18 @@ export interface DotIn {
   // The numbers of the queue of the leaf, and of each small leaf by its place in `subs` (an entry may be missing): two attributes, no word.
   readonly queue?: QueueNumbers;
   readonly subQueues?: readonly (QueueNumbers | undefined)[];
+  // What hangs on each small leaf (by its place in `subs`): the nodes of the fifth level and deeper. The key is there only when some small leaf has any.
+  readonly subKids?: readonly (readonly DeepIn[] | undefined)[];
+}
+
+// A node below a small leaf: the same things a small leaf has, and its own children. Every level is drawn the way a small leaf is.
+export interface DeepIn {
+  readonly id: string;
+  readonly st: string;
+  readonly tip?: readonly string[];
+  readonly aria?: string;
+  readonly queue?: QueueNumbers;
+  readonly kids?: readonly DeepIn[];
 }
 
 export interface BranchIn {
@@ -126,7 +138,23 @@ export interface SubLeaf {
   // The numbers of the queue of the small leaf; the key is missing when it has none.
   queue?: QueueNumbers;
   orb?: boolean;
+  // What hangs on this node (the fifth level and deeper); the key is missing when nothing does. `k` is the place among its brothers.
+  kids?: SubLeaf[];
 }
+
+// Everything that hangs on the leaf below the leaf, level after level: the small leaves, then, after each of them, what hangs on it. For a tree
+// of four levels this is the small leaves of the leaf, in their order. No random number is drawn here: the layout reads it, it does not place.
+export const subTree = (p: { readonly sp?: readonly SubLeaf[] | undefined }): SubLeaf[] => {
+  const out: SubLeaf[] = [];
+  const walk = (list: readonly SubLeaf[]): void => {
+    for (const q of list) {
+      out.push(q);
+      if (q.kids) walk(q.kids);
+    }
+  };
+  walk(p.sp ?? []);
+  return out;
+};
 
 export interface Leaf {
   id: string;
@@ -147,6 +175,7 @@ export interface Leaf {
   subIds?: readonly string[];
   queue?: QueueNumbers;
   subQueues?: readonly (QueueNumbers | undefined)[];
+  subKids?: readonly (readonly DeepIn[] | undefined)[];
   // The fork the leaf is in (a grouped tier only).
   g?: NodeState | null;
   bend?: number;
@@ -472,14 +501,26 @@ export function layoutMap(o: LayoutInput): Layout {
         if (!subs) continue;
         const r = DR + (o.subR ?? 11);
         const da = o.subGap ? o.subGap / r : 0.62;
+        // What hangs on a node lies on the same arc as the small leaves round a leaf: the same radius and step, the middle of the arc on the
+        // line from the parent of the node to the node itself, so the arc looks outward. No radius shrinks: the targets must stay 24 px apart.
+        const hang = (x: number, y: number, ang: number, kids: readonly DeepIn[]): SubLeaf[] =>
+          kids.map((c, k): SubLeaf => {
+            const ta = ang + (k - (kids.length - 1) / 2) * da;
+            const cx = x + r * Math.cos(ta);
+            const cy = y + r * Math.sin(ta);
+            return { st: need(c.st), x: cx, y: cy, k, tip: c.tip, aria: c.aria, nid: c.id, ...(c.queue === undefined ? {} : { queue: c.queue }), ...(c.kids === undefined || c.kids.length === 0 ? {} : { kids: hang(cx, cy, ta, c.kids) }) };
+          });
         p.sp = subs.map((s, k): SubLeaf => {
           const ta = (p.ang ?? 0) + (k - (subs.length - 1) / 2) * da;
-          return { st: need(s), x: p.x + r * Math.cos(ta), y: p.y + r * Math.sin(ta), k, tip: p.subTips?.[k], aria: p.subAria?.[k], nid: p.subIds?.[k], ...(p.subQueues?.[k] === undefined ? {} : { queue: p.subQueues[k] }) };
+          const sx = p.x + r * Math.cos(ta);
+          const sy = p.y + r * Math.sin(ta);
+          const below = p.subKids?.[k];
+          return { st: need(s), x: sx, y: sy, k, tip: p.subTips?.[k], aria: p.subAria?.[k], nid: p.subIds?.[k], ...(p.subQueues?.[k] === undefined ? {} : { queue: p.subQueues[k] }), ...(below === undefined || below.length === 0 ? {} : { kids: hang(sx, sy, ta, below) }) };
         });
       }
     }
     const pts = groups.flatMap((g) => g.pts);
-    const all: Pt[] = [...pts, ...pts.flatMap((p) => p.sp ?? []), ...(moreAt ? [moreAt] : [])];
+    const all: Pt[] = [...pts, ...pts.flatMap(subTree), ...(moreAt ? [moreAt] : [])];
     const lc: Pt = all.length ? { x: (all.reduce((s, p) => s + p.x, 0) + hub.x) / (all.length + 1), y: (all.reduce((s, p) => s + p.y, 0) + hub.y) / (all.length + 1) } : hub;
     const ext = all.length ? Math.max(...all.map((p) => Math.hypot(p.x - lc.x, p.y - lc.y))) + DR + 2 : 16;
     return {
@@ -513,7 +554,7 @@ export function layoutMap(o: LayoutInput): Layout {
         const ox = g.tip.x;
         const oy = g.tip.y;
         for (let i = 1; i <= 4; i++) { const t = i / 5; obstacles.push({ x: ox + (p.x - ox) * t, y: oy + (p.y - oy) * t, r: 3.5 }); }
-        for (const q of p.sp ?? []) obstacles.push({ x: q.x, y: q.y, r: 7 });
+        for (const q of subTree(p)) obstacles.push({ x: q.x, y: q.y, r: 7 });
       }
     }
     if (b.moreAt) obstacles.push({ x: b.moreAt.x, y: b.moreAt.y, r: 17 });
@@ -544,7 +585,7 @@ export function layoutMap(o: LayoutInput): Layout {
     let by0 = b.hub.y - b.hubR - 2;
     let bx1 = b.hub.x + b.hubR + 2;
     let by1 = b.hub.y + b.hubR + 2;
-    for (const p of [...b.pts, ...b.pts.flatMap((q) => q.sp ?? [])]) {
+    for (const p of [...b.pts, ...b.pts.flatMap(subTree)]) {
       bx0 = Math.min(bx0, p.x - DR - 2); by0 = Math.min(by0, p.y - DR - 2);
       bx1 = Math.max(bx1, p.x + DR + 2); by1 = Math.max(by1, p.y + DR + 2);
     }
@@ -638,7 +679,7 @@ export function layoutMap(o: LayoutInput): Layout {
   const flows = T.filter((b) => b.flow).length;
   let budget = Math.max(0, CAP - 1 - flows - pulses);
   const cands: (Leaf | SubLeaf)[][] = T.map((b) => b.flow
-    ? [...b.pts.filter((p) => p.st === 'working' && !p.dim && (!T.some((q) => q.pts.some((x) => x.hl)) || p.hl)), ...b.pts.flatMap((p) => (p.sp ?? []).filter((q) => q.st === 'working'))]
+    ? [...b.pts.filter((p) => p.st === 'working' && !p.dim && (!T.some((q) => q.pts.some((x) => x.hl)) || p.hl)), ...b.pts.flatMap((p) => subTree(p).filter((q) => q.st === 'working'))]
     : []);
   for (let round = 0; budget > 0 && cands.some((c) => c.length); round++) {
     for (const c of cands) {
@@ -651,13 +692,13 @@ export function layoutMap(o: LayoutInput): Layout {
       budget--;
     }
   }
-  const orbits = T.reduce((a, b) => a + b.pts.filter((p) => p.orb).length + b.pts.flatMap((p) => p.sp ?? []).filter((q) => q.orb).length, 0);
+  const orbits = T.reduce((a, b) => a + b.pts.filter((p) => p.orb).length + b.pts.flatMap(subTree).filter((q) => q.orb).length, 0);
   const motion: Motion = { cap: CAP, core: 1, flows, pulses, orbits, total: 1 + flows + pulses + orbits };
 
   const forced = [coreL, ...T.map((b) => b.L)].filter((l) => l.forced).length;
   const capsWanted = T.reduce((a, b) => a + b.pts.filter((p) => p.cap).length, 0);
   // The least distance between the centres of two leaves, for the audit of the size of the targets (WCAG 2.5.8).
-  const lp: Pt[] = T.flatMap((b) => [...b.pts, ...b.pts.flatMap((p) => p.sp ?? [])]);
+  const lp: Pt[] = T.flatMap((b) => [...b.pts, ...b.pts.flatMap(subTree)]);
   let minD = Infinity;
   for (let i = 0; i < lp.length; i++) for (let j = i + 1; j < lp.length; j++) minD = Math.min(minD, Math.hypot(at(lp, i).x - at(lp, j).x, at(lp, i).y - at(lp, j).y));
 

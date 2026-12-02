@@ -2,7 +2,7 @@
 // byte for byte by the script of the card; here each rule of the layout keeps its own promise, on inputs the test writes itself.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { binOf, burst, layoutMap, qpt, qtan, textBox, THIN, WID } from '../src/geometry.js';
+import { binOf, burst, layoutMap, qpt, qtan, subTree, textBox, THIN, WID } from '../src/geometry.js';
 import type { BranchIn, DotIn, Layout, LayoutInput } from '../src/geometry.js';
 
 const BINS = [[1, 1], [2, 2], [3, 4], [5, 99]] as const;
@@ -269,6 +269,55 @@ describe('the frame, the branches and the words (S1b)', () => {
     const parent = L.T[0]?.pts.find((p) => p.id === 'n-0');
     expect(parent?.sp).toHaveLength(2);
     for (const q of parent?.sp ?? []) expect(Math.hypot(q.x - (parent?.x ?? 0), q.y - (parent?.y ?? 0))).toBeCloseTo(L.DR + 11, 9);
+  });
+
+  // Q-6 of N4: what hangs on a small leaf lies on the same arc a small leaf lies on round its leaf: the same radius and step, the middle of the arc on the line
+  // from the parent of the node to the node, no radius shrinks. The arc is the arc of the small leaves, so the numbers below are read from the first small leaf, not written here.
+  const withKids = (): LayoutInput => {
+    const input = radial();
+    const north = input.branches[0] as BranchIn;
+    const first = north.dots[0] as DotIn;
+    const deep: DotIn = { ...first, subKids: [[{ id: 'k0', st: 'working', kids: [{ id: 'k00', st: 'working', kids: [{ id: 'k000', st: 'done' }] }, { id: 'k01', st: 'idle' }, { id: 'k02', st: 'idle' }] }, { id: 'k1', st: 'idle' }], undefined] };
+    return withBranches(input, [{ ...north, dots: [deep, ...north.dots.slice(1)] }, ...input.branches.slice(1)]);
+  };
+
+  it('a node below a small leaf lies at the radius of a small leaf from its parent, on an arc whose middle looks outward, at every level', () => {
+    const L = layoutMap(withKids());
+    const leaf = L.T[0]?.pts.find((p) => p.id === 'n-0');
+    const [s0] = leaf?.sp ?? [];
+    expect(s0?.kids?.map((c) => c.nid)).toEqual(['k0', 'k1']);
+    const r = L.DR + 11;
+    const walk = (parent: { x: number; y: number }, from: { x: number; y: number }, list: readonly { x: number; y: number; k: number; kids?: readonly never[] | readonly unknown[] }[]): void => {
+      const out = Math.atan2(parent.y - from.y, parent.x - from.x);
+      const da = 0.62;
+      list.forEach((c, i) => {
+        expect(Math.hypot(c.x - parent.x, c.y - parent.y)).toBeCloseTo(r, 9);
+        const turn = Math.atan2(c.y - parent.y, c.x - parent.x) - out;
+        expect(Math.atan2(Math.sin(turn), Math.cos(turn))).toBeCloseTo((i - (list.length - 1) / 2) * da, 9);
+      });
+    };
+    walk(s0 as { x: number; y: number }, leaf as { x: number; y: number }, s0?.kids ?? []);
+    const k0 = s0?.kids?.[0];
+    walk(k0 as { x: number; y: number }, s0 as { x: number; y: number }, k0?.kids ?? []);
+    expect(k0?.kids?.[0]?.kids?.map((c) => c.nid)).toEqual(['k000']);
+  });
+
+  it('subTree gives the small leaves of a leaf, then after each of them what hangs on it, in order; for a tree of four levels it is the small leaves as they are', () => {
+    const L = layoutMap(withKids());
+    const leaf = L.T[0]?.pts.find((p) => p.id === 'n-0');
+    expect(subTree(leaf ?? {}).map((q) => q.nid ?? '-')).toEqual(['-', 'k0', 'k00', 'k000', 'k01', 'k02', 'k1', '-']);
+    const plain = layoutMap(radial()).T[0]?.pts.find((p) => p.id === 'n-0');
+    expect(subTree(plain ?? {})).toEqual(plain?.sp);
+    expect(subTree({})).toEqual([]);
+  });
+
+  it('a node below a small leaf takes no random number: the leaves and the small leaves stand where they stood, and the motion counts every moving node', () => {
+    const base = layoutMap(radial());
+    const deep = layoutMap(withKids());
+    const at = (L: Layout) => L.T.map((b) => b.pts.map((p) => [p.id, p.x, p.y, (p.sp ?? []).map((q) => [q.x, q.y])]));
+    expect(at(deep)).toEqual(at(base));
+    expect(deep.minD).toBeLessThanOrEqual(base.minD);
+    expect(deep.motion.total).toBeLessThanOrEqual(deep.motion.cap);
   });
 
   it('a radial tier puts what waits for you nearest to the axis of the branch, and the quiet ones after', () => {

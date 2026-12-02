@@ -6,7 +6,7 @@ import type { BranchWindow, MapOptions, TreeModel, TreeNode } from '../src/types
 
 const tiers = [
   { id: 'a', label: 'First', kind: 'radial' },
-  { id: 'b', label: 'Second', kind: 'grouped' },
+  { id: 'b', label: 'Second', kind: 'radial' },
   { id: 'c', label: 'Third', kind: 'radial' },
   { id: 'd', label: 'Fourth', kind: 'radial' },
 ] as const;
@@ -36,9 +36,17 @@ describe('toLayoutInput: the tree', () => {
     expect(bare.core).toStrictEqual({ t: 'Bare core', id: 'r' });
   });
   it('takes the kind of the layout from the tier of the branches, not from the first tier nor from the leaves', () => {
-    expect(input.kind).toBe('grouped');
+    expect(input.kind).toBe('radial');
+    // A grouped tree has three levels, so the check of the kind is made on a tree without small leaves.
+    const flat = nodes.filter((n) => n.tier !== 'd');
+    const grouped = toLayoutInput({ tiers: tiers.map((t) => (t.id === 'b' ? { ...t, kind: 'grouped' as const } : { ...t, kind: 'radial' as const })), nodes: flat }, opts);
+    expect(grouped.kind).toBe('grouped');
     const flipped = toLayoutInput({ tiers: tiers.map((t) => (t.id === 'b' ? { ...t, kind: 'radial' as const } : { ...t, kind: 'grouped' as const })), nodes }, opts);
     expect(flipped.kind).toBe('radial');
+    // G2: the kind of a tier below the branches is not read: the same tree with every such tier turned the other way gives the same input.
+    const turned = toLayoutInput({ tiers: tiers.map((t) => (t.id === 'c' || t.id === 'd' ? { ...t, kind: 'grouped' as const } : t)), nodes: [...nodes, { id: 'h-deep', tier: 'd', parent: 'l1-s0', label: 'Fifth level' }] }, opts);
+    const same = toLayoutInput({ tiers, nodes: [...nodes, { id: 'h-deep', tier: 'd', parent: 'l1-s0', label: 'Fifth level' }] }, opts);
+    expect(turned).toStrictEqual(same);
   });
   it('makes a branch of a child of the root, every field on its own key, and a missing field is a missing key', () => {
     expect(input.branches[0]).toStrictEqual({
@@ -216,8 +224,16 @@ describe('toLayoutInput: what it refuses', () => {
   it('refuses a tree that is not a tree (the error names the node), before anything else', () => {
     expect(() => toLayoutInput({ tiers, nodes: [...nodes, { id: 'x', tier: 'b', parent: 'ghost', label: 'X' }] }, opts)).toThrow(/"x"/);
   });
-  it('draws four levels and names the node of the fifth', () => {
-    expect(() => toLayoutInput({ tiers, nodes: [...nodes, { id: 'h-deep', tier: 'd', parent: 'l1-s0', label: 'Fifth level' }] }, opts)).toThrow(/"h-deep" is deeper/);
+  it('G1: a grouped tree has three levels: a node below a leaf is refused by name', () => {
+    const grouped = tiers.map((t) => (t.id === 'b' ? { ...t, kind: 'grouped' as const } : t));
+    expect(() => toLayoutInput({ tiers: grouped, nodes }, opts)).toThrow(/"l1-s0" is deeper/);
+    const flat = nodes.filter((n) => n.tier !== 'd');
+    expect(() => toLayoutInput({ tiers: grouped, nodes: flat }, opts)).not.toThrow();
+  });
+  it('a radial tree has no limit of depth: a node of the fifth level, and of the ninth, is taken', () => {
+    const chain: TreeNode[] = Array.from({ length: 6 }, (_, i) => ({ id: `n${i + 5}`, tier: 'd', parent: i === 0 ? 'l1-s0' : `n${i + 4}`, label: `Level ${i + 5}` }));
+    expect(() => toLayoutInput({ tiers, nodes: [...nodes, ...chain.slice(0, 1)] }, opts)).not.toThrow();
+    expect(() => toLayoutInput({ tiers, nodes: [...nodes, ...chain] }, opts)).not.toThrow();
   });
   it('refuses branches that stand in more than one tier', () => {
     const mixed = nodes.map((n) => (n.id === 'b2' ? { ...n, tier: 'c' } : n));
@@ -225,5 +241,30 @@ describe('toLayoutInput: what it refuses', () => {
   });
   it('takes a root alone: no branches, the layout gets an empty list', () => {
     expect(toLayoutInput({ tiers, nodes: [nodes[0] as TreeNode] }, opts).branches).toEqual([]);
+  });
+});
+
+describe('toLayoutInput: what hangs below a small leaf (the fifth level and deeper)', () => {
+  const below: TreeNode[] = [
+    { id: 'd5', tier: 'd', parent: 'l1-s0', label: 'Fifth', state: 'working', tip: ['t5'], aria: 'fifth aria', queue: { open: 3, unassigned: 1 } },
+    { id: 'd5b', tier: 'd', parent: 'l1-s0', label: 'Fifth too' },
+    { id: 'd6', tier: 'd', parent: 'd5', label: 'Sixth', state: 'done' },
+  ];
+  const out = toLayoutInput({ tiers, nodes: [...nodes, ...below] }, opts);
+  const dot = out.branches[0]?.dots[0];
+
+  it('puts what hangs on a small leaf into `subKids`, by the place of the small leaf, each node with its id, state, tip, aria, numbers of the queue and its own children', () => {
+    expect(dot?.subKids).toStrictEqual([
+      [
+        { id: 'd5', st: 'working', tip: ['t5'], aria: 'fifth aria', queue: { open: 3, unassigned: 1 }, kids: [{ id: 'd6', st: 'done', aria: 'Sixth' }] },
+        { id: 'd5b', st: 'idle', aria: 'Fifth too' },
+      ],
+      undefined,
+    ]);
+  });
+  it('the key is not there when no small leaf has anything below it, and the old fields are as they were', () => {
+    const plain = toLayoutInput(model, opts).branches[0]?.dots[0];
+    expect(Object.keys(plain ?? {})).not.toContain('subKids');
+    expect({ ...dot, subKids: undefined }).toStrictEqual({ ...plain, subKids: undefined });
   });
 });

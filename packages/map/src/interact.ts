@@ -1,7 +1,7 @@
 // The behaviour of the map: what the page needs next to the markup and the CSS so that the picture answers the pointer, the keys and the touch.
 // Two plain scripts, strings that go into the page as two script elements, in this order (the order of the mock's page): first the window of a
 // branch, then the picture. Neither reads the address, the theme or the clock of the page; the theme and the width come from the caller.
-// Carried from the accepted mock by a script, line for line; the stamp below says which lines, which three lines were edited and what was left.
+// Carried from the accepted mock by a script, line for line; the stamp below says which lines, which four lines were edited and what was left.
 // Comments inside the strings are in English: the strings go into the HTML.
 
 // Where the strings come from and what was done to them (the numbers are lines of lib.mjs of the mock).
@@ -11,9 +11,9 @@ export const INTERACT_STAMP = {
   interactSha256: 'bdad676ed26dd610c150dc9ee8a2f7f009efff6c3f17720f1bb5e9c807bdd09d',
   windowSha256: 'ba2d12f1e4635540df2e48221020b6f472452153a7faf40fa2d72ceef32b0bdc',
   pictureMockSha256: '8144f2397fc96ca57bcac18e34ba8513a64f7d279a48f0dfb1e31a708a9f1857',
-  pictureSha256: '1ef299eb793c4a7144a0e15f58d38e971a370bdea5f28afb2e6b64e646057c57',
-  carried: 'window: 387 395-405 415 418 of lib.mjs as they are; picture: the whole string ART_JS of interact.mjs, evaluated, byte for byte except the three edits named in edited (E4, E5, E6)',
-  edited: 'window: 388 (only the document is kept: the address, the theme and the root of the page are the page\'s); 414 (Escape closes the window and nothing else: no drawer and no quiet switch are drawn here); 416 (the window the markup drew open is the pinned one: the mock pins the one the address names); picture: the Escape key on the picture (E4: the press that closes the tip does not go on to the document, so it does not close the window as well; N4-01); the picture takes its svg out of the order of Tab (E5: an svg that listens to focusin is a stop of Tab, so the first stop was the picture, not the first branch; Q-3 of N4); on the zoomed compact picture the second Escape gives the focus to the node of the branch before it gives the whole map back, then drops the pending tip and hides the tip (E6: the focus on the node after the zoom-out made the picture zoom in again and show the tip of the branch; Q-4 of N4)',
+  pictureSha256: '733cb2a02a5d589ca70cd8f967473b914eeba91cc3dd0be8fe6186e0568b7cce',
+  carried: 'window: 387 395-405 415 418 of lib.mjs as they are; picture: the whole string ART_JS of interact.mjs, evaluated, byte for byte except the four edits named in edited (E4, E5, E6, E7)',
+  edited: 'window: 388 (only the document is kept: the address, the theme and the root of the page are the page\'s); 414 (Escape closes the window and nothing else: no drawer and no quiet switch are drawn here); 416 (the window the markup drew open is the pinned one: the mock pins the one the address names); picture: the Escape key on the picture (E4: the press that closes the tip does not go on to the document, so it does not close the window as well; N4-01); the picture takes its svg out of the order of Tab (E5: an svg that listens to focusin is a stop of Tab, so the first stop was the picture, not the first branch; Q-3 of N4); on the zoomed compact picture the second Escape gives the focus to the node of the branch before it gives the whole map back, then drops the pending tip and hides the tip (E6: the focus on the node after the zoom-out made the picture zoom in again and show the tip of the branch; Q-4 of N4); the lit path follows data-up through every level below a small leaf; with no data-up it is the old rule (E7: a node below a small leaf names its parent in data-up, so the thread of every node on the way to the leaf lights; Q-6 of N4)',
   left: 'window: 389-394 the theme (reading, the links that keep it, the switch); 406-413 the drawer, the elements that open and close it, the switch, the copy button, the quiet switch; 417 the drawer the address names',
 } as const;
 
@@ -70,7 +70,7 @@ arr(D.querySelectorAll('.cl-artmap')).forEach(function(map){
     arr(svg.querySelectorAll('[data-b="'+id+'"]')).forEach(function(e){e.classList.add('act');});
     if(!lf){br.classList.add('hubon');return;}
     lf.classList.add('on');var l=lf.getAttribute('data-lf'),p=lf.getAttribute('data-parent'),g=lf.getAttribute('data-g');
-    arr(br.querySelectorAll('.twg')).forEach(function(t){var d=t.getAttribute('data-l');if(d===l||(p&&d===p))t.classList.add('on');});
+    for(var u=[],q=lf,x;q&&(x=q.getAttribute('data-up'));q=br.querySelector('.lf[data-lf="'+x+'"]'))u.push(x);arr(br.querySelectorAll('.twg')).forEach(function(t){var d=t.getAttribute('data-l');if(d===l||(p&&d===p)||u.indexOf(d)>=0)t.classList.add('on');});
     if(g){var f=br.querySelector('.ftw[data-g="'+g+'"]');if(f)f.classList.add('on');}}
   /* hit pads: 12.4 screen px around every leaf of the open cluster (24.8 px circle); the cluster opens far enough that pads never overlap */
   function sizeHits(br,on){var u=ctmA(br);arr(br.querySelectorAll('.lhit,.hhit')).forEach(function(c){if(c._r0==null)c._r0=+c.getAttribute('r');c.setAttribute('r',on?Math.max(c._r0*(c.classList.contains('hhit')?1:0),12.4/u).toFixed(2):c._r0);});}

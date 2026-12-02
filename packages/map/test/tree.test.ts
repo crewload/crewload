@@ -126,19 +126,58 @@ describe('renderMap, the other doors', () => {
   });
 
   it('lets the tier of the branches rule the layout: the kind "grouped" puts the leaves into forks by state', () => {
-    const grouped: TreeModel = { ...fx.model, tiers: fx.model.tiers.map((t, i) => (i === 1 ? { ...t, kind: 'grouped' as const } : t)) };
-    const radial = draw(fx, 'dark').html;
+    // A grouped tree has three levels (Q-6 of N4): the same fixture without its small leaves is drawn both ways.
+    const flat: TreeModel = { ...fx.model, nodes: fx.model.nodes.filter((n) => n.tier !== 'helper') };
+    const grouped: TreeModel = { ...flat, tiers: flat.tiers.map((t, i) => (i === 1 ? { ...t, kind: 'grouped' as const } : t)) };
+    const radial = draw(fx, 'dark', flat).html;
     const forks = draw(fx, 'dark', grouped).html;
     expect(forks).not.toBe(radial);
     expect(forks).toContain(' data-g="');
     expect(radial).not.toContain(' data-g="');
   });
 
-  it('refuses a tree that is deeper than the picture draws (the next slice draws it): the error names the depth', () => {
+  it('refuses a grouped tree that has a node below a leaf (the forks have no place for it): the error names the node', () => {
+    const grouped: TreeModel = { ...fx.model, tiers: fx.model.tiers.map((t, i) => (i === 1 ? { ...t, kind: 'grouped' as const } : t)) };
     const helper = fx.model.nodes.find((n) => n.tier === 'helper');
     if (helper === undefined) throw new Error('the fixture has no helper');
-    const deeper: TreeModel = { ...fx.model, nodes: [...fx.model.nodes, { id: 'too-deep', tier: 'helper', parent: helper.id, label: 'Deeper' }] };
-    expect(() => draw(fx, 'dark', deeper)).toThrow(/deeper/);
+    expect(() => draw(fx, 'dark', grouped)).toThrow(new RegExp(`"${helper.id}" is deeper`));
+  });
+
+  it('draws a radial tree below a small leaf: the node of the fifth level is a node of the picture, with the id the model gave it', () => {
+    const helper = fx.model.nodes.find((n) => n.tier === 'helper');
+    if (helper === undefined) throw new Error('the fixture has no helper');
+    const deeper: TreeModel = { ...fx.model, nodes: [...fx.model.nodes, { id: 'is-deep', tier: 'helper', parent: helper.id, label: 'Deeper' }] };
+    expect(valuesOf(draw(fx, 'dark', deeper).html, 'data-node-id').has('is-deep')).toBe(true);
+    expect(valuesOf(draw(fx, 'dark').html, 'data-node-id').has('is-deep')).toBe(false);
+  });
+
+  // Q-6 of N4: a node below a small leaf is drawn the way a small leaf is. It has the id the model gave it, the leaf it belongs to, the `data-lf` of its parent in `data-up`
+  // (the lit path walks that chain), the numbers of its queue as data and a twig of its own whose `data-l` is its `data-lf`. A tree of four levels has no `data-up` at all.
+  it('a node below a small leaf carries its id, its leaf, its parent in data-up, its numbers of the queue and a twig of its own; a tree of four levels has no data-up', () => {
+    const helper = fx.model.nodes.find((n) => n.tier === 'helper');
+    if (helper?.parent === undefined) throw new Error('the fixture has no helper on a leaf');
+    const leafId = helper.parent;
+    const place = childrenOf(fx.model, leafId).findIndex((n) => n.id === helper.id);
+    const helperLf = `${leafId}-s${place}`;
+    const five: TreeNode = { id: 'is-deep', tier: 'helper', parent: helper.id, label: 'Deeper', state: 'working', aria: 'deeper aria', queue: { open: 3, unassigned: 1 } };
+    const six: TreeNode = { id: 'is-deeper', tier: 'helper', parent: five.id, label: 'Deepest' };
+    const html = draw(fx, 'dark', { ...fx.model, nodes: [...fx.model.nodes, five, six] }).html;
+    const wide = html.slice(html.indexOf('cl-mapsvg cl-art wide'), html.indexOf('cl-mapsvg cl-art compact'));
+    const head = (id: string): string => wide.match(new RegExp(`<g class="lf lf-sub"[^>]* data-node-id="${id}"[^>]*>`))?.[0] ?? '';
+    expect(head('is-deep')).toContain(`data-lf="${helperLf}-s0"`);
+    expect(head('is-deep')).toContain(`data-parent="${leafId}"`);
+    expect(head('is-deep')).toContain(`data-up="${helperLf}"`);
+    expect(head('is-deep')).toContain('data-queue-open="3" data-queue-unassigned="1"');
+    expect(head('is-deep')).toContain('aria-label="deeper aria"');
+    expect(head('is-deeper')).toContain(`data-lf="${helperLf}-s0-s0"`);
+    expect(head('is-deeper')).toContain(`data-parent="${leafId}"`);
+    expect(head('is-deeper')).toContain(`data-up="${helperLf}-s0"`);
+    expect(head('is-deeper')).not.toContain('data-queue');
+    expect(head('is-deeper')).toContain('aria-label="Deepest"');
+    for (const lf of [`${helperLf}-s0`, `${helperLf}-s0-s0`]) expect(wide.split(`<path class="twg" data-l="${lf}"`)).toHaveLength(2);
+    // The small leaf itself keeps what it had: no data-up, its twig as before.
+    expect(wide.match(new RegExp(`<g class="lf lf-sub" data-lf="${helperLf}"[^>]*>`))?.[0]).not.toContain('data-up');
+    expect(draw(fx, 'dark').html).not.toContain('data-up=');
   });
 
   it('refuses a model that is not a tree before it draws (the error names the node)', () => {

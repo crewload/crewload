@@ -3,7 +3,7 @@
 // Colour is only a CSS class here (art.ts holds the values). Every text and every id goes through `esc`, the words of a window
 // too (they go through `windowHtml`): the caller gives data, never markup.
 import type { NodeState, Theme } from './types.js';
-import { PULSE, qpt, qtan } from './geometry.js';
+import { PULSE, qpt, qtan, subTree } from './geometry.js';
 import type { Branch, Layout, LayoutInput, LabelSpot, Leaf, Pt, SubLeaf } from './geometry.js';
 import { defs, glow, POOL, sun, tmark } from './marks.js';
 import { esc, f1, nodeAttr, rng } from './svg.js';
@@ -17,8 +17,8 @@ export interface DrawInput extends Pick<LayoutInput, 'core' | 'aria' | 'stale' |
   readonly open?: string;
 }
 
-// A small leaf drawn as a leaf of its own: it has an id made from its parent.
-type Sub = SubLeaf & { readonly id: string };
+// A small leaf drawn as a leaf of its own: it has an id made from its parent. A node below a small leaf names the `data-lf` of its parent in `up`.
+type Sub = SubLeaf & { readonly id: string; readonly up?: string };
 
 interface Spot {
   readonly id: string;
@@ -49,6 +49,14 @@ const curve = (a: Pt, c: Pt, bend: number, cls: string, attrs = ''): string => {
   const dy = c.y - a.y;
   return `<path class="${cls}"${attrs} d="M${f1(a.x)} ${f1(a.y)}Q${f1(mx - dy * bend * 0.25)} ${f1(my + dx * bend * 0.25)} ${f1(c.x)} ${f1(c.y)}"/>`;
 };
+
+// The twigs of what hangs on a node, level after level: from the node to each child, then from each child to its own. `from` is the node, `lf` its
+// `data-lf`, `start` how far from its centre the twig starts. The end of a twig is the one of a small leaf (4); below a small leaf the start is 4 as well.
+const twigsOf = (from: Pt, lf: string, list: readonly SubLeaf[], start: number): string =>
+  list.map((q) => {
+    const id = `${lf}-s${q.k}`;
+    return curve(edgeOf(from, q, start), edgeOf(q, from, 4), 0, 'twg', ` data-l="${esc(id)}"`) + (q.kids === undefined ? '' : twigsOf(q, id, q.kids, 4));
+  }).join('');
 
 // The ring that runs round a leaf that moves; the seed makes the speed and the phase of that leaf its own.
 const orbit = (x: number, y: number, r: number, seed: string): string => {
@@ -109,7 +117,7 @@ const glint = (b: Branch, i: number): string => {
 // A leaf is an object of its own: an invisible disc that takes the hit, the mark, and the light or the ring that moves.
 const leaf = (DR: number, p: Leaf, inner: string, { card = false, sub }: { card?: boolean; sub?: Sub } = {}): string => {
   const s: Spot = sub ?? p;
-  return `<g class="lf${sub ? ' lf-sub' : ''}" data-lf="${esc(s.id)}"${nodeAttr(sub ? sub.nid : p.id, sub ? sub.queue : p.queue)}${p.g && !sub ? ` data-g="${p.g}"` : ''}${card ? ` data-card="${esc(p.id)}"` : ''}${sub ? ` data-parent="${esc(p.id)}"` : ''}`
+  return `<g class="lf${sub ? ' lf-sub' : ''}" data-lf="${esc(s.id)}"${nodeAttr(sub ? sub.nid : p.id, sub ? sub.queue : p.queue)}${p.g && !sub ? ` data-g="${p.g}"` : ''}${card ? ` data-card="${esc(p.id)}"` : ''}${sub ? ` data-parent="${esc(p.id)}"` : ''}${sub?.up === undefined ? '' : ` data-up="${esc(sub.up)}"`}`
     + `${tipAttr(s)} data-sw="${s.st} ${sub ? 'c' : p.shape === 'q' ? 'q' : 'c'}" tabindex="-1" role="button" aria-label="${esc(s.aria || s.tip?.join(', ') || '')}">`
     + `<circle class="lhit" cx="${f1(s.x)}" cy="${f1(s.y)}" r="${f1(sub ? 7 : DR + 4)}"/>${inner}</g>`;
 };
@@ -117,7 +125,7 @@ const leaf = (DR: number, p: Leaf, inner: string, { card = false, sub }: { card?
 // What the page needs to open a branch: its node, the end of its thread, the step between its leaves and the boxes of its marks.
 const geomAttrs = (L: Layout, b: Branch, compact: boolean): string => {
   const { DR, caps } = L;
-  const lv: readonly Pt[] = [...b.pts, ...b.pts.flatMap((p) => p.sp ?? [])];
+  const lv: readonly Pt[] = [...b.pts, ...b.pts.flatMap(subTree)];
   let md = 999;
   lv.forEach((a, i) => {
     for (const c of lv.slice(i + 1)) md = Math.min(md, Math.hypot(a.x - c.x, a.y - c.y));
@@ -264,14 +272,14 @@ const svgFor = (L: Layout, o: DrawInput, compact: boolean): string => {
       } else {
         for (const p of g.pts) {
           tw += curve(edgeOf(b.hub, p, b.hubR + 1), edgeOf(p, b.hub, DR + 2), p.bend || 0, 'twg twg-s', ` data-l="${esc(p.id)}"`);
-          for (const q of p.sp ?? []) tw += curve(edgeOf(p, q, DR + 2), edgeOf(q, p, 4), 0, 'twg', ` data-l="${esc(p.id)}-s${q.k}"`);
+          tw += twigsOf(p, p.id, p.sp ?? [], DR + 2);
         }
         if (b.moreAt) tw += curve(edgeOf(b.hub, b.moreAt, b.hubR + 1), edgeOf(b.moreAt, b.hub, 14), 0, 'twg twg-s');
       }
     }
     s += `<g class="twigs">${tw}</g>`;
     const lit = b.pts.filter((p) => !p.dim);
-    s += `<g class="glows">${lit.map((p) => glow(p.x, p.y, p.st, DR, p.hl ? 3.6 : 3.1) + (p.sp ?? []).map((q) => glow(q.x, q.y, q.st, 3.4, 2.6)).join('')).join('')}<circle class="gl gl-hub" cx="${f1(b.hub.x)}" cy="${f1(b.hub.y)}" r="17"/></g>`;
+    s += `<g class="glows">${lit.map((p) => glow(p.x, p.y, p.st, DR, p.hl ? 3.6 : 3.1) + subTree(p).map((q) => glow(q.x, q.y, q.st, 3.4, 2.6)).join('')).join('')}<circle class="gl gl-hub" cx="${f1(b.hub.x)}" cy="${f1(b.hub.y)}" r="17"/></g>`;
     // The node of a branch is the button of the branch (one Tab stop per cluster).
     s += `<g class="hubb" tabindex="0" role="button" aria-label="${esc(b.hubAria || b.aria || b.name)}"><circle class="hhit" cx="${f1(b.hub.x)}" cy="${f1(b.hub.y)}" r="14"/>`;
     if (b.ring) s += `<circle class="qr-key" cx="${f1(b.hub.x)}" cy="${f1(b.hub.y)}" r="12.5"/><circle class="qring-g q-${esc(b.ring)}" cx="${f1(b.hub.x)}" cy="${f1(b.hub.y)}" r="12.5"/><circle class="qr q-${esc(b.ring)}" cx="${f1(b.hub.x)}" cy="${f1(b.hub.y)}" r="12.5"/>`;
@@ -281,8 +289,13 @@ const svgFor = (L: Layout, o: DrawInput, compact: boolean): string => {
       + tmark(p.x, p.y, p.st, p.shape, DR)
       + (PULSE.has(p.st) && !p.dim ? `<circle class="pulse${p.st === 'waiting' ? ' pulse-w' : ''}" cx="${f1(p.x)}" cy="${f1(p.y)}" r="${f1(DR + 3.4)}"/>` : '')
       + (p.orb ? orbit(p.x, p.y, DR + (p.hl ? 7.4 : 3.6), p.id) : '');
-    const subsOf = (p: Leaf): string =>
-      (p.sp ?? []).map((q) => leaf(DR, p, tmark(q.x, q.y, q.st, 'c', 3.4) + (q.orb ? orbit(q.x, q.y, 6, p.id + q.k) : ''), { sub: { ...q, id: `${p.id}-s${q.k}` } })).join('');
+    // A small leaf, then what hangs on it, level after level; a node below a small leaf is drawn the way a small leaf is and points at its parent.
+    const subsOf = (p: Leaf): string => {
+      const mark = (q: SubLeaf, id: string, orbitId: string, up?: string): string =>
+        leaf(DR, p, tmark(q.x, q.y, q.st, 'c', 3.4) + (q.orb ? orbit(q.x, q.y, 6, orbitId) : ''), { sub: { ...q, id, ...(up === undefined ? {} : { up }) } })
+        + (q.kids ?? []).map((c) => mark(c, `${id}-s${c.k}`, `${id}-${c.k}`, id)).join('');
+      return (p.sp ?? []).map((q) => mark(q, `${p.id}-s${q.k}`, p.id + q.k)).join('');
+    };
     const L1 = b.pts.filter((p) => !p.dim);
     const L0 = b.pts.filter((p) => p.dim);
     s += `<g class="marks">${L1.map((p) => leaf(DR, p, markOf(p), { card: !!p.card }) + subsOf(p)).join('')}</g>`;

@@ -14,7 +14,7 @@ describe('the two scripts of the behaviour are the strings of the stamp (S2)', (
     expect(INTERACT_STAMP.pictureSha256).toBe(sha(ART_JS));
   });
 
-  // The picture is the script of the mock but for three edits (E4, E5 and E6, the stamp names all three): the press of Escape that closes the tip stops there and does not go on to the document,
+  // The picture is the script of the mock but for four edits (E4, E5, E6 and E7, the stamp names all four): the press of Escape that closes the tip stops there and does not go on to the document,
   // where the window script would close the window on the same press (N4-01); and the svg of the picture is taken out of the order of Tab (Q-3). The other listener of Escape in the picture
   // (on the document) is the mock's own.
   it('the Escape key of the picture stops at the tip it closes (E4), and the document listener of the picture is untouched', () => {
@@ -33,7 +33,7 @@ describe('the two scripts of the behaviour are the strings of the stamp (S2)', (
     expect(ART_JS.split("svg.setAttribute('tabindex','-1')")).toHaveLength(2);
     expect(ART_JS).toContain("svgs.forEach(function(svg){svg.setAttribute('tabindex','-1');\n    svg.addEventListener('pointermove'");
     expect(INTERACT_STAMP.edited).toContain('E5');
-    expect(INTERACT_STAMP.carried).toContain('(E4, E5, E6)');
+    expect(INTERACT_STAMP.carried).toContain('(E4, E5, E6, E7)');
   });
 
   // E6 (Q-4 of N4): on the zoomed compact picture the second Escape gave the whole map back and then moved the focus to the node of the branch, whose focusin zoomed the picture in again
@@ -44,6 +44,16 @@ describe('the two scripts of the behaviour are the strings of the stamp (S2)', (
     expect(ART_JS.split(now)).toHaveLength(2);
     expect(ART_JS).not.toContain("S.zoom){zoom(svg,null);var h=br.querySelector('.hubb')");
     expect(INTERACT_STAMP.edited).toContain('E6');
+  });
+
+  // E7 (Q-6 of N4): a node below a small leaf names the `data-lf` of its parent in `data-up`; the lit path walks that chain up to the small leaf, so the thread of every node on the way
+  // to the leaf lights. A node with no `data-up` (a leaf, a small leaf, any node of a tree of four levels) lights what it lit before: its own thread and the thread of its leaf.
+  it('the lit path follows data-up through every level below a small leaf, and with no data-up it is the old rule (E7)', () => {
+    const now = "for(var u=[],q=lf,x;q&&(x=q.getAttribute('data-up'));q=br.querySelector('.lf[data-lf=\"'+x+'\"]'))u.push(x);arr(br.querySelectorAll('.twg')).forEach(function(t){var d=t.getAttribute('data-l');if(d===l||(p&&d===p)||u.indexOf(d)>=0)t.classList.add('on');});";
+    expect(ART_JS.split(now)).toHaveLength(2);
+    expect(ART_JS).not.toContain("if(d===l||(p&&d===p))t.classList.add('on');");
+    expect(INTERACT_STAMP.edited).toContain('E7');
+    expect(INTERACT_STAMP.edited).toContain('with no data-up it is the old rule');
   });
 
   it('each script compiles as one plain script and is one function called once', () => {
