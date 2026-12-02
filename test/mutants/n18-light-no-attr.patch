@@ -1,0 +1,11 @@
+--- a/packages/kit/tokens/tokens.css
++++ b/packages/kit/tokens/tokens.css
+@@ -24,7 +24,7 @@
+     --g-btn-focus-offset: 2px;
+     --g-price-radius: 16px;
+ }
+-:root, [data-theme="light"] {
++:root {
+   color-scheme: light;
+   --heading-color: #3A3A3A;
+   --text-primary: #3A3A3A;

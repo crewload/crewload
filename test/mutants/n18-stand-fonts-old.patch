@@ -7,5 +7,5 @@
 -const FONTS_DIR = resolve(HERE, '..', '..', 'kit', 'fonts');
 +const FONTS_DIR = join(HERE, 'fonts');
  const MAP_DIR = resolve(HERE, '..');
- 
- // The one script of a map page. It runs at the end of the body, before the first paint, and does one thing: when the address carries `w` as
+ // The tokens and the resets live in the screen kit too.
+ const TOKENS_FILE = resolve(HERE, '..', '..', 'kit', 'tokens', 'tokens.css');

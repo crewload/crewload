@@ -137,6 +137,10 @@ describe('manifest (S17)', () => {
       'packages/kit/tsconfig.json',
       'packages/kit/tsconfig.build.json',
       'packages/kit/src/index.ts',
+      'packages/kit/tokens/tokens.css',
+      'packages/kit/tokens/PROVENANCE.json',
+      'packages/kit/styles/reset.css',
+      'packages/kit/styles/reset.PROVENANCE.json',
       'test/e2e-script.test.ts',
       'test/net-guard.mjs',
       'package-lock.json',
@@ -160,10 +164,17 @@ describe('manifest (S17)', () => {
     expect(scripts['build:kit']).toContain('packages/kit/tsconfig.build.json');
     expect(scripts.typecheck).toContain('packages/kit/tsconfig.json');
     expect(git(['check-ignore', '-q', 'packages/kit/harness/out/specimen.html']).status).toBe(0);
-    for (const path of ['packages/kit/src/index.ts', 'packages/kit/package.json']) {
+    for (const path of ['packages/kit/src/index.ts', 'packages/kit/package.json', 'packages/kit/tokens/tokens.css', 'packages/kit/styles/reset.css']) {
       expect(existsSync(join(root, path)), path).toBe(true);
       expect(git(['check-ignore', '-q', path]).status, path).toBe(1);
     }
+  });
+  it('names, on every path that touches the stand, what the stand reads from the screen kit (G8)', () => {
+    const rows = JSON.parse(readFileSync(join(root, 'docs/e2e-paths.catalogue.json'), 'utf8')) as { id: string; touches: string[] }[];
+    const stand = rows.filter((row) => row.touches.includes('packages/map/harness/*'));
+    expect(stand.length).toBeGreaterThan(10);
+    const kit = ['packages/kit/tokens/*', 'packages/kit/fonts/*', 'packages/kit/styles/reset.css'];
+    expect(stand.filter((row) => !kit.every((path) => row.touches.includes(path))).map((row) => row.id)).toEqual([]);
   });
   it('ignores the same things (a patch under test/mutants is not swallowed by .gitignore)', () => {
     for (const path of ['dist/cli.js', 'node_modules/x/index.js', '.env', '.env.local', 'x.log']) {

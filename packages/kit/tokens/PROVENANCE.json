@@ -1,0 +1,32 @@
+{
+  "note": "Webappski design system tokens, extraction 2026-11-25, as the accepted mock carries them: colour values are read from the extraction, not typed. Five rewrites: the theme is chosen only by the data-theme attribute, on the page or on a part of it, and no comment names a source file. Nothing else is changed.",
+  "source": {
+    "file": "lib.mjs",
+    "export": "TOKENS_CSS",
+    "sha256": "351fd1d5859e7c1ae36f33c4aed14da226339b93294ade564c1c9b9f3d1ff377"
+  },
+  "rewrite": [
+    {
+      "from": "@media (prefers-color-scheme: dark) { :root:not([data-theme=\"light\"]) { … } }",
+      "to": "removed: the look is chosen by the data-theme attribute, not by the settings of the browser"
+    },
+    {
+      "from": ":root[data-theme=\"dark\"] { … }",
+      "to": "[data-theme=\"dark\"] { … }: the dark values apply to the page, or to a part of it, that carries the attribute"
+    },
+    {
+      "from": "--cl-ray-alpha (2 lines)",
+      "to": "removed: a variable of the old radial map, which the picture does not draw"
+    },
+    {
+      "from": ":root { … } of the colours",
+      "to": ":root, [data-theme=\"light\"] { … }: a part of a dark page can take the light values back"
+    },
+    {
+      "from": "the header of the extraction and the comments that name source files",
+      "to": "cut: one neutral line names the extraction"
+    }
+  ],
+  "file": "tokens.css",
+  "sha256": "33231fa9cc643e472bd342cc0fdbebbfce33b05dd527444381cac056af6be7d3"
+}

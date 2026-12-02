@@ -1,0 +1,21 @@
+{
+  "note": "The resets the page of the accepted mock applies before the screens, so a host sees the same headings, paragraphs, links and focus ring as the mock. A page puts this sheet after the tokens and before its own styles. Cuts only: no rule is rewritten.",
+  "source": {
+    "file": "lib.mjs",
+    "export": "BASE_CSS",
+    "sha256": "89e786b94264575808e28e17c909f115e1f2cc49a746fa08d0a969ba192d2ddd",
+    "fileSha256": "10fdcb7c5725b3b450d0d47b67ed1090c0d7dde4f9501e5036a71953db5398e8"
+  },
+  "rewrite": [
+    {
+      "from": "the rest of BASE_CSS, from the comment of the app buttons on",
+      "to": "left behind: the buttons of the app of the design system (a page component, not a reset) and the rules of the picture itself, which MAP_CSS of the map module carries"
+    },
+    {
+      "from": "the comments that point at lines of source files",
+      "to": "cut to the reasons they give"
+    }
+  ],
+  "file": "reset.css",
+  "sha256": "004a89aa810317af680cdf0a99b6d14063d8d5baed59ded01e1db88c4639da20"
+}

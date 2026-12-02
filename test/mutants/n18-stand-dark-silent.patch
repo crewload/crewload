@@ -1,0 +1,11 @@
+--- a/packages/map/harness/build.mjs
++++ b/packages/map/harness/build.mjs
+@@ -28,7 +28,7 @@
+ const DARK_HEAD = /^\[data-theme="dark"\](?=\s*\{)/gm;
+ export function standTokens(css) {
+   const found = css.match(DARK_HEAD)?.length ?? 0;
+-  if (found !== 1) throw new Error(`tokens.css: the dark rule must be headed by [data-theme="dark"] exactly once, found ${found}`);
++  if (found > 99) throw new Error(`tokens.css: the dark rule must be headed by [data-theme="dark"] exactly once, found ${found}`);
+   return css.replace(DARK_HEAD, '[data-theme="dark"], :root:has(.cl-artmap[data-theme="dark"])');
+ }
+ 

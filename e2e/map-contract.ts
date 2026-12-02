@@ -67,7 +67,7 @@ export const SELECTORS = {
 } as const;
 
 // The four styles of the window that the mock wrote inline and that the CSS of the module carries as rules (N4-23): what the
-// computed style of the open window must say. The resets are the host's (harness/base.css): the three below hold only with them.
+// computed style of the open window must say. The resets are the host's (packages/kit/styles/reset.css): the three below hold only with them.
 export const WINDOW_RULES = [
   { name: 'the list of lines sits 8px under the facts', selector: SELECTORS.popList, property: 'margin-top', value: '8px' },
   { name: 'the button of a line is regular, not the 600 of a link', selector: SELECTORS.popLineButton, property: 'font-weight', value: '400' },

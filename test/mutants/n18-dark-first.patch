@@ -1,0 +1,99 @@
+--- a/packages/kit/tokens/tokens.css
++++ b/packages/kit/tokens/tokens.css
+@@ -23,6 +23,49 @@
+     --g-badge-font: 12px;
+     --g-btn-focus-offset: 2px;
+     --g-price-radius: 16px;
++}
++[data-theme="dark"] {
++  color-scheme: dark;
++  --heading-color: #E4E7EB;
++  --text-primary: #FFFFFF;
++  --text-secondary: #CACACA;
++  --text-tertiary: #6B7280;
++  --text-on-accent: #FFFFFF;
++  --text-additional: #091120;
++  --text-accent: #F68F24;
++  --text-accent-rgb: 246, 143, 36;
++  --text-color: #E5E7EB;
++  --background-primary: #0A1120;
++  --background-secondary: #212936;
++  --background-tertiary: #2A3344;
++  --background-accent: #F77300;
++  --background-toggle: #212936;
++  --accent-soft: rgba(246, 143, 36, 0.14);
++  --border-primary: #374151;
++  --border-additional: #D0D5DD;
++  --border-accent: #F68F24;
++  --border-subtle: rgba(255, 255, 255, 0.08);
++  --badge-bg: #353943;
++  --badge-text: #FFFFFF;
++  --link-color: #F68F24;
++  --link-hover-color: #FFB957;
++  --success-color: #4CAF50;
++  --success-color-rgb: 76, 175, 80;
++  --error-color: #FF4D4F;
++  --error-color-rgb: 255, 77, 79;
++  --ok: #4ADE80;
++  --ok-soft: rgba(74, 222, 128, 0.12);
++  --ok-bd: rgba(74, 222, 128, 0.30);
++  --warn: #F68F24;
++  --warn-fg: #FBBF24;
++  --warn-soft: rgba(246, 143, 36, 0.14);
++  --warn-bd: rgba(246, 143, 36, 0.34);
++  --fail: #F87171;
++  --fail-soft: rgba(248, 113, 113, 0.13);
++  --fail-bd: rgba(248, 113, 113, 0.32);
++  --run: #38BDF8;
++  --run-soft: rgba(56, 189, 248, 0.14);
++  --run-bd: rgba(56, 189, 248, 0.32);
+ }
+ :root, [data-theme="light"] {
+   color-scheme: light;
+@@ -100,46 +143,3 @@
+   --font-size-4xl: 36px;
+   --font-size-5xl: 48px;
+ }
+-[data-theme="dark"] {
+-  color-scheme: dark;
+-  --heading-color: #E4E7EB;
+-  --text-primary: #FFFFFF;
+-  --text-secondary: #CACACA;
+-  --text-tertiary: #6B7280;
+-  --text-on-accent: #FFFFFF;
+-  --text-additional: #091120;
+-  --text-accent: #F68F24;
+-  --text-accent-rgb: 246, 143, 36;
+-  --text-color: #E5E7EB;
+-  --background-primary: #0A1120;
+-  --background-secondary: #212936;
+-  --background-tertiary: #2A3344;
+-  --background-accent: #F77300;
+-  --background-toggle: #212936;
+-  --accent-soft: rgba(246, 143, 36, 0.14);
+-  --border-primary: #374151;
+-  --border-additional: #D0D5DD;
+-  --border-accent: #F68F24;
+-  --border-subtle: rgba(255, 255, 255, 0.08);
+-  --badge-bg: #353943;
+-  --badge-text: #FFFFFF;
+-  --link-color: #F68F24;
+-  --link-hover-color: #FFB957;
+-  --success-color: #4CAF50;
+-  --success-color-rgb: 76, 175, 80;
+-  --error-color: #FF4D4F;
+-  --error-color-rgb: 255, 77, 79;
+-  --ok: #4ADE80;
+-  --ok-soft: rgba(74, 222, 128, 0.12);
+-  --ok-bd: rgba(74, 222, 128, 0.30);
+-  --warn: #F68F24;
+-  --warn-fg: #FBBF24;
+-  --warn-soft: rgba(246, 143, 36, 0.14);
+-  --warn-bd: rgba(246, 143, 36, 0.34);
+-  --fail: #F87171;
+-  --fail-soft: rgba(248, 113, 113, 0.13);
+-  --fail-bd: rgba(248, 113, 113, 0.32);
+-  --run: #38BDF8;
+-  --run-soft: rgba(56, 189, 248, 0.14);
+-  --run-bd: rgba(56, 189, 248, 0.32);
+-}

@@ -80,8 +80,8 @@ describe('the map part stays inside the picture (S1e)', () => {
 describe('every variable that the map part reads resolves (S1e)', () => {
   const read = [...new Set([...mapPart.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1] ?? ''))];
   // The tokens file has more than one :root block (type and space, then colour): the names of all of them, as tokens.test.ts reads them.
-  const tokenText = readFileSync(join(MAP_DIR, 'harness', 'tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const tokens = new Map([...tokenText.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => (m[1] ?? '').trim() === ':root').flatMap((m) => [...declarations(m[2] ?? '')]));
+  const tokenText = readFileSync(join(MAP_DIR, '..', 'kit', 'tokens', 'tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const tokens = new Map([...tokenText.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => [':root', ':root, [data-theme="light"]'].includes((m[1] ?? '').trim())).flatMap((m) => [...declarations(m[2] ?? '')]));
   const light = declarations(LIGHT);
 
   it('reads variables of the design system and of the picture', () => {

@@ -4,8 +4,8 @@
 // given. Every page is self-contained: the fonts are inlined as data: URIs, so a page opens from file://
 // and draws with the repository's own files, never with a request to the outside world.
 // The pages that draw the map come from pages.json: a fixture of packages/map/fixtures and a theme each. The
-// sheets of a page, in this order: the fonts, the tokens of the design system (tokens.css), the resets of the page
-// of the mock (base.css), then the CSS the module hands out (renderMap().css). The theme reaches the page only as
+// sheets of a page, in this order: the fonts, the tokens of the screen kit (standTokens), the resets of the kit
+// (reset.css), the card of the host (host.css), then the CSS the module hands out (renderMap().css). The theme reaches the page only as
 // the option of renderMap, never as an attribute of the page: a light page must not pass when the option is ignored.
 // The width of the picture comes from the address of the page, `?w=<px>` (WIDTH_SCRIPT): the specs of the baselines of the mock open a page with
 // the width of the box the mock was shot in, so the box of the stand is compared with that box (S1) and not with the width of the window.
@@ -18,6 +18,19 @@ const HERE = fileURLToPath(new URL('.', import.meta.url));
 // The fonts have one home, the screen kit.
 const FONTS_DIR = resolve(HERE, '..', '..', 'kit', 'fonts');
 const MAP_DIR = resolve(HERE, '..');
+// The tokens and the resets live in the screen kit too.
+const TOKENS_FILE = resolve(HERE, '..', '..', 'kit', 'tokens', 'tokens.css');
+const RESET_FILE = resolve(HERE, '..', '..', 'kit', 'styles', 'reset.css');
+
+// The stand, and only the stand, lets the page that holds a dark picture take the dark values (N4-28, Q-1.2): the page and the card of the
+// host follow the theme the module wrote on the root of the picture, with no theme on html. The kit keeps the plain attribute, so the
+// heading of its dark rule is rewritten here — exactly once, or the build stops.
+const DARK_HEAD = /^\[data-theme="dark"\](?=\s*\{)/gm;
+export function standTokens(css) {
+  const found = css.match(DARK_HEAD)?.length ?? 0;
+  if (found !== 1) throw new Error(`tokens.css: the dark rule must be headed by [data-theme="dark"] exactly once, found ${found}`);
+  return css.replace(DARK_HEAD, '[data-theme="dark"], :root:has(.cl-artmap[data-theme="dark"])');
+}
 
 // The one script of a map page. It runs at the end of the body, before the first paint, and does one thing: when the address carries `w` as
 // a positive number of at most four digits (an optional fraction), the root of the picture gets that width in px; anything else leaves the page as
@@ -79,7 +92,7 @@ body { margin: 24px; background: #0b1020; color: #e8ecf5; }
 
 // A page that draws the map of one fixture in one theme. The options are the fixture's own plus the theme, nothing else.
 // The map lies in the card of the mock's host (host.css, Q-1 of 01.12); the page and the card follow the theme the module wrote on the
-// root of the picture (tokens.css, rewrite 4), so no theme is set on html, body or the card.
+// root of the picture (standTokens), so no theme is set on html, body or the card.
 function mapPage({ name, fixture, theme }, map) {
   const { model, options } = readJson(join(MAP_DIR, 'fixtures', `${fixture}.json`));
   const { html, css, js } = map.renderMap(model, { ...options, theme });
@@ -91,8 +104,8 @@ function mapPage({ name, fixture, theme }, map) {
 <title>Stand: ${name}</title>
 <style>
 ${inlinedFontsCss()}
-${readFileSync(join(HERE, 'tokens.css'), 'utf8')}
-${readFileSync(join(HERE, 'base.css'), 'utf8')}
+${standTokens(readFileSync(TOKENS_FILE, 'utf8'))}
+${readFileSync(RESET_FILE, 'utf8')}
 ${readFileSync(join(HERE, 'host.css'), 'utf8')}
 ${css}
 </style>

@@ -116,6 +116,9 @@
     "paid": false,
     "touches": [
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "packages/map/src/*",
       "e2e/map-stand.spec.ts",
@@ -133,6 +136,9 @@
     "paid": false,
     "touches": [
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "packages/map/src/*",
       "e2e/map-snapshot.spec.ts",
@@ -152,6 +158,9 @@
     "paid": false,
     "touches": [
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "packages/map/src/*",
       "e2e/map-snapshot.spec.ts",
@@ -171,6 +180,9 @@
     "paid": false,
     "touches": [
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "packages/map/src/*",
       "e2e/map-snapshot.spec.ts",
@@ -190,6 +202,9 @@
     "paid": false,
     "touches": [
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "packages/map/src/*",
       "e2e/map-snapshot.spec.ts",
@@ -209,6 +224,9 @@
     "paid": false,
     "touches": [
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "packages/map/src/*",
       "e2e/map-snapshot.spec.ts",
@@ -229,6 +247,9 @@
     "touches": [
       "packages/map/src/interact.ts",
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "e2e/map-behaviour.spec.ts",
       "e2e/map-contract.ts"
@@ -245,6 +266,9 @@
     "touches": [
       "packages/map/src/interact.ts",
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "e2e/map-behaviour.spec.ts",
       "e2e/map-contract.ts"
@@ -261,6 +285,9 @@
     "touches": [
       "packages/map/src/interact.ts",
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "e2e/map-behaviour.spec.ts",
       "e2e/map-contract.ts"
@@ -277,6 +304,9 @@
     "touches": [
       "packages/map/src/interact.ts",
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "e2e/map-behaviour.spec.ts",
       "e2e/map-contract.ts"
@@ -293,6 +323,9 @@
     "touches": [
       "packages/map/src/interact.ts",
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "e2e/map-behaviour.spec.ts",
       "e2e/map-contract.ts"
@@ -309,6 +342,9 @@
     "touches": [
       "packages/map/src/interact.ts",
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "e2e/map-behaviour.spec.ts",
       "e2e/map-contract.ts"
@@ -326,6 +362,9 @@
       "packages/map/src/art.ts",
       "packages/map/src/geometry.ts",
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "e2e/map-behaviour.spec.ts",
       "e2e/map-contract.ts"
@@ -343,6 +382,9 @@
       "packages/map/src/interact.ts",
       "packages/map/src/geometry.ts",
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "e2e/map-behaviour.spec.ts",
       "e2e/map-contract.ts"
@@ -359,6 +401,9 @@
     "touches": [
       "packages/map/src/interact.ts",
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "e2e/map-behaviour.spec.ts",
       "e2e/map-contract.ts"
@@ -375,6 +420,9 @@
     "touches": [
       "packages/map/src/interact.ts",
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "e2e/map-behaviour.spec.ts",
       "e2e/map-contract.ts"
@@ -391,6 +439,9 @@
     "touches": [
       "packages/map/src/interact.ts",
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "e2e/map-behaviour.spec.ts",
       "e2e/map-contract.ts"
@@ -407,6 +458,9 @@
     "touches": [
       "packages/map/src/interact.ts",
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "e2e/map-behaviour.spec.ts",
       "e2e/map-contract.ts"
@@ -423,6 +477,9 @@
     "touches": [
       "packages/map/src/interact.ts",
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "e2e/map-behaviour.spec.ts",
       "e2e/map-contract.ts"
@@ -442,6 +499,9 @@
       "packages/map/src/geometry.ts",
       "packages/map/src/core.ts",
       "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
       "packages/map/fixtures/*",
       "e2e/map-depth.spec.ts"
     ]

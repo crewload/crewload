@@ -1,0 +1,12 @@
+--- a/docs/e2e-paths.catalogue.json
++++ b/docs/e2e-paths.catalogue.json
+@@ -116,9 +116,6 @@
+     "paid": false,
+     "touches": [
+       "packages/map/harness/*",
+-      "packages/kit/tokens/*",
+-      "packages/kit/fonts/*",
+-      "packages/kit/styles/reset.css",
+       "packages/map/fixtures/*",
+       "packages/map/src/*",
+       "e2e/map-stand.spec.ts",

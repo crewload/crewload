@@ -1,0 +1,11 @@
+--- a/packages/kit/tokens/tokens.css
++++ b/packages/kit/tokens/tokens.css
+@@ -100,7 +100,7 @@
+   --font-size-4xl: 36px;
+   --font-size-5xl: 48px;
+ }
+-[data-theme="dark"] {
++[data-theme="dark"], :root:has([data-theme="dark"]) {
+   color-scheme: dark;
+   --heading-color: #E4E7EB;
+   --text-primary: #FFFFFF;

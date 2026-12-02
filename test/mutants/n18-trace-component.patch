@@ -1,0 +1,11 @@
+--- a/packages/kit/styles/reset.css
++++ b/packages/kit/styles/reset.css
+@@ -3,7 +3,7 @@
+ /* body, p: --text-color; headings: --heading-color */
+ body{margin:0;background:var(--background-primary);color:var(--text-color);font-family:var(--font-sans);font-size:var(--font-size-m);line-height:var(--leading-body);overflow-x:hidden}
+ h1,h2,h3,h4{margin:0;color:var(--heading-color)}
+-/* page title */
++/* page title, users.component.html:139 */
+ h1{font-size:var(--font-size-3xl);font-weight:700;letter-spacing:-1px;line-height:var(--leading-tight);position:relative;padding-bottom:var(--spacing-xs)}
+ h1::after{content:'';position:absolute;bottom:0;left:0;width:60px;height:3px;background:var(--background-accent);border-radius:3px}
+ @media (max-width:599px){h1{font-size:var(--font-size-xl)}}

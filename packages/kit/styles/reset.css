@@ -1,20 +1,20 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-/* global.scss:12-44 — body, p: --text-color; headings: --heading-color */
+/* body, p: --text-color; headings: --heading-color */
 body{margin:0;background:var(--background-primary);color:var(--text-color);font-family:var(--font-sans);font-size:var(--font-size-m);line-height:var(--leading-body);overflow-x:hidden}
 h1,h2,h3,h4{margin:0;color:var(--heading-color)}
-/* _mixins.scss:139-164 page-title */
+/* page title */
 h1{font-size:var(--font-size-3xl);font-weight:700;letter-spacing:-1px;line-height:var(--leading-tight);position:relative;padding-bottom:var(--spacing-xs)}
 h1::after{content:'';position:absolute;bottom:0;left:0;width:60px;height:3px;background:var(--background-accent);border-radius:3px}
 @media (max-width:599px){h1{font-size:var(--font-size-xl)}}
-/* _portal-primitives.scss:57-66 portal-card__title */
+/* card title */
 h2{font-size:var(--font-size-l);font-weight:600;line-height:var(--leading-snug)}
 h3{font-size:var(--font-size-m);font-weight:600;line-height:var(--leading-snug)}
 p{margin:0}
-/* global.scss:197-214; local WCAG 1.4.1: underline stays visible at rest (system: transparent) */
+/* local WCAG 1.4.1: underline stays visible at rest (system: transparent) */
 a{color:var(--link-color);text-decoration:underline;text-decoration-color:currentColor;text-underline-offset:3px;text-decoration-thickness:1.5px;transition:text-decoration-color .3s ease,color .2s ease}
 a:hover{color:var(--link-hover-color);text-decoration-color:var(--link-hover-color)}
-/* button.component.scss:33-36 focus ring, applied to every focusable element */
+/* focus ring, applied to every focusable element */
 :focus-visible{outline:2px solid var(--link-color);outline-offset:2px}
 code,.mono{font-family:var(--font-mono);font-size:.92em}
 .t2{color:var(--text-secondary)} .sm{font-size:var(--font-size-s)} .xs{font-size:var(--font-size-xs)}

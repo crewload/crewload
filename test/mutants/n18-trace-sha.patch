@@ -1,0 +1,8 @@
+--- a/packages/kit/tokens/tokens.css
++++ b/packages/kit/tokens/tokens.css
+@@ -1,4 +1,4 @@
+-/* Webappski design system tokens, extraction 2026-11-25. */
++/* Webappski design system tokens, extraction 2026-11-25, webappski@838ff9bb. */
+ :root {
+     --g-btn-radius: 8px;
+     --g-btn-weight: 500;
