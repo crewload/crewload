@@ -1,0 +1,11 @@
+--- a/test/scripts.test.ts
++++ b/test/scripts.test.ts
+@@ -389,7 +389,7 @@
+   // Written in pieces: this file must not contain the markers it looks for.
+   const markers = new RegExp(`\\.(on${'ly'}|ski${'p'}|to${'do'}|fix${'me'})\\b|ski${'pIf'}|run${'If'}|test\\.fa${'il'}\\b`);
+   // Where the tests live, and which files are code (a baseline image is never read as text).
+-  const DIRS = ['test', 'e2e', 'e2e-mock', 'packages/map/test', 'packages/kit/test'];
++  const DIRS = ['test', 'e2e', 'e2e-mock', 'packages/map/test'];
+   const CODE = /\.(ts|tsx|mjs|js|cjs)$/;
+ 
+   function find(dir: string): string[] {

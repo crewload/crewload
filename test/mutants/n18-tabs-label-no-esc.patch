@@ -1,0 +1,9 @@
+--- a/packages/kit/src/index.ts
++++ b/packages/kit/src/index.ts
+@@ -49,5 +49,5 @@
+   return `<header class="header"><div class="header-left">${left}</div><div class="header-right">${right}${themeSwitch()}</div></header>`;
+ }
+ export function tabs(items: readonly TabItem[], cur: string, label = 'Sections'): string {
+-  return `<nav class="aeo-tabs" aria-label="${esc(label)}">${items.map(([n, h]) => `<a class="aeo-tabs__tab${n === cur ? ' is-active' : ''}" href="${h}" data-keep${n === cur ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
++  return `<nav class="aeo-tabs" aria-label="${label}">${items.map(([n, h]) => `<a class="aeo-tabs__tab${n === cur ? ' is-active' : ''}" href="${h}" data-keep${n === cur ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
+ }

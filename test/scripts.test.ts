@@ -52,6 +52,14 @@ describe('check:invariants (S11)', () => {
     ['packages/map/src', 'packages/map/src/planted.ts'],
     ['packages/map/fixtures', 'packages/map/fixtures/planted.json'],
     ['packages/map/harness', 'packages/map/harness/planted.mjs'],
+    // N18 (G1): the screen kit is public surface as a whole.
+    ['packages/kit/src', 'packages/kit/src/planted.ts'],
+    ['packages/kit/styles', 'packages/kit/styles/planted.css'],
+    ['packages/kit/tokens', 'packages/kit/tokens/planted.json'],
+    ['packages/kit/harness', 'packages/kit/harness/planted.mjs'],
+    ['packages/kit/theme.js', 'packages/kit/theme.js'],
+    ['packages/kit/fonts/fonts.css', 'packages/kit/fonts/fonts.css'],
+    ['packages/kit/package.json', 'packages/kit/package.json'],
   ];
   for (const rule of RULES) {
     for (const [place, path] of places) {
@@ -73,6 +81,22 @@ describe('check:invariants (S11)', () => {
       'packages/map/harness/out/page.html': planted,
       'packages/map/harness/fonts/face.woff2': planted,
       'packages/map/harness/notes.bin': planted,
+    });
+    const result = node('check-invariants.mjs', dir);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
+  // N18 (G1): what the kit builds, its tests and its binary fonts are not read.
+  it('G1 does not read packages/kit/harness/out, dist, test, nor a font', () => {
+    const planted = 'say leaderboard here\n';
+    const dir = tree({
+      ...clean,
+      'packages/kit/src/ok.ts': 'export const x = 1;\n',
+      'packages/kit/harness/out/specimen.html': planted,
+      'packages/kit/dist/index.js': planted,
+      'packages/kit/test/planted.ts': planted,
+      'packages/kit/fonts/face.woff2': planted,
     });
     const result = node('check-invariants.mjs', dir);
     expect(result.stderr).toBe('');
@@ -365,7 +389,7 @@ describe('no skipped or focused tests (S20)', () => {
   // Written in pieces: this file must not contain the markers it looks for.
   const markers = new RegExp(`\\.(on${'ly'}|ski${'p'}|to${'do'}|fix${'me'})\\b|ski${'pIf'}|run${'If'}|test\\.fa${'il'}\\b`);
   // Where the tests live, and which files are code (a baseline image is never read as text).
-  const DIRS = ['test', 'e2e', 'e2e-mock', 'packages/map/test'];
+  const DIRS = ['test', 'e2e', 'e2e-mock', 'packages/map/test', 'packages/kit/test'];
   const CODE = /\.(ts|tsx|mjs|js|cjs)$/;
 
   function find(dir: string): string[] {
@@ -386,6 +410,10 @@ describe('no skipped or focused tests (S20)', () => {
   it('the real tree has a test directory and the Playwright one (the finder is not blind)', () => {
     expect(existsSync(join(root, 'test'))).toBe(true);
     expect(existsSync(join(root, 'e2e'))).toBe(true);
+  });
+  it('every directory of tests is read, the screen kit too (G2)', () => {
+    const dir = tree({ 'packages/kit/test/a.test.ts': `it.${'only'}('x', () => {});\n` });
+    expect(findAll(dir)).toHaveLength(1);
   });
   it('the finder sees a planted one (positive control)', () => {
     const dir = tree({ 'test/a.test.ts': `it.${'only'}('x', () => {});\n` });
@@ -409,5 +437,17 @@ describe('no skipped or focused tests (S20)', () => {
   });
   it('the config forbids focused tests', () => {
     expect(config.test?.allowOnly).toBe(false);
+  });
+});
+
+// N18 (G3): the package publishes only what its own src/ builds — the build of a module must not land in the root dist/.
+describe('the published code comes from src/ (G3)', () => {
+  it('every JavaScript file of the packed dist/ has its source under src/', () => {
+    const result = run('npm', ['pack', '--dry-run', '--json'], root, tempDir());
+    expect(result.status, result.stderr).toBe(0);
+    const [pack] = JSON.parse(result.stdout) as [{ files: { path: string }[] }];
+    const built = pack.files.map((f) => f.path).filter((p) => /^dist\/.+\.js$/.test(p));
+    expect(built.length).toBeGreaterThanOrEqual(1);
+    expect(built.filter((p) => !existsSync(join(root, p.replace(/^dist\//, 'src/').replace(/\.js$/, '.ts'))))).toEqual([]);
   });
 });

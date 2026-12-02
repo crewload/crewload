@@ -1,0 +1,11 @@
+--- a/packages/kit/src/index.ts
++++ b/packages/kit/src/index.ts
+@@ -27,7 +27,7 @@
+ export function btn(label: string, { v = 'primary', s = 'md', href = null, attrs = '' }: ButtonOptions = {}): string {
+   const cls = `wa-btn wa-btn--${v} wa-btn--${s}`;
+   const inner = `<span class="wa-btn__content">${label}</span>`;
+-  return href ? `<a class="${cls}" href="${href}" data-keep${attrs ? ' ' + attrs : ''}>${inner}</a>` : `<button type="button" class="${cls}"${attrs ? ' ' + attrs : ''}>${inner}</button>`;
++  return href ? `<a class="${cls}" href="${href}"${attrs ? ' ' + attrs : ''}>${inner}</a>` : `<button type="button" class="${cls}"${attrs ? ' ' + attrs : ''}>${inner}</button>`;
+ }
+ const BANNER_ICON: Record<BannerType, string> = {
+   warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>',

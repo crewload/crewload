@@ -18,15 +18,16 @@
   ],
   "scripts": {
     "prepare": "husky",
-    "build": "tsc -p tsconfig.build.json && npm run build:map",
+    "build": "tsc -p tsconfig.build.json && npm run build:map && npm run build:kit",
     "build:map": "tsc -p packages/map/tsconfig.build.json",
+    "build:kit": "tsc -p packages/kit/tsconfig.build.json",
     "pretest": "npm run build",
     "test": "vitest run",
     "pretest:net": "npm run build",
     "test:net": "vitest run --config vitest.net.config.ts",
     "test:e2e": "bash scripts/e2e-linux.sh",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit && tsc -p packages/map/tsconfig.json && tsc -p packages/map/tsconfig.test.json",
+    "typecheck": "tsc --noEmit && tsc -p packages/map/tsconfig.json && tsc -p packages/map/tsconfig.test.json && tsc -p packages/kit/tsconfig.json",
     "check:invariants": "node scripts/check-invariants.mjs",
     "check:pack": "node scripts/check-pack.mjs",
     "check:paths": "node scripts/check-path-coverage.mjs"

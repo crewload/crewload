@@ -1,0 +1,11 @@
+--- a/packages/kit/src/index.ts
++++ b/packages/kit/src/index.ts
+@@ -22,7 +22,7 @@
+ }
+ export type TabItem = readonly [name: string, href: string];
+ 
+-export const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
++export const esc = (s: unknown): string => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
+ 
+ export function btn(label: string, { v = 'primary', s = 'md', href = null, attrs = '' }: ButtonOptions = {}): string {
+   const cls = `wa-btn wa-btn--${v} wa-btn--${s}`;

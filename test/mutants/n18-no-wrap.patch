@@ -1,0 +1,11 @@
+--- a/packages/kit/src/index.ts
++++ b/packages/kit/src/index.ts
+@@ -36,7 +36,7 @@
+   info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>',
+ };
+ export function banner(type: BannerType, message: string, description = '', action = '', { role = 'status', attrs = '' }: BannerOptions = {}): string {
+-  return `<div class="portal-banner portal-banner--${type}" role="${role}"${attrs ? ' ' + attrs : ''}><span class="portal-banner__icon" aria-hidden="true">${BANNER_ICON[type]}</span><div class="portal-banner__body"><div class="portal-banner__message">${message}</div>${description ? `<div class="portal-banner__description">${description}</div>` : ''}${action ? `<div class="portal-banner__action">${action.replace(/class="wa-btn /g, 'class="wa-btn wa-btn--wrap ')}</div>` : ''}</div></div>`;
++  return `<div class="portal-banner portal-banner--${type}" role="${role}"${attrs ? ' ' + attrs : ''}><span class="portal-banner__icon" aria-hidden="true">${BANNER_ICON[type]}</span><div class="portal-banner__body"><div class="portal-banner__message">${message}</div>${description ? `<div class="portal-banner__description">${description}</div>` : ''}${action ? `<div class="portal-banner__action">${action.replace(/class="wa-btn /g, 'class="wa-btn ')}</div>` : ''}</div></div>`;
+ }
+ export const badge = (tone: BadgeTone, inner: string): string => `<span class="tfu-badge" data-tone="${tone}">${inner}</span>`;
+ export function aiHelp(title: string, id: string, prompt: string): string {

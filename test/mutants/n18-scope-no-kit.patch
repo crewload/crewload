@@ -1,0 +1,10 @@
+--- a/scripts/check-invariants.mjs
++++ b/scripts/check-invariants.mjs
+@@ -38,7 +38,6 @@
+ // Directories are walked, files are read as they are. Missing entries are skipped (the repository grows).
+ export const SCOPE = {
+   dirs: [
+-    'packages/kit',
+     'src',
+     'test/fixtures',
+     '.github/ISSUE_TEMPLATE',

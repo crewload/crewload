@@ -1,0 +1,11 @@
+--- a/packages/kit/tsconfig.build.json
++++ b/packages/kit/tsconfig.build.json
+@@ -3,7 +3,7 @@
+   "compilerOptions": {
+     "noEmit": false,
+     "rootDir": "src",
+-    "outDir": "dist",
++    "outDir": "../../dist/kit",
+     "declaration": true,
+     "sourceMap": false
+   },

@@ -1,0 +1,11 @@
+--- a/package.json
++++ b/package.json
+@@ -27,7 +27,7 @@
+     "test:net": "vitest run --config vitest.net.config.ts",
+     "test:e2e": "bash scripts/e2e-linux.sh",
+     "lint": "eslint .",
+-    "typecheck": "tsc --noEmit && tsc -p packages/map/tsconfig.json && tsc -p packages/map/tsconfig.test.json && tsc -p packages/kit/tsconfig.json",
++    "typecheck": "tsc --noEmit && tsc -p packages/map/tsconfig.json && tsc -p packages/map/tsconfig.test.json",
+     "check:invariants": "node scripts/check-invariants.mjs",
+     "check:pack": "node scripts/check-pack.mjs",
+     "check:paths": "node scripts/check-path-coverage.mjs"

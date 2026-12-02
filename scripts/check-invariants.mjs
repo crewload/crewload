@@ -38,6 +38,7 @@ export const RULES = [
 // Directories are walked, files are read as they are. Missing entries are skipped (the repository grows).
 export const SCOPE = {
   dirs: [
+    'packages/kit',
     'src',
     'test/fixtures',
     '.github/ISSUE_TEMPLATE',
@@ -46,8 +47,8 @@ export const SCOPE = {
     'packages/map/harness',
   ],
   files: ['README.md', 'package.json', 'SECURITY.md'],
-  // Not source: pages the stand builds.
-  skip: ['packages/map/harness/out'],
+  // Not source: pages the stands build, the built screen kit and its tests.
+  skip: ['packages/map/harness/out', 'packages/kit/harness/out', 'packages/kit/dist', 'packages/kit/test'],
   // Under `packages/` only these kinds are read (a font or an unknown file is not text of the product).
   packagesText: ['.ts', '.mjs', '.js', '.json', '.html', '.css', '.md'],
 };

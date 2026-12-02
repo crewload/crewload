@@ -1,0 +1,10 @@
+--- a/packages/kit/src/index.ts
++++ b/packages/kit/src/index.ts
+@@ -1,6 +1,7 @@
+ // The markup helpers of the screens of Crewload: one home for buttons, banners, badges, code blocks, the header and the tabs.
+ // The helpers return HTML as a string. Only `esc`, `aiHelp` (its prompt) and `tabs` (its label) escape; the other
+ // arguments are markup of the caller and must be escaped by the caller.
++import '../../map/src/index.js';
+ export type ButtonVariant = 'primary' | 'accent-outline' | 'neutral-outline';
+ export type ButtonSize = 'sm' | 'md';
+ export interface ButtonOptions {

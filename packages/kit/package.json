@@ -1,0 +1,10 @@
+{
+  "name": "@crewload/kit",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "The screen kit of Crewload: shared markup helpers, styles, theme script, tokens and fonts. Plain browser code, no Node API.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts"
+}

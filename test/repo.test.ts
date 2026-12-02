@@ -133,6 +133,10 @@ describe('manifest (S17)', () => {
       'packages/map/harness/build.mjs',
       'packages/map/harness/fonts/OFL.txt',
       'packages/map/harness/fonts/PROVENANCE.json',
+      'packages/kit/package.json',
+      'packages/kit/tsconfig.json',
+      'packages/kit/tsconfig.build.json',
+      'packages/kit/src/index.ts',
       'test/e2e-script.test.ts',
       'test/net-guard.mjs',
       'package-lock.json',
@@ -148,6 +152,17 @@ describe('manifest (S17)', () => {
       expect(file).not.toMatch(/^(dist|node_modules|coverage)\//);
       expect(file).not.toMatch(/(^|\/)\.env/);
       expect(file).not.toMatch(/\.log$/);
+    }
+  });
+  it('builds and type-checks the screen kit, and ignores its built pages (G4)', () => {
+    const scripts = readPackage().scripts as Record<string, string>;
+    expect(scripts.build).toContain('build:kit');
+    expect(scripts['build:kit']).toContain('packages/kit/tsconfig.build.json');
+    expect(scripts.typecheck).toContain('packages/kit/tsconfig.json');
+    expect(git(['check-ignore', '-q', 'packages/kit/harness/out/specimen.html']).status).toBe(0);
+    for (const path of ['packages/kit/src/index.ts', 'packages/kit/package.json']) {
+      expect(existsSync(join(root, path)), path).toBe(true);
+      expect(git(['check-ignore', '-q', path]).status, path).toBe(1);
     }
   });
   it('ignores the same things (a patch under test/mutants is not swallowed by .gitignore)', () => {

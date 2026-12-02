@@ -1,0 +1,347 @@
+[
+  {
+    "fn": "btn",
+    "args": [
+      "Open",
+      {
+        "v": "primary",
+        "s": "sm"
+      }
+    ],
+    "expected": "<button type=\"button\" class=\"wa-btn wa-btn--primary wa-btn--sm\"><span class=\"wa-btn__content\">Open</span></button>"
+  },
+  {
+    "fn": "btn",
+    "args": [
+      "Open",
+      {
+        "v": "primary",
+        "s": "md"
+      }
+    ],
+    "expected": "<button type=\"button\" class=\"wa-btn wa-btn--primary wa-btn--md\"><span class=\"wa-btn__content\">Open</span></button>"
+  },
+  {
+    "fn": "btn",
+    "args": [
+      "Open",
+      {
+        "v": "accent-outline",
+        "s": "sm"
+      }
+    ],
+    "expected": "<button type=\"button\" class=\"wa-btn wa-btn--accent-outline wa-btn--sm\"><span class=\"wa-btn__content\">Open</span></button>"
+  },
+  {
+    "fn": "btn",
+    "args": [
+      "Open",
+      {
+        "v": "accent-outline",
+        "s": "md"
+      }
+    ],
+    "expected": "<button type=\"button\" class=\"wa-btn wa-btn--accent-outline wa-btn--md\"><span class=\"wa-btn__content\">Open</span></button>"
+  },
+  {
+    "fn": "btn",
+    "args": [
+      "Open",
+      {
+        "v": "neutral-outline",
+        "s": "sm"
+      }
+    ],
+    "expected": "<button type=\"button\" class=\"wa-btn wa-btn--neutral-outline wa-btn--sm\"><span class=\"wa-btn__content\">Open</span></button>"
+  },
+  {
+    "fn": "btn",
+    "args": [
+      "Open",
+      {
+        "v": "neutral-outline",
+        "s": "md"
+      }
+    ],
+    "expected": "<button type=\"button\" class=\"wa-btn wa-btn--neutral-outline wa-btn--md\"><span class=\"wa-btn__content\">Open</span></button>"
+  },
+  {
+    "fn": "btn",
+    "args": [
+      "Open"
+    ],
+    "expected": "<button type=\"button\" class=\"wa-btn wa-btn--primary wa-btn--md\"><span class=\"wa-btn__content\">Open</span></button>"
+  },
+  {
+    "fn": "btn",
+    "args": [
+      "Docs",
+      {
+        "href": "/docs"
+      }
+    ],
+    "expected": "<a class=\"wa-btn wa-btn--primary wa-btn--md\" href=\"/docs\" data-keep><span class=\"wa-btn__content\">Docs</span></a>"
+  },
+  {
+    "fn": "btn",
+    "args": [
+      "Docs",
+      {
+        "href": "/docs",
+        "attrs": "data-x=\"1\""
+      }
+    ],
+    "expected": "<a class=\"wa-btn wa-btn--primary wa-btn--md\" href=\"/docs\" data-keep data-x=\"1\"><span class=\"wa-btn__content\">Docs</span></a>"
+  },
+  {
+    "fn": "btn",
+    "args": [
+      "Copy",
+      {
+        "attrs": "data-copy=\"a\""
+      }
+    ],
+    "expected": "<button type=\"button\" class=\"wa-btn wa-btn--primary wa-btn--md\" data-copy=\"a\"><span class=\"wa-btn__content\">Copy</span></button>"
+  },
+  {
+    "fn": "banner",
+    "args": [
+      "warning",
+      "Message"
+    ],
+    "expected": "<div class=\"portal-banner portal-banner--warning\" role=\"status\"><span class=\"portal-banner__icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3 2.5 20h19L12 3Z\"/><path d=\"M12 10v4.5M12 17.5v.01\"/></svg></span><div class=\"portal-banner__body\"><div class=\"portal-banner__message\">Message</div></div></div>"
+  },
+  {
+    "fn": "banner",
+    "args": [
+      "error",
+      "Message"
+    ],
+    "expected": "<div class=\"portal-banner portal-banner--error\" role=\"status\"><span class=\"portal-banner__icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m9 9 6 6M15 9l-6 6\"/></svg></span><div class=\"portal-banner__body\"><div class=\"portal-banner__message\">Message</div></div></div>"
+  },
+  {
+    "fn": "banner",
+    "args": [
+      "success",
+      "Message"
+    ],
+    "expected": "<div class=\"portal-banner portal-banner--success\" role=\"status\"><span class=\"portal-banner__icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8 12.5 2.8 2.8L16.5 9.5\"/></svg></span><div class=\"portal-banner__body\"><div class=\"portal-banner__message\">Message</div></div></div>"
+  },
+  {
+    "fn": "banner",
+    "args": [
+      "info",
+      "Message"
+    ],
+    "expected": "<div class=\"portal-banner portal-banner--info\" role=\"status\"><span class=\"portal-banner__icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v6M12 7.5v.01\"/></svg></span><div class=\"portal-banner__body\"><div class=\"portal-banner__message\">Message</div></div></div>"
+  },
+  {
+    "fn": "banner",
+    "args": [
+      "warning",
+      "Message",
+      "Description"
+    ],
+    "expected": "<div class=\"portal-banner portal-banner--warning\" role=\"status\"><span class=\"portal-banner__icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3 2.5 20h19L12 3Z\"/><path d=\"M12 10v4.5M12 17.5v.01\"/></svg></span><div class=\"portal-banner__body\"><div class=\"portal-banner__message\">Message</div><div class=\"portal-banner__description\">Description</div></div></div>"
+  },
+  {
+    "fn": "banner",
+    "args": [
+      "error",
+      "Message",
+      "",
+      "<button type=\"button\" class=\"wa-btn wa-btn--neutral-outline wa-btn--sm\"><span class=\"wa-btn__content\">Retry</span></button>"
+    ],
+    "expected": "<div class=\"portal-banner portal-banner--error\" role=\"status\"><span class=\"portal-banner__icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m9 9 6 6M15 9l-6 6\"/></svg></span><div class=\"portal-banner__body\"><div class=\"portal-banner__message\">Message</div><div class=\"portal-banner__action\"><button type=\"button\" class=\"wa-btn wa-btn--wrap wa-btn--neutral-outline wa-btn--sm\"><span class=\"wa-btn__content\">Retry</span></button></div></div></div>"
+  },
+  {
+    "fn": "banner",
+    "args": [
+      "info",
+      "Message",
+      "Description",
+      "<button type=\"button\" class=\"wa-btn wa-btn--neutral-outline wa-btn--sm\"><span class=\"wa-btn__content\">Retry</span></button><button type=\"button\" class=\"wa-btn wa-btn--neutral-outline wa-btn--sm\"><span class=\"wa-btn__content\">Retry</span></button>"
+    ],
+    "expected": "<div class=\"portal-banner portal-banner--info\" role=\"status\"><span class=\"portal-banner__icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v6M12 7.5v.01\"/></svg></span><div class=\"portal-banner__body\"><div class=\"portal-banner__message\">Message</div><div class=\"portal-banner__description\">Description</div><div class=\"portal-banner__action\"><button type=\"button\" class=\"wa-btn wa-btn--wrap wa-btn--neutral-outline wa-btn--sm\"><span class=\"wa-btn__content\">Retry</span></button><button type=\"button\" class=\"wa-btn wa-btn--wrap wa-btn--neutral-outline wa-btn--sm\"><span class=\"wa-btn__content\">Retry</span></button></div></div></div>"
+  },
+  {
+    "fn": "banner",
+    "args": [
+      "success",
+      "Message",
+      "",
+      "",
+      {
+        "role": "alert",
+        "attrs": "id=\"b1\""
+      }
+    ],
+    "expected": "<div class=\"portal-banner portal-banner--success\" role=\"alert\" id=\"b1\"><span class=\"portal-banner__icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8 12.5 2.8 2.8L16.5 9.5\"/></svg></span><div class=\"portal-banner__body\"><div class=\"portal-banner__message\">Message</div></div></div>"
+  },
+  {
+    "fn": "badge",
+    "args": [
+      "neutral",
+      "<b>3</b> open"
+    ],
+    "expected": "<span class=\"tfu-badge\" data-tone=\"neutral\"><b>3</b> open</span>"
+  },
+  {
+    "fn": "badge",
+    "args": [
+      "ok",
+      "<b>3</b> open"
+    ],
+    "expected": "<span class=\"tfu-badge\" data-tone=\"ok\"><b>3</b> open</span>"
+  },
+  {
+    "fn": "badge",
+    "args": [
+      "warn",
+      "<b>3</b> open"
+    ],
+    "expected": "<span class=\"tfu-badge\" data-tone=\"warn\"><b>3</b> open</span>"
+  },
+  {
+    "fn": "badge",
+    "args": [
+      "fail",
+      "<b>3</b> open"
+    ],
+    "expected": "<span class=\"tfu-badge\" data-tone=\"fail\"><b>3</b> open</span>"
+  },
+  {
+    "fn": "badge",
+    "args": [
+      "run",
+      "<b>3</b> open"
+    ],
+    "expected": "<span class=\"tfu-badge\" data-tone=\"run\"><b>3</b> open</span>"
+  },
+  {
+    "fn": "codeBlock",
+    "args": [
+      "npm i"
+    ],
+    "expected": "<div class=\"portal-code-block\"><pre>npm i</pre></div>"
+  },
+  {
+    "fn": "codeBlock",
+    "args": [
+      "npm i",
+      {
+        "id": "c1"
+      }
+    ],
+    "expected": "<div class=\"portal-code-block\"><pre id=\"c1\">npm i</pre></div>"
+  },
+  {
+    "fn": "codeBlock",
+    "args": [
+      "npm i",
+      {
+        "prose": true
+      }
+    ],
+    "expected": "<div class=\"portal-code-block portal-code-block--prose\"><pre>npm i</pre></div>"
+  },
+  {
+    "fn": "codeBlock",
+    "args": [
+      "npm i",
+      {
+        "cls": "extra"
+      }
+    ],
+    "expected": "<div class=\"portal-code-block extra\"><pre>npm i</pre></div>"
+  },
+  {
+    "fn": "codeBlock",
+    "args": [
+      "npm i",
+      {
+        "id": "c2",
+        "prose": true,
+        "cls": "extra"
+      }
+    ],
+    "expected": "<div class=\"portal-code-block portal-code-block--prose extra\"><pre id=\"c2\">npm i</pre></div>"
+  },
+  {
+    "fn": "aiHelp",
+    "args": [
+      "Ask your assistant",
+      "p1",
+      "Say <b> & \"quote\" ' it"
+    ],
+    "expected": "<details class=\"ai-help__box\"><summary class=\"ai-help__summary\"><span class=\"ai-help__icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z\"/><path d=\"M9 10.5h6M9 14h4\"/></svg></span><span class=\"ai-help__heads\"><span class=\"ai-help__title\">Ask your assistant</span></span><svg class=\"ai-help__chev\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></summary><div class=\"ai-help__body\"><div class=\"portal-code-block portal-code-block--prose\"><pre id=\"p1\">Say &lt;b&gt; &amp; &quot;quote&quot; ' it</pre></div><button type=\"button\" class=\"wa-btn wa-btn--neutral-outline wa-btn--sm\" data-copy=\"p1\"><span class=\"wa-btn__content\">Copy prompt</span></button></div></details>"
+  },
+  {
+    "fn": "themeSwitch",
+    "args": [],
+    "expected": "<button type=\"button\" class=\"theme-switcher\" role=\"switch\" aria-checked=\"false\" aria-label=\"Dark theme\" data-theme-switch></button>"
+  },
+  {
+    "fn": "siteHeader",
+    "args": [
+      "Crewload"
+    ],
+    "expected": "<header class=\"header\"><div class=\"header-left\">Crewload</div><div class=\"header-right\"><button type=\"button\" class=\"theme-switcher\" role=\"switch\" aria-checked=\"false\" aria-label=\"Dark theme\" data-theme-switch></button></div></header>"
+  },
+  {
+    "fn": "siteHeader",
+    "args": [
+      "Crewload",
+      "<span>quiet</span>"
+    ],
+    "expected": "<header class=\"header\"><div class=\"header-left\">Crewload</div><div class=\"header-right\"><span>quiet</span><button type=\"button\" class=\"theme-switcher\" role=\"switch\" aria-checked=\"false\" aria-label=\"Dark theme\" data-theme-switch></button></div></header>"
+  },
+  {
+    "fn": "tabs",
+    "args": [
+      [
+        [
+          "Map",
+          "map.html"
+        ],
+        [
+          "Queue",
+          "queue.html"
+        ]
+      ],
+      "Map"
+    ],
+    "expected": "<nav class=\"aeo-tabs\" aria-label=\"Sections\"><a class=\"aeo-tabs__tab is-active\" href=\"map.html\" data-keep aria-current=\"page\">Map</a><a class=\"aeo-tabs__tab\" href=\"queue.html\" data-keep>Queue</a></nav>"
+  },
+  {
+    "fn": "tabs",
+    "args": [
+      [
+        [
+          "Map",
+          "map.html"
+        ],
+        [
+          "Queue",
+          "queue.html"
+        ]
+      ],
+      "None"
+    ],
+    "expected": "<nav class=\"aeo-tabs\" aria-label=\"Sections\"><a class=\"aeo-tabs__tab\" href=\"map.html\" data-keep>Map</a><a class=\"aeo-tabs__tab\" href=\"queue.html\" data-keep>Queue</a></nav>"
+  },
+  {
+    "fn": "tabs",
+    "args": [
+      [
+        [
+          "Map",
+          "map.html"
+        ]
+      ],
+      "Map",
+      "Screens & \"views\""
+    ],
+    "expected": "<nav class=\"aeo-tabs\" aria-label=\"Screens &amp; &quot;views&quot;\"><a class=\"aeo-tabs__tab is-active\" href=\"map.html\" data-keep aria-current=\"page\">Map</a></nav>"
+  }
+]
