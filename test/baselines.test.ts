@@ -17,6 +17,7 @@ import {
   type FixtureFile,
   type MockProvenance,
 } from '../e2e/map-contract.js';
+import { KIT_FONTS_DIR } from '../e2e/kit-contract.js';
 import { readText, root } from './helpers.js';
 
 // S8d: the baselines of the mock are the oracle of the stand (S1, S1b, S1d), so they are guarded like code: every PNG is the one the
@@ -137,10 +138,16 @@ describe('the open window of the mock (S8d, N4-29)', () => {
 });
 
 describe('the fonts of the stand (S8d)', () => {
-  const dir = join(root, 'packages/map/harness/fonts');
+  const dir = join(root, KIT_FONTS_DIR);
   it('every font file is at most 300 KB, and the licence of the fonts lies beside them', () => {
+    expect(existsSync(dir), `${KIT_FONTS_DIR}: the fonts live in the screen kit`).toBe(true);
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.woff2'))) expect(statSync(join(dir, file)).size, file).toBeLessThanOrEqual(300_000);
     expect(existsSync(join(dir, 'OFL.txt'))).toBe(true);
+  });
+  it('the shot of the mock takes the folder of the fonts from that constant, not from a path of its own (G5)', () => {
+    const spec = readText('e2e-mock/shoot-mock.spec.ts');
+    expect(spec).toMatch(/import \{[^}]*KIT_FONTS_DIR[^}]*\} from '\.\.\/e2e\/kit-contract\.js'/);
+    expect(spec).not.toMatch(/packages\/[\w/]*fonts/);
   });
 });
 

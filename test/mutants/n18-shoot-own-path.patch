@@ -1,0 +1,11 @@
+--- a/e2e-mock/shoot-mock.spec.ts
++++ b/e2e-mock/shoot-mock.spec.ts
+@@ -23,7 +23,7 @@
+ // The mode `--shoot-mock` of scripts/e2e-linux.sh: it shoots the picture of every page of the accepted mock in both themes and writes
+ // the baselines the stand is compared with (e2e/__baselines__/mock) and PROVENANCE.json beside them. The mock is read-only in the
+ // container; its Google font request is answered with the font files of the repository, and any other request outside is blocked and red.
+-const FONTS_DIR = KIT_FONTS_DIR;
++const FONTS_DIR = 'packages/map/harness/fonts';
+ const sha256 = (data: Buffer | string): string => createHash('sha256').update(data).digest('hex');
+ 
+ const mockDir = process.env[MOCK_DIR_ENV];

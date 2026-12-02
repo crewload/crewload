@@ -131,8 +131,8 @@ describe('manifest (S17)', () => {
       'playwright.config.ts',
       'e2e/map-stand.spec.ts',
       'packages/map/harness/build.mjs',
-      'packages/map/harness/fonts/OFL.txt',
-      'packages/map/harness/fonts/PROVENANCE.json',
+      'packages/kit/fonts/OFL.txt',
+      'packages/kit/fonts/PROVENANCE.json',
       'packages/kit/package.json',
       'packages/kit/tsconfig.json',
       'packages/kit/tsconfig.build.json',
@@ -182,7 +182,8 @@ describe('manifest (S17)', () => {
   it('ignores the pages the stand builds, never the fonts it builds them from', () => {
     expect(git(['check-ignore', '-q', 'packages/map/harness/out/fonts.html']).status).toBe(0);
     expect(git(['check-ignore', '-q', 'packages/map/harness/out/manifest.json']).status).toBe(0);
-    for (const path of ['packages/map/harness/fonts/montserrat-latin.woff2', 'packages/map/harness/fonts/fonts.css', 'packages/map/harness/build.mjs']) {
+    for (const path of ['packages/kit/fonts/montserrat-latin.woff2', 'packages/kit/fonts/fonts.css', 'packages/map/harness/build.mjs']) {
+      expect(existsSync(join(root, path)), path).toBe(true);
       expect(git(['check-ignore', '-q', path]).status, path).toBe(1);
     }
   });

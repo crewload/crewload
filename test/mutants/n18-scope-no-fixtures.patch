@@ -1,0 +1,10 @@
+--- a/scripts/check-invariants.mjs
++++ b/scripts/check-invariants.mjs
+@@ -39,7 +39,6 @@
+ export const SCOPE = {
+   dirs: [
+     'packages/kit',
+-    'packages/kit/test/fixtures',
+     'src',
+     'test/fixtures',
+     '.github/ISSUE_TEMPLATE',

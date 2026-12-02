@@ -39,6 +39,7 @@ export const RULES = [
 export const SCOPE = {
   dirs: [
     'packages/kit',
+    'packages/kit/test/fixtures',
     'src',
     'test/fixtures',
     '.github/ISSUE_TEMPLATE',

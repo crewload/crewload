@@ -18,11 +18,12 @@ import {
   type MockShot,
   type MockWindowShot,
 } from '../e2e/map-contract.js';
+import { KIT_FONTS_DIR } from '../e2e/kit-contract.js';
 
 // The mode `--shoot-mock` of scripts/e2e-linux.sh: it shoots the picture of every page of the accepted mock in both themes and writes
 // the baselines the stand is compared with (e2e/__baselines__/mock) and PROVENANCE.json beside them. The mock is read-only in the
 // container; its Google font request is answered with the font files of the repository, and any other request outside is blocked and red.
-const FONTS_DIR = 'packages/map/harness/fonts';
+const FONTS_DIR = KIT_FONTS_DIR;
 const sha256 = (data: Buffer | string): string => createHash('sha256').update(data).digest('hex');
 
 const mockDir = process.env[MOCK_DIR_ENV];

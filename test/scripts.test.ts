@@ -54,6 +54,7 @@ describe('check:invariants (S11)', () => {
     ['packages/map/harness', 'packages/map/harness/planted.mjs'],
     // N18 (G1): the screen kit is public surface as a whole.
     ['packages/kit/src', 'packages/kit/src/planted.ts'],
+    ['packages/kit/test/fixtures', 'packages/kit/test/fixtures/planted.json'],
     ['packages/kit/styles', 'packages/kit/styles/planted.css'],
     ['packages/kit/tokens', 'packages/kit/tokens/planted.json'],
     ['packages/kit/harness', 'packages/kit/harness/planted.mjs'],

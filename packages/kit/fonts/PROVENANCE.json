@@ -1,0 +1,21 @@
+{
+  "note": "The latin subset of the two families as served for the accepted mock: both are variable fonts, one file per subset for all weights. The mock pages use no character outside this subset except box-drawing and the approximation sign, which no subset of either family covers; a system fallback draws them. fonts.css holds the latin @font-face rules, with url() pointing at the files here.",
+  "fetched": "2026-11-30",
+  "license": "SIL Open Font License 1.1, see OFL.txt",
+  "files": {
+    "montserrat-latin.woff2": {
+      "family": "Montserrat",
+      "version": "v31",
+      "weights": "400-700 (variable)",
+      "bytes": 35508,
+      "sha256": "6438d7b8ea9c7c3992d5e2fd2afdb1ff948570a3ef0bedae76247b51632960ba"
+    },
+    "jetbrains-mono-latin.woff2": {
+      "family": "JetBrains Mono",
+      "version": "v24",
+      "weights": "400-500 (variable)",
+      "bytes": 31340,
+      "sha256": "2c32b9b3ee358c119e210f6f5195f9bd34894d78a785ff2e95d60e718e400af4"
+    }
+  }
+}

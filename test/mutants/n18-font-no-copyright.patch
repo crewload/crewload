@@ -1,0 +1,10 @@
+--- a/packages/kit/fonts/OFL.txt
++++ b/packages/kit/fonts/OFL.txt
+@@ -96,7 +96,6 @@
+ 
+ === JetBrains Mono (https://github.com/JetBrains/JetBrainsMono/blob/master/OFL.txt, fetched 2026-11-30) ===
+ 
+-Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+ 
+ This Font Software is licensed under the SIL Open Font License, Version 1.1.
+ This license is copied below, and is also available with a FAQ at:

@@ -15,7 +15,8 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
-const FONTS_DIR = join(HERE, 'fonts');
+// The fonts have one home, the screen kit.
+const FONTS_DIR = resolve(HERE, '..', '..', 'kit', 'fonts');
 const MAP_DIR = resolve(HERE, '..');
 
 // The one script of a map page. It runs at the end of the body, before the first paint, and does one thing: when the address carries `w` as

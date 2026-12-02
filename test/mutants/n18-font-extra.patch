@@ -1,0 +1,6 @@
+diff --git a/packages/kit/fonts/extra.woff2 b/packages/kit/fonts/extra.woff2
+new file mode 100644
+--- /dev/null
++++ b/packages/kit/fonts/extra.woff2
+@@ -0,0 +1 @@
++not a font
