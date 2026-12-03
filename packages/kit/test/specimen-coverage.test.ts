@@ -36,6 +36,7 @@ describe('the specimen of the screen kit (K9)', () => {
       ]),
     ) as unknown as typeof helpers;
     (await load())(spied);
-    expect([...called].sort()).toEqual(Object.keys(helpers).sort());
+    // the specimen is the body of a page: the shell around it is not a thing it draws
+    expect([...called].sort()).toEqual(Object.keys(helpers).filter((k) => k !== 'page').sort());
   });
 });

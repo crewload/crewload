@@ -1,5 +1,5 @@
 // The markup helpers of the screens of Crewload: one home for buttons, banners, badges, code blocks, the header and the tabs.
-// The helpers return HTML as a string. Only `esc`, `aiHelp` (its prompt) and `tabs` (its label) escape; the other
+// The helpers return HTML as a string. Only `esc`, `aiHelp` (its prompt), `tabs` (its label) and `page` (its title) escape; the other
 // arguments are markup of the caller and must be escaped by the caller.
 export type ButtonVariant = 'primary' | 'accent-outline' | 'neutral-outline';
 export type ButtonSize = 'sm' | 'md';
@@ -21,6 +21,13 @@ export interface CodeBlockOptions {
   cls?: string;
 }
 export type TabItem = readonly [name: string, href: string];
+export interface PageOptions {
+  title: string;
+  body: string;
+  bodyAttrs?: string;
+  styles: string;
+  themeScript: string;
+}
 
 export const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 
@@ -50,4 +57,17 @@ export function siteHeader(left: string, right = ''): string {
 }
 export function tabs(items: readonly TabItem[], cur: string, label = 'Sections'): string {
   return `<nav class="aeo-tabs" aria-label="${esc(label)}">${items.map(([n, h]) => `<a class="aeo-tabs__tab${n === cur ? ' is-active' : ''}" href="${h}" data-keep${n === cur ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
+}
+// The shell of a page. The theme script runs in the head, before the first paint; the sheets (fonts, tokens, resets,
+// base, then the host's own) come as one string in the order the caller chose, so the page asks nothing from outside.
+export function page({ title, body, bodyAttrs = '', styles, themeScript }: PageOptions): string {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<script>${themeScript}</script>
+<style>${styles}</style></head>
+<body${bodyAttrs ? ' ' + bodyAttrs : ''}>
+${body}
+</body></html>
+`;
 }

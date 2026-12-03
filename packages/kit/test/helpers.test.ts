@@ -1,4 +1,5 @@
-// K1: every branch of the markup helpers, against the literal output held in fixtures/helpers.json.
+// K1: every branch of the markup helpers, against the literal output held in fixtures/helpers.json. The shell of a page
+// has its own test (K2, page.test.ts).
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +11,7 @@ const cases = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url
 
 describe('markup helpers (K1)', () => {
   it('covers every helper of the kit', () => {
-    expect([...new Set(cases.map((c) => c.fn))].sort()).toEqual(Object.keys(kit).filter((k) => k !== 'esc').sort());
+    expect([...new Set(cases.map((c) => c.fn))].sort()).toEqual(Object.keys(kit).filter((k) => k !== 'esc' && k !== 'page').sort());
   });
 
   for (const [index, { fn, args, expected }] of cases.entries()) {
