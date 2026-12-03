@@ -1,0 +1,10 @@
+--- a/packages/kit/theme.js
++++ b/packages/kit/theme.js
+@@ -48,7 +48,6 @@
+     const quiet = D.querySelectorAll('.cl-qw');
+     quiet.forEach((line) => {
+       line.addEventListener('mouseleave', () => line.classList.remove('off'));
+-      line.addEventListener('focusout', () => line.classList.remove('off'));
+     });
+     D.addEventListener('keydown', (event) => {
+       if (event.key === 'Escape') quiet.forEach((line) => line.classList.add('off'));

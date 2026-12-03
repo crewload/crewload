@@ -1,0 +1,10 @@
+--- a/packages/kit/theme.js
++++ b/packages/kit/theme.js
+@@ -27,7 +27,6 @@
+       const url = new URL(location.href);
+       url.searchParams.set('theme', current());
+       history.replaceState(null, '', url.href);
+-      keep();
+       sync();
+     }));
+     system.addEventListener('change', () => {

@@ -1,0 +1,10 @@
+--- a/packages/kit/theme.js
++++ b/packages/kit/theme.js
+@@ -20,7 +20,6 @@
+       a.href = url.href;
+     });
+     if (chosen) keep();
+-    sync();
+     switches.forEach((b) => b.addEventListener('click', () => {
+       chosen = true;
+       R.setAttribute('data-theme', current() === 'dark' ? 'light' : 'dark');

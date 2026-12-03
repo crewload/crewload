@@ -1,0 +1,10 @@
+--- a/packages/kit/theme.js
++++ b/packages/kit/theme.js
+@@ -47,7 +47,6 @@
+     // a quiet line closed by Escape stays closed until the pointer or the focus leaves it
+     const quiet = D.querySelectorAll('.cl-qw');
+     quiet.forEach((line) => {
+-      line.addEventListener('mouseleave', () => line.classList.remove('off'));
+       line.addEventListener('focusout', () => line.classList.remove('off'));
+     });
+     D.addEventListener('keydown', (event) => {

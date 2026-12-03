@@ -1,0 +1,11 @@
+--- a/packages/kit/theme.js
++++ b/packages/kit/theme.js
+@@ -13,7 +13,7 @@
+   function ready() {
+     const switches = D.querySelectorAll('[data-theme-switch]');
+     const current = () => R.getAttribute('data-theme');
+-    const sync = () => switches.forEach((b) => b.setAttribute('aria-checked', String(current() === 'dark')));
++    const sync = () => switches[0] && switches[0].setAttribute('aria-checked', String(current() === 'dark'));
+     const keep = () => D.querySelectorAll('a[data-keep]').forEach((a) => {
+       const url = new URL(a.getAttribute('href'), location.href);
+       url.searchParams.set('theme', current());

@@ -1,0 +1,11 @@
+--- a/packages/kit/theme.js
++++ b/packages/kit/theme.js
+@@ -37,7 +37,7 @@
+     });
+ 
+     D.querySelectorAll('.cl-switch[role=switch]').forEach((b) => b.addEventListener('click', () => {
+-      b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
++      b.setAttribute('aria-checked', 'true');
+     }));
+     D.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => {
+       const text = D.getElementById(b.getAttribute('data-copy'));

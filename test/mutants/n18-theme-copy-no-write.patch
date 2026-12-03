@@ -1,0 +1,10 @@
+--- a/packages/kit/theme.js
++++ b/packages/kit/theme.js
+@@ -41,7 +41,6 @@
+     }));
+     D.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => {
+       const text = D.getElementById(b.getAttribute('data-copy'));
+-      if (text && navigator.clipboard) navigator.clipboard.writeText(text.innerText).catch(() => {});
+       (b.querySelector('.wa-btn__content') || b).textContent = 'Copied';
+     }));
+     // a quiet line closed by Escape stays closed until the pointer or the focus leaves it

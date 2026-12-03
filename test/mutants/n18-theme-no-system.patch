@@ -1,0 +1,11 @@
+--- a/packages/kit/theme.js
++++ b/packages/kit/theme.js
+@@ -5,7 +5,7 @@
+   const R = D.documentElement;
+   const query = new URLSearchParams(location.search).get('theme');
+   const system = window.matchMedia('(prefers-color-scheme: dark)');
+-  const systemTheme = () => (system.matches ? 'dark' : 'light');
++  const systemTheme = () => 'light';
+   // A theme the reader chose (by the address or by a click) goes with the kept links and no longer follows the system.
+   let chosen = query === 'light' || query === 'dark';
+   R.setAttribute('data-theme', chosen ? query : systemTheme());

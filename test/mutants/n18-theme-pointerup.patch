@@ -1,0 +1,11 @@
+--- a/packages/kit/theme.js
++++ b/packages/kit/theme.js
+@@ -21,7 +21,7 @@
+     });
+     if (chosen) keep();
+     sync();
+-    switches.forEach((b) => b.addEventListener('click', () => {
++    switches.forEach((b) => b.addEventListener('pointerup', () => {
+       chosen = true;
+       R.setAttribute('data-theme', current() === 'dark' ? 'light' : 'dark');
+       const url = new URL(location.href);

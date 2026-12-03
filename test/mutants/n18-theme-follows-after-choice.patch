@@ -1,0 +1,10 @@
+--- a/packages/kit/theme.js
++++ b/packages/kit/theme.js
+@@ -31,7 +31,6 @@
+       sync();
+     }));
+     system.addEventListener('change', () => {
+-      if (chosen) return;
+       R.setAttribute('data-theme', systemTheme());
+       sync();
+     });

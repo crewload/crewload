@@ -1,0 +1,11 @@
+--- a/packages/kit/theme.js
++++ b/packages/kit/theme.js
+@@ -51,7 +51,7 @@
+       line.addEventListener('focusout', () => line.classList.remove('off'));
+     });
+     D.addEventListener('keydown', (event) => {
+-      if (event.key === 'Escape') quiet.forEach((line) => line.classList.add('off'));
++      if (event.key === 'Esc') quiet.forEach((line) => line.classList.add('off'));
+     });
+   }
+ 
