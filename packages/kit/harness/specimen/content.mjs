@@ -46,7 +46,7 @@ ${aiHelp('Stuck? Ask your own AI', 'prompt-1', 'I see <an error> when I start "c
   const lists = `<section class="portal-card stack"><h3>Lists</h3>
 <ul class="cl-list"><li><button type="button" class="cl-lk">A line that is a button</button></li><li><span class="t2 sm">A second, quieter line</span> <code>code</code></li></ul>
 <ul class="cl-notdo"><li>${DOT}<span>A thing the product does not do.</span></li><li>${DOT}<span>Another one.</span></li></ul>
-<div><div class="cl-sig"><div><span class="mono t2 sm">AB-1</span> <span>A signal</span></div><a href="${SELF}" data-keep>open</a></div><div class="cl-sig"><div><span class="mono t2 sm">AB-2</span> <span>A second signal</span></div><span class="t2 xs">2 days</span></div></div>
+<div><div class="cl-sig"><div><span class="mono t2 sm">AB-1</span> <span>A signal</span></div><span class="t2 xs">open</span></div><div class="cl-sig"><div><span class="mono t2 sm">AB-2</span> <span>A second signal</span></div><span class="t2 xs">2 days</span></div></div>
 <dl class="cl-dl"><dt>Folder</dt><dd>shop/web</dd><dt>Model</dt><dd>one</dd></dl>
 <div class="cl-tablew"><table class="cl-table"><thead><tr><th>Name</th><th>State</th></tr></thead><tbody><tr><td>first</td><td>${badge('ok', 'ok')}</td></tr><tr><td>second</td><td>${badge('warn', 'warn')}</td></tr></tbody></table></div>
 <div class="cl-legend"><span>${DOT}working</span><span>${DOT}waiting</span></div>

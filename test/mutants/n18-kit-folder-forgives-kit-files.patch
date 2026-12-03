@@ -1,0 +1,11 @@
+--- a/test/baselines.test.ts
++++ b/test/baselines.test.ts
+@@ -57,7 +57,7 @@
+   });
+   it('the folder holds exactly the two provenances and the PNGs they name: no foreign file, no darwin shot, nothing missing', () => {
+     const named = ['PROVENANCE.json', 'KIT-PROVENANCE.json', ...pictures(provenance()).map((s) => s.file), ...kit().shots.map((s) => s.file)];
+-    const foreign = (found: string[]): string[] => found.filter((f) => !named.includes(f));
++    const foreign = (found: string[]): string[] => found.filter((f) => !named.includes(f) && !f.startsWith('kit-'));
+     const found = readdirSync(join(root, MOCK_BASELINES_DIR));
+     expect(foreign(found)).toEqual([]);
+     expect(foreign(['kit-x-linux.png']), 'the control: a shot no provenance names is foreign').toEqual(['kit-x-linux.png']);

@@ -1,6 +1,11 @@
 --- a/e2e/kit-contract.ts
 +++ b/e2e/kit-contract.ts
-@@ -1,2 +1,2 @@
- // Facts of the screen kit that the tests and the shots of the mock share: the fonts have one home.
+@@ -3,7 +3,7 @@
+ import { MOCK_BASELINES_DIR } from './map-contract.js';
+ import type { KitPicture } from './kit-capture.js';
+ 
 -export const KIT_FONTS_DIR = 'packages/kit/fonts';
 +export const KIT_FONTS_DIR = 'packages/map/harness/fonts';
+ export const KIT_CONTENT_FILE = 'packages/kit/harness/specimen/content.mjs';
+ export const KIT_PROVENANCE_FILE = `${MOCK_BASELINES_DIR}/KIT-PROVENANCE.json`;
+ // What the folder of the mock handed to the shot holds besides the pages of the mock: the page of the specimen and the facts of its build.

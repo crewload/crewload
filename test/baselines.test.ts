@@ -17,12 +17,21 @@ import {
   type FixtureFile,
   type MockProvenance,
 } from '../e2e/map-contract.js';
-import { KIT_FONTS_DIR } from '../e2e/kit-contract.js';
+import {
+  KIT_CONTENT_FILE,
+  KIT_FONTS_DIR,
+  KIT_PROVENANCE_FILE,
+  KIT_SHOTS,
+  kitShotName,
+  unpackPicture,
+  type KitProvenance,
+} from '../e2e/kit-contract.js';
 import { readText, root } from './helpers.js';
 
 // S8d: the baselines of the mock are the oracle of the stand (S1, S1b, S1d), so they are guarded like code: every PNG is the one the
 // provenance names, shot in the image of the version the lock names, on linux, and nothing else lives in their folder.
 const provenance = (): MockProvenance => JSON.parse(readText(MOCK_PROVENANCE_FILE)) as MockProvenance;
+const kit = (): KitProvenance => JSON.parse(readText(KIT_PROVENANCE_FILE)) as KitProvenance;
 const sha256 = (path: string): string => createHash('sha256').update(readFileSync(join(root, path))).digest('hex');
 // The size a PNG says about itself (the IHDR chunk follows the 8-byte signature and the 8 bytes of the chunk head).
 const pngSize = (path: string): { width: number; height: number } => {
@@ -46,10 +55,13 @@ describe('the baselines of the mock (S8d)', () => {
       expect(sha256(path), path).toBe(shot.sha256);
     }
   });
-  it('the folder holds the provenance and the PNGs the provenance names, no foreign file, no darwin shot', () => {
-    const named = new Set(['PROVENANCE.json', ...pictures(provenance()).map((s) => s.file)]);
+  it('the folder holds exactly the two provenances and the PNGs they name: no foreign file, no darwin shot, nothing missing', () => {
+    const named = ['PROVENANCE.json', 'KIT-PROVENANCE.json', ...pictures(provenance()).map((s) => s.file), ...kit().shots.map((s) => s.file)];
+    const foreign = (found: string[]): string[] => found.filter((f) => !named.includes(f));
     const found = readdirSync(join(root, MOCK_BASELINES_DIR));
-    expect(found.filter((f) => !named.has(f))).toEqual([]);
+    expect(foreign(found)).toEqual([]);
+    expect(foreign(['kit-x-linux.png']), 'the control: a shot no provenance names is foreign').toEqual(['kit-x-linux.png']);
+    expect([...found].sort()).toEqual([...named].sort());
     expect(found.filter((f) => f.includes('-darwin'))).toEqual([]);
   });
   it('no PNG is larger than the limit', () => {
@@ -94,6 +106,44 @@ describe('the baselines of the mock (S8d)', () => {
     for (const scene of ['default', 'branch-window', 'many', 'empty']) {
       expect(byName.get(`${scene}-dark-1440`), scene).not.toBe(byName.get(`${scene}-light-1440`));
     }
+  });
+});
+
+describe('the baselines of the specimen of the screen kit (G6)', () => {
+  it('has one shot for every entry of the list, each PNG the file the provenance names: same sha256, linux, the width of its viewport, within the limit', () => {
+    expect(kit().source).toBe('mock');
+    expect(kit().shots.map((s) => s.name)).toEqual(KIT_SHOTS.map(kitShotName).sort());
+    for (const shot of kit().shots) {
+      expect(shot.file, shot.name).toBe(`${shot.name}-linux.png`);
+      const path = `${MOCK_BASELINES_DIR}/${shot.file}`;
+      expect(sha256(path), path).toBe(shot.sha256);
+      expect(pngSize(path), path).toEqual(shot.size);
+      expect(shot.size.width, shot.name).toBe(shot.viewport.width);
+      expect(statSync(join(root, path)).size, shot.name).toBeLessThanOrEqual(MOCK_MAX_PNG_BYTES);
+    }
+    for (const width of [1440, 390]) {
+      expect(new Set(kit().shots.filter((s) => s.viewport.width === width).map((s) => s.sha256)).size, `${width}: the two themes differ`).toBe(2);
+    }
+  });
+  it('was shot in the same image as the map, from the same library of the mock and the same folder of its pages', () => {
+    expect(kit().playwright).toEqual(provenance().playwright);
+    const stamp = /MAP_CSS_STAMP = \{[\s\S]*?sha256: '([0-9a-f]{64})'/.exec(readText('packages/map/src/map-css.ts'))?.[1];
+    expect(stamp).toBeDefined();
+    expect(kit().oracle.libSha256).toBe(stamp);
+    expect(kit().mockDefault).toEqual(provenance().pages['default']);
+  });
+  it('was built from the markup of the specimen that lies in the tree: an edit of the specimen asks for a new shot', () => {
+    expect(kit().oracle.contentSha256).toBe(sha256(KIT_CONTENT_FILE));
+  });
+  it('keeps for every shot the DOM and the styles the mock drew, and every stored row names a value that exists', () => {
+    for (const shot of kit().shots) {
+      const picture = unpackPicture(shot.picture, kit().values);
+      for (const key of ['dom', 'styles', 'focus', 'open'] as const) expect(picture[key].length, `${shot.name} ${key}`).toBeGreaterThan(0);
+      expect(Object.keys(picture.hover).length, shot.name).toBeGreaterThan(0);
+    }
+  });
+  it('never names a path of a machine', () => {
+    expect(readText(KIT_PROVENANCE_FILE)).not.toMatch(/\/Users\/|\/home\/|file:\/|pending-review|team-radar/);
   });
 });
 
@@ -144,10 +194,12 @@ describe('the fonts of the stand (S8d)', () => {
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.woff2'))) expect(statSync(join(dir, file)).size, file).toBeLessThanOrEqual(300_000);
     expect(existsSync(join(dir, 'OFL.txt'))).toBe(true);
   });
-  it('the shot of the mock takes the folder of the fonts from that constant, not from a path of its own (G5)', () => {
-    const spec = readText('e2e-mock/shoot-mock.spec.ts');
-    expect(spec).toMatch(/import \{[^}]*KIT_FONTS_DIR[^}]*\} from '\.\.\/e2e\/kit-contract\.js'/);
-    expect(spec).not.toMatch(/packages\/[\w/]*fonts/);
+  it('the shots of the mock take the folder of the fonts from that constant, not from a path of their own (G5)', () => {
+    for (const file of ['e2e-mock/shoot-mock.spec.ts', 'e2e-mock/shoot-kit.spec.ts']) {
+      const spec = readText(file);
+      expect(spec, file).toMatch(/import \{[^}]*KIT_FONTS_DIR[^}]*\} from '\.\.\/e2e\/kit-contract\.js'/);
+      expect(spec, file).not.toMatch(/packages\/[\w/]*fonts/);
+    }
   });
 });
 

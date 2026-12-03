@@ -1,0 +1,11 @@
+--- a/packages/kit/harness/specimen/content.mjs
++++ b/packages/kit/harness/specimen/content.mjs
+@@ -50,7 +50,7 @@
+ <dl class="cl-dl"><dt>Folder</dt><dd>shop/web</dd><dt>Model</dt><dd>one</dd></dl>
+ <div class="cl-tablew"><table class="cl-table"><thead><tr><th>Name</th><th>State</th></tr></thead><tbody><tr><td>first</td><td>${badge('ok', 'ok')}</td></tr><tr><td>second</td><td>${badge('warn', 'warn')}</td></tr></tbody></table></div>
+ <div class="cl-legend"><span>${DOT}working</span><span>${DOT}waiting</span></div>
+-<p>A paragraph with <a href="${SELF}" data-keep>a link</a>.<span class="sr"> Read by a screen reader only.</span></p></section>`;
++<p>One paragraph with <a href="${SELF}" data-keep>a link</a>.<span class="sr"> Read by a screen reader only.</span></p></section>`;
+ 
+   return `${header}
+ <div class="cl-tabsbar">${tabs([['Kit', SELF], ['Help', SELF]], 'Kit')}</div>
