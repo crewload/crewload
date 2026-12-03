@@ -2,7 +2,9 @@
 // Package content guard. Looks at what `npm pack` would put into the tarball and at package.json.
 // The white list is written here, not taken from the `files` field: a bad entry in `files`
 // (.env, test) must not pass by construction.
-// Run `npm run build` first: the tarball must hold dist/. `--ignore-scripts` keeps `prepare` out of the output.
+// Run `npm run build` first: the tarball must hold dist/. `--ignore-scripts` keeps `prepack` and `postpack` from
+// running. npm 10 (the one Node 22 ships) runs `prepare` all the same and by default prints it into the stdout of
+// `pack`; `--foreground-scripts=false` keeps that output out of the JSON read here.
 // Usage: node scripts/check-pack.mjs [--root <dir>]. Exit 0 clean, 1 violation, 2 cannot read the pack.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -37,12 +39,13 @@ function main() {
   const at = args.indexOf('--root');
   const root = resolve(at >= 0 ? args[at + 1] : fileURLToPath(new URL('..', import.meta.url)));
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  const pack = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' });
+  const flags = ['--dry-run', '--json', '--ignore-scripts', '--foreground-scripts=false'];
+  const pack = spawnSync('npm', ['pack', ...flags], { cwd: root, encoding: 'utf8' });
   let packed;
   try {
     packed = JSON.parse(pack.stdout)[0].files.map((f) => f.path);
   } catch {
-    console.error(`check-pack: cannot read the output of npm pack (exit ${pack.status}):\n${pack.stderr}`);
+    console.error(`check-pack: cannot read the output of npm pack (exit ${pack.status}):\n${pack.stderr}\nstdout: ${pack.stdout?.slice(0, 300)}`);
     process.exit(2);
   }
   const problems = violations(packed, pkg);

@@ -180,11 +180,12 @@ describe('check:pack (S12)', () => {
 
   it('passes on the real tree (the build ran in pretest)', () => {
     const result = node('check-pack.mjs');
-    expect(result.status).toBe(0);
+    expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toMatch(/pack: \d+ files/);
   });
   it('passes on a clean copy (positive control)', () => {
-    expect(node('check-pack.mjs', packTree()).status).toBe(0);
+    const result = node('check-pack.mjs', packTree());
+    expect(result.status, result.stderr).toBe(0);
   });
 
   const scripts = (name: string) => (pkg: Record<string, unknown>) => {
@@ -193,7 +194,7 @@ describe('check:pack (S12)', () => {
   for (const name of ['preinstall', 'install', 'postinstall']) {
     it(`fails on a ${name} script`, () => {
       const result = node('check-pack.mjs', packTree(scripts(name)));
-      expect(result.status).toBe(1);
+      expect(result.status, result.stderr).toBe(1);
       expect(result.stderr).toContain(name);
     });
   }
@@ -202,7 +203,7 @@ describe('check:pack (S12)', () => {
       pkg.files = [...(pkg.files as string[]), '.env'];
     }, { '.env': 'SECRET=1\n' });
     const result = node('check-pack.mjs', dir);
-    expect(result.status).toBe(1);
+    expect(result.status, result.stderr).toBe(1);
     expect(result.stderr).toContain('.env');
   });
   it('fails on test/ listed in files', () => {
@@ -210,39 +211,75 @@ describe('check:pack (S12)', () => {
       pkg.files = [...(pkg.files as string[]), 'test'];
     }, { 'test/x.js': 'x\n' });
     const result = node('check-pack.mjs', dir);
-    expect(result.status).toBe(1);
+    expect(result.status, result.stderr).toBe(1);
     expect(result.stderr).toContain('test/x.js');
   });
   it('fails on dist/test/x.js', () => {
-    expect(node('check-pack.mjs', packTree(undefined, { 'dist/test/x.js': 'x\n' })).status).toBe(1);
+    const result = node('check-pack.mjs', packTree(undefined, { 'dist/test/x.js': 'x\n' }));
+    expect(result.status, result.stderr).toBe(1);
   });
   it('fails on a native addon', () => {
-    expect(node('check-pack.mjs', packTree(undefined, { 'dist/x.node': 'x\n' })).status).toBe(1);
+    const result = node('check-pack.mjs', packTree(undefined, { 'dist/x.node': 'x\n' }));
+    expect(result.status, result.stderr).toBe(1);
   });
   it('fails on runtime dependencies', () => {
     const dir = packTree((pkg) => {
       pkg.dependencies = { left: '1.0.0' };
     });
-    expect(node('check-pack.mjs', dir).status).toBe(1);
+    const result = node('check-pack.mjs', dir);
+    expect(result.status, result.stderr).toBe(1);
   });
   it('fails on private: false', () => {
     const dir = packTree((pkg) => {
       pkg.private = false;
     });
-    expect(node('check-pack.mjs', dir).status).toBe(1);
+    const result = node('check-pack.mjs', dir);
+    expect(result.status, result.stderr).toBe(1);
   });
   it('fails when dist/ is missing', () => {
     const dir = packTree();
     rmSync(join(dir, 'dist'), { recursive: true });
     const result = node('check-pack.mjs', dir);
-    expect(result.status).toBe(1);
+    expect(result.status, result.stderr).toBe(1);
     expect(result.stderr).toContain('dist/cli.js');
   });
   it('fails on an engines.node other than >=22', () => {
     const dir = packTree((pkg) => {
       pkg.engines = { node: '>=18' };
     });
-    expect(node('check-pack.mjs', dir).status).toBe(1);
+    const result = node('check-pack.mjs', dir);
+    expect(result.status, result.stderr).toBe(1);
+  });
+  // npm 10 (the one Node 22 ships) runs `prepare` even with --ignore-scripts; what it says must not reach the JSON.
+  it('reads the pack of a copy whose prepare script writes to stdout', () => {
+    const dir = packTree((pkg) => {
+      pkg.scripts = { prepare: 'node noise.cjs' };
+    }, { 'noise.cjs': "process.stdout.write('PREPARE-SAYS');\n" });
+    const result = node('check-pack.mjs', dir);
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toMatch(/pack: \d+ files/);
+    // positive control: the script does write to the stdout of a plain pack
+    expect(run('npm', ['pack', '--dry-run', '--json'], dir, home).stdout).toContain('PREPARE-SAYS');
+  });
+  it('runs no prepack or postpack script and writes no tarball', () => {
+    const dir = packTree((pkg) => {
+      pkg.scripts = { prepack: 'node mark.cjs prepack', postpack: 'node mark.cjs postpack' };
+    }, { 'mark.cjs': "require('node:fs').writeFileSync(`ran-${process.argv[2]}`, '');\n" });
+    const traces = () => readdirSync(dir).filter((f) => f.startsWith('ran-') || f.endsWith('.tgz')).sort();
+    const result = node('check-pack.mjs', dir);
+    expect(result.status, result.stderr).toBe(0);
+    expect(traces()).toEqual([]);
+    // positive control: a real pack of the same copy leaves all three
+    expect(run('npm', ['pack'], dir, home).status).toBe(0);
+    expect(traces()).toEqual(['crewload-0.0.0.tgz', 'ran-postpack', 'ran-prepack']);
+  });
+  it('says what npm printed when it cannot read the pack', () => {
+    const dir = packTree((pkg) => {
+      delete pkg.version;
+    });
+    const result = node('check-pack.mjs', dir);
+    expect(result.status, result.stderr).toBe(2);
+    expect(result.stderr).toContain('"error"');
   });
 });
 
