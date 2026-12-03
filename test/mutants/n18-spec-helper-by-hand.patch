@@ -1,0 +1,11 @@
+--- a/packages/kit/harness/specimen/content.mjs
++++ b/packages/kit/harness/specimen/content.mjs
+@@ -27,7 +27,7 @@
+ <label class="cl-check"><input type="checkbox" class="cbox"><span>Not checked</span></label>
+ <label class="cl-check"><input type="checkbox" class="cbox" disabled><span>Disabled</span></label>
+ <div class="form-group"><label for="field-1">A field</label><input id="field-1" type="text" value="value" autocomplete="off"></div>
+-<div class="row"><button type="button" class="cl-switch" role="switch" aria-checked="true" aria-label="On"></button><button type="button" class="cl-switch" role="switch" aria-checked="false" aria-label="Off"></button>${themeSwitch()}</div></section>`;
++<div class="row"><button type="button" class="cl-switch" role="switch" aria-checked="true" aria-label="On"></button><button type="button" class="cl-switch" role="switch" aria-checked="false" aria-label="Off"></button><button type="button" class="theme-switcher" role="switch"></button></div></section>`;
+ 
+   const code = `<section class="portal-card stack"><h2>Code</h2>
+ ${codeBlock(esc('npx crewload --port 4317'), { id: 'code-1' })}
