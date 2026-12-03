@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { agentsFixture, binPath, describeRun, guardUrl, probeEnv, readStubCalls, root, runCli, tempDir, treeVerdict, writeStub, type StubOptions } from './helpers.js';
 import { parseLog } from './net-log.mjs';
-import { CLASSES, PASSES } from './net-probe.mjs';
+import { CLASSES, LOOPBACK_PASSES, PASSES } from './net-probe.mjs';
 
 // A stand-in of the child: the answer of one session; CREWLOAD_STUB_MUTANT=leak-fetch|leak-connect|leak-spawn
 // (test code only) turns the stand-in of the rows that name no mode of their own into a leaking one.
@@ -129,6 +129,28 @@ describe('network guard', () => {
         expect(armed, guardLog).toBe(2);
         const calls = readStubCalls(argvLog);
         expect(calls.map((c) => c.argv), guardLog).toEqual([['agents', '--json', '--all']]);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  }
+
+  // S8L: the loopback exception (card N3). Each form goes through, and the log holds neither a BLOCK nor an
+  // ALLOW line: allows are the programs the product started, and these start none.
+  for (const name of Object.keys(LOOPBACK_PASSES)) {
+    it(`S8L class "${name}": the guard lets it through`, () => {
+      const dir = tempDir();
+      const logFile = join(dir, 'guard.log');
+      try {
+        const { env, pathDir } = probeEnv(logFile);
+        const run = spawnSync(process.execPath, ['--import', guardUrl, join(root, 'test', 'net-probe.mjs'), name], { encoding: 'utf8', env });
+        const guardLog = readFileSync(logFile, 'utf8');
+        const { armed, blocks, allows } = parseLog(guardLog);
+        expect(run.stdout.trim(), `probe stdout; stderr: ${run.stderr}\n${guardLog}`).toBe('passed');
+        expect(armed, guardLog).toBe(1);
+        expect(blocks, guardLog).toEqual([]);
+        expect(allows, guardLog).toEqual([]);
+        rmSync(pathDir, { recursive: true, force: true });
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }

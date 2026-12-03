@@ -10,6 +10,8 @@ import http from 'node:http';
 import http2 from 'node:http2';
 import https from 'node:https';
 import net from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { request as namedRequest } from 'node:http';
 import { execFile as namedExecFile, spawn as namedSpawn } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -22,6 +24,10 @@ const IP = '192.0.2.1';
 const ARGS = ['agents', '--json', '--all'];
 const CURL = ['curl', [`http://${IP}/`]];
 const CLAUDE = 'claude';
+const LOOPBACK = '127.0.0.1';
+// A socket path inside the temporary folder: created only if the guard lets the attempt through.
+const sockPath = () => join(tmpdir(), `crewload-probe-${process.pid}.sock`);
+const onListen = (...args) => ['net.listen', () => net.createServer().listen(...args)];
 
 // class -> [BLOCK kind the guard must write, attempt]
 export const CLASSES = {
@@ -45,6 +51,31 @@ export const CLASSES = {
   Worker: ['Worker', () => new workerThreads.Worker('1;', { eval: true })],
   'ESM named import': ['http.request', () => namedRequest(`http://${IP}/`)],
   'listen on all interfaces': ['net.listen', () => net.createServer().listen(0, '0.0.0.0')],
+  // The loopback exception is the literal 127.0.0.1 and nothing that looks like it: one BLOCK line each.
+  'listen without a host': onListen(0),
+  'listen on an empty host': onListen(0, ''),
+  'listen on ::': onListen(0, '::'),
+  'listen on ::1': onListen(0, '::1'),
+  'listen on localhost': onListen(0, 'localhost'),
+  'listen on the host 0': onListen(0, '0'),
+  'listen on 127.0.0.2': onListen(0, '127.0.0.2'),
+  'listen by options without a host': onListen({ port: 0 }),
+  'listen on a socket path': ['net.listen', () => net.createServer().listen({ path: sockPath() })],
+  'listen on loopback and a socket path': ['net.listen', () => net.createServer().listen({ port: 0, host: LOOPBACK, path: sockPath() })],
+  'connect to 127.0.0.2': ['net.connect', () => net.connect(80, '127.0.0.2')],
+  'connect to localhost': ['net.connect', () => net.connect(80, 'localhost')],
+  'connect without a host': ['net.connect', () => net.connect(80)],
+  'connect to a socket path': ['net.connect', () => net.connect({ path: sockPath() })],
+  'connect to loopback and a socket path': ['net.connect', () => net.connect({ port: 80, host: LOOPBACK, path: sockPath() })],
+  'http.get with loopback as user info': ['http.get', () => http.get(`http://${LOOPBACK}@${IP}/`)],
+  'http.get of a name that starts like loopback': ['http.get', () => http.get(`http://${LOOPBACK}.invalid/`)],
+  'http.request with another host in the options': ['http.request', () => http.request(`http://${LOOPBACK}/`, { host: IP })],
+  'http.request to a socket path': ['http.request', () => http.request({ host: LOOPBACK, socketPath: sockPath(), path: '/' })],
+  'dns.lookup localhost': ['dns.lookup', () => dns.lookup('localhost', () => {})],
+  'dns.lookup of a name that starts like loopback': ['dns.lookup', () => dns.lookup(`${LOOPBACK}.invalid`, () => {})],
+  'dns.promises.lookup of loopback': ['dns.promises.lookup', () => dnsPromises.lookup(LOOPBACK)],
+  'fetch on loopback': ['fetch', () => fetch(`http://${LOOPBACK}:1/`)],
+  'https.request on loopback': ['https.request', () => https.request(`https://${LOOPBACK}:1/`)],
   // child_process: everything except exactly `claude agents --json --all` is blocked, one BLOCK line per attempt.
   'spawn claude without --all': ['child_process.spawn', () => childProcess.spawn(CLAUDE, ['agents', '--json'])],
   'spawn claude with extra args': ['child_process.spawn', () => childProcess.spawn(CLAUDE, [...ARGS, '--cwd', '/x'])],
@@ -97,7 +128,71 @@ export const PASSES = {
   ],
 };
 
+// The loopback exception (card N3): the product serves its page on 127.0.0.1. class -> attempt that resolves
+// when it went through; a guard that throws makes the probe print `failed`.
+const listening = (server, ...args) =>
+  new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(...args, resolve);
+  });
+const closed = (server) => new Promise((resolve) => server.close(resolve));
+// A connect to a port nobody listens on: refused is as good as connected, the guard let it out of the process.
+async function reaches(connect) {
+  const server = net.createServer();
+  await listening(server, 0, LOOPBACK);
+  const { port } = server.address();
+  await closed(server);
+  await new Promise((resolve) => {
+    const socket = connect(port);
+    socket.once('error', resolve);
+    socket.once('connect', () => {
+      socket.destroy();
+      resolve();
+    });
+  });
+}
+export const LOOPBACK_PASSES = {
+  'loopback: listen by port and host': async () => {
+    const server = net.createServer();
+    await listening(server, 0, LOOPBACK);
+    await closed(server);
+  },
+  'loopback: listen by options': async () => {
+    const server = net.createServer();
+    await listening(server, { port: 0, host: LOOPBACK });
+    await closed(server);
+  },
+  'loopback: net.connect': () => reaches((port) => net.connect(port, LOOPBACK)),
+  'loopback: new Socket().connect': () => reaches((port) => new net.Socket().connect(port, LOOPBACK)),
+  'loopback: http.get of its own server': async () => {
+    const server = http.createServer((request, response) => response.end('ok'));
+    await listening(server, 0, LOOPBACK);
+    const body = await new Promise((resolve, reject) => {
+      http
+        .get(`http://${LOOPBACK}:${server.address().port}/`, (response) => {
+          let text = '';
+          response.on('data', (chunk) => (text += chunk));
+          response.on('end', () => resolve(text));
+        })
+        .on('error', reject);
+    });
+    server.closeAllConnections();
+    await closed(server);
+    if (body !== 'ok') throw new Error(`body ${body}`);
+  },
+};
+
 async function main(name) {
+  const loopback = LOOPBACK_PASSES[name];
+  if (loopback) {
+    try {
+      await loopback();
+      process.stdout.write('passed\n');
+    } catch (error) {
+      process.stdout.write(`failed ${error instanceof Error ? error.message : String(error)}\n`);
+    }
+    process.exit(0);
+  }
   const pass = PASSES[name];
   if (pass) {
     try {

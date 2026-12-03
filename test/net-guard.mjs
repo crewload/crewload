@@ -42,10 +42,51 @@ function blocked(kind, args) {
   return error;
 }
 
+// The one network exception (card N3, finding S0-01): the product serves its page on the loopback address, so
+// a listen, a connect, a callback lookup and a plain http request to the LITERAL 127.0.0.1 go through, with no
+// line in the log. Not a name that resolves there, not another 127.x address, not a socket path, and never
+// https, fetch or dns.promises.
+const LOOPBACK = '127.0.0.1';
+
+// listen(port, host, ...) or listen(options, ...)
+function loopbackListen([first, second]) {
+  if (typeof first === 'number') return second === LOOPBACK;
+  if (!first || typeof first !== 'object') return false;
+  return first.host === LOOPBACK && typeof first.port === 'number' && !first.path && !first.fd && !first.handle && !first._handle;
+}
+
+// connect([options, callback]) as net.connect passes it, connect(options, ...) or connect(port, host, ...)
+function loopbackConnect(args) {
+  const first = Array.isArray(args[0]) ? args[0][0] : args[0];
+  if (typeof first === 'number') return args[1] === LOOPBACK;
+  if (!first || typeof first !== 'object') return false;
+  return first.host === LOOPBACK && first.port !== undefined && !first.path && !first.socketPath;
+}
+
+// http.request(url, options?, callback?) or http.request(options, callback?): every host named must be loopback.
+function loopbackHttp([input, second]) {
+  let url;
+  if (typeof input === 'string' || input instanceof URL) {
+    try {
+      url = new URL(input);
+    } catch {
+      return false;
+    }
+  }
+  const options = url ? (second && typeof second === 'object' ? second : {}) : input;
+  if (!options || typeof options !== 'object' || options.socketPath) return false;
+  const hosts = [url?.hostname, options.hostname, options.host].filter((host) => host !== undefined && host !== null);
+  return hosts.length > 0 && hosts.every((host) => host === LOOPBACK);
+}
+
+const loopbackLookup = ([hostname]) => hostname === LOOPBACK;
+
 // Replaces obj[name]; a missing property stays missing (older or newer Node).
-function guard(obj, name, kind, mode = 'throw') {
+function guard(obj, name, kind, mode = 'throw', allow = undefined) {
   if (!obj || typeof obj[name] !== 'function') return;
+  const original = obj[name];
   obj[name] = function guarded(...args) {
+    if (allow?.(args)) return original.apply(this, args);
     const error = blocked(kind, args);
     if (mode === 'reject') return Promise.reject(error);
     throw error;
@@ -53,16 +94,17 @@ function guard(obj, name, kind, mode = 'throw') {
 }
 
 // net, tls, http2
-guard(net.Socket.prototype, 'connect', 'net.connect');
-guard(net.Server.prototype, 'listen', 'net.listen');
+guard(net.Socket.prototype, 'connect', 'net.connect', 'throw', loopbackConnect);
+guard(net.Server.prototype, 'listen', 'net.listen', 'throw', loopbackListen);
 guard(tls, 'connect', 'tls.connect');
 guard(http2, 'connect', 'http2.connect');
 
 // http, https
 for (const lib of [http, https]) {
   const label = lib === http ? 'http' : 'https';
-  guard(lib, 'request', `${label}.request`);
-  guard(lib, 'get', `${label}.get`);
+  const allow = lib === http ? loopbackHttp : undefined;
+  guard(lib, 'request', `${label}.request`, 'throw', allow);
+  guard(lib, 'get', `${label}.get`, 'throw', allow);
 }
 
 // dns, dns.promises, Resolver
@@ -71,7 +113,7 @@ const resolverNames = [
   'resolveNaptr', 'resolveNs', 'resolvePtr', 'resolveSoa', 'resolveSrv', 'resolveTxt', 'reverse',
 ];
 for (const name of ['lookup', 'lookupService', ...resolverNames]) {
-  guard(dns, name, `dns.${name}`);
+  guard(dns, name, `dns.${name}`, 'throw', name === 'lookup' ? loopbackLookup : undefined);
   guard(dns.promises, name, `dns.promises.${name}`, 'reject');
 }
 for (const name of resolverNames) {
