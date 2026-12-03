@@ -7,5 +7,5 @@
 -    "build": "tsc -p tsconfig.build.json && npm run build:map && npm run build:kit",
 +    "build": "tsc -p tsconfig.build.json && npm run build:map",
      "build:map": "tsc -p packages/map/tsconfig.build.json",
-     "build:kit": "tsc -p packages/kit/tsconfig.build.json",
+     "build:kit": "tsc -p packages/kit/tsconfig.build.json && node scripts/build-kit-specimen.mjs",
      "pretest": "npm run build",

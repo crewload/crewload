@@ -505,5 +505,47 @@
       "packages/map/fixtures/*",
       "e2e/map-depth.spec.ts"
     ]
+  },
+  {
+    "id": "kit-specimen",
+    "path": "The page of the specimen of the screen kit (packages/kit/harness/out) opened from file://: its DOM, computed styles and pictures in both themes and two widths are those of the accepted mock, its fonts come from the page, the theme is on <html> before the body, follows the system until chosen, and a subtree can take the other theme; nothing is asked outside",
+    "input": "data",
+    "state": "none",
+    "tag": "@path:kit-specimen",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "packages/kit/*",
+      "scripts/build-kit-specimen.mjs",
+      "e2e/kit-specimen.spec.ts"
+    ]
+  },
+  {
+    "id": "kit-theme-pointer",
+    "path": "The screen kit with the pointer: the theme switch changes the theme, the address and the kept links, Copy puts the prompt in the clipboard, a switch toggles",
+    "input": "pointer",
+    "state": "none",
+    "tag": "@path:kit-theme-pointer",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "packages/kit/*",
+      "scripts/build-kit-specimen.mjs",
+      "e2e/kit-specimen.spec.ts"
+    ]
+  },
+  {
+    "id": "kit-theme-keyboard",
+    "path": "The screen kit with the keyboard: Space and Enter on the theme switch change the theme, Escape closes the quiet lines",
+    "input": "keyboard",
+    "state": "none",
+    "tag": "@path:kit-theme-keyboard",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "packages/kit/*",
+      "scripts/build-kit-specimen.mjs",
+      "e2e/kit-specimen.spec.ts"
+    ]
   }
 ]
