@@ -34,18 +34,26 @@ export function violations(packed, pkg) {
   return problems;
 }
 
+// The files `npm pack` would put into the tarball of `root`, or why they cannot be read. The one reader of the
+// package: the guard and the test of the packed server use it, so both survive what npm 10 prints (see above).
+export function readPack(root, env = process.env) {
+  const flags = ['--dry-run', '--json', '--ignore-scripts', '--foreground-scripts=false'];
+  const pack = spawnSync('npm', ['pack', ...flags], { cwd: root, encoding: 'utf8', env });
+  try {
+    return { files: JSON.parse(pack.stdout)[0].files.map((f) => f.path) };
+  } catch {
+    return { error: `cannot read the output of npm pack (exit ${pack.status}):\n${pack.stderr}\nstdout: ${pack.stdout?.slice(0, 300)}` };
+  }
+}
+
 function main() {
   const args = process.argv.slice(2);
   const at = args.indexOf('--root');
   const root = resolve(at >= 0 ? args[at + 1] : fileURLToPath(new URL('..', import.meta.url)));
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  const flags = ['--dry-run', '--json', '--ignore-scripts', '--foreground-scripts=false'];
-  const pack = spawnSync('npm', ['pack', ...flags], { cwd: root, encoding: 'utf8' });
-  let packed;
-  try {
-    packed = JSON.parse(pack.stdout)[0].files.map((f) => f.path);
-  } catch {
-    console.error(`check-pack: cannot read the output of npm pack (exit ${pack.status}):\n${pack.stderr}\nstdout: ${pack.stdout?.slice(0, 300)}`);
+  const { files: packed, error } = readPack(root);
+  if (error !== undefined) {
+    console.error(`check-pack: ${error}`);
     process.exit(2);
   }
   const problems = violations(packed, pkg);

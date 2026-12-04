@@ -2,10 +2,13 @@
 import { readFileSync } from 'node:fs';
 import { humanLine } from './format.js';
 import { toRecord } from './model.js';
+import { FIRST_PORT, LAST_PORT, serve } from './server.js';
 import { readClaudeSessions } from './sources/claude.js';
 
 const USAGE = `Usage: crewload [options]
        crewload sessions [--json]
+
+Without a command, crewload serves its page on 127.0.0.1 and prints the address.
 
 Commands:
   sessions   list the AI coding sessions on this machine (--json: one record per session)
@@ -45,9 +48,20 @@ async function sessions(args: string[]): Promise<number> {
   return 0;
 }
 
+async function page(): Promise<number> {
+  const port = await serve();
+  if (port === undefined) {
+    process.stderr.write(`crewload: ports ${FIRST_PORT}-${LAST_PORT} are all taken\n`);
+    return 1;
+  }
+  process.stdout.write(`http://127.0.0.1:${port}/\n`);
+  return 0;
+}
+
 async function main(args: string[]): Promise<number> {
   const [first, ...rest] = args;
-  if (first === undefined || first === '--help' || first === '-h') {
+  if (first === undefined) return page();
+  if (first === '--help' || first === '-h') {
     process.stdout.write(USAGE);
     return 0;
   }

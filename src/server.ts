@@ -1,0 +1,85 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { connect } from 'node:net';
+
+// The local page of this machine (card N3). The address table is fixed: a request is looked up in it by the text
+// before `?`, so nothing of a request is parsed as a URL or becomes a path on the disk.
+
+export const FIRST_PORT = 4317;
+export const LAST_PORT = 4327;
+const PROBE_MS = 300;
+
+// The two addresses of one page; the page itself is drawn by the next slice of the card.
+const PAGE = '<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Crewload</title></head>\n<body></body>\n</html>\n';
+const PAGES = new Map([
+  ['/', PAGE],
+  ['/waiting', PAGE],
+]);
+
+function answer(response: ServerResponse, status: number, headers: Record<string, string> = {}, body = ''): void {
+  response.writeHead(status, { ...headers, 'content-length': String(Buffer.byteLength(body)) });
+  response.end(body);
+}
+
+function handler(port: number) {
+  return (request: IncomingMessage, response: ServerResponse): void => {
+    // A page of another site reaches 127.0.0.1 through a name it controls (DNS rebinding): only our own two
+    // names are served. No answer carries access-control-allow-origin, so another origin cannot read one.
+    const host = request.headers.host;
+    if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return answer(response, 403);
+    if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
+    const page = PAGES.get((request.url ?? '').split('?')[0]!);
+    if (page === undefined) return answer(response, 404);
+    answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, page);
+  };
+}
+
+// On macOS a bind of 127.0.0.1 succeeds while another program holds the port on 0.0.0.0 or `::`, and then takes
+// its IPv4 traffic. So a port is asked first: whoever answers there, or does not refuse, holds it.
+export function isTaken(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect(port, '127.0.0.1');
+    const done = (taken: boolean) => {
+      clearTimeout(limit);
+      socket.destroy();
+      resolve(taken);
+    };
+    const limit = setTimeout(() => done(true), PROBE_MS);
+    socket.on('connect', () => done(true));
+    socket.on('error', (error: NodeJS.ErrnoException) => done(error.code !== 'ECONNREFUSED'));
+  });
+}
+
+// true: the server listens on 127.0.0.1:port; false: the port was taken between the probe and the bind.
+function bind(server: Server, port: number): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    const bound = () => {
+      server.off('error', failed);
+      resolve(true);
+    };
+    const failed = (error: NodeJS.ErrnoException) => {
+      server.off('listening', bound);
+      if (error.code === 'EADDRINUSE') resolve(false);
+      else reject(error);
+    };
+    server.once('listening', bound);
+    server.once('error', failed);
+    server.listen(port, '127.0.0.1');
+  });
+}
+
+// The port the server now listens on, or undefined when every port of the range is held.
+export async function listenFirstFree(server: Server, first = FIRST_PORT, last = LAST_PORT): Promise<number | undefined> {
+  for (let port = first; port <= last; port += 1) {
+    if (!(await isTaken(port)) && (await bind(server, port))) return port;
+  }
+  return undefined;
+}
+
+// Starts the page of this machine; the process stays alive with it until it is stopped by a signal.
+export async function serve(): Promise<number | undefined> {
+  const server = createServer();
+  const port = await listenFirstFree(server);
+  // Attached in the same turn as the bind resolved: no request can arrive in between.
+  if (port !== undefined) server.on('request', handler(port));
+  return port;
+}

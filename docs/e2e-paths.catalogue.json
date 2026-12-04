@@ -15,7 +15,7 @@
   },
   {
     "id": "cli-help",
-    "path": "Developer runs the built CLI with --help, -h or no arguments: the usage goes to stdout, exit 0",
+    "path": "Developer runs the built CLI with --help or -h: the usage goes to stdout, exit 0",
     "input": "cli",
     "state": "none",
     "tag": "@path:cli-help",
@@ -546,6 +546,60 @@
       "packages/kit/*",
       "scripts/build-kit-specimen.mjs",
       "e2e/kit-specimen.spec.ts"
+    ]
+  },
+  {
+    "id": "server-start",
+    "path": "Developer runs `crewload` with no arguments: the address of the local page on 127.0.0.1 is printed and the page is served until the process is stopped",
+    "input": "cli",
+    "state": "server",
+    "tag": "@path:server-start",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/cli.ts",
+      "src/server.ts",
+      "test/server.test.ts"
+    ]
+  },
+  {
+    "id": "server-bind",
+    "path": "The local server listens on the loopback only: one listening socket, 127.0.0.1, and a connection from the other address of the machine is refused",
+    "input": "data",
+    "state": "server",
+    "tag": "@path:server-bind",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/server.ts",
+      "e2e/server-bind.spec.ts",
+      "test/helpers.ts"
+    ]
+  },
+  {
+    "id": "server-host-guard",
+    "path": "A request whose Host is not this server (DNS rebinding) is answered 403 with an empty body on every path",
+    "input": "data",
+    "state": "server",
+    "tag": "@path:server-host-guard",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/server.ts",
+      "test/server.test.ts"
+    ]
+  },
+  {
+    "id": "server-port-fallback",
+    "path": "Port 4317 is held by another program: crewload takes the next free port up to 4327 and never sits on top of the other program",
+    "input": "data",
+    "state": "server",
+    "tag": "@path:server-port-fallback",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/server.ts",
+      "test/server-port.test.ts"
     ]
   }
 ]

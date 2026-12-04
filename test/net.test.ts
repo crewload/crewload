@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { agentsFixture, binPath, describeRun, guardUrl, probeEnv, readStubCalls, root, runCli, tempDir, treeVerdict, writeStub, type StubOptions } from './helpers.js';
+import { agentsFixture, binPath, describeRun, guardUrl, probeEnv, readStubCalls, root, runCli, startServer, tempDir, treeVerdict, writeStub, type StubOptions } from './helpers.js';
 import { parseLog } from './net-log.mjs';
 import { CLASSES, LOOPBACK_PASSES, PASSES } from './net-probe.mjs';
 
@@ -24,8 +24,8 @@ interface Row {
   children: number;
 }
 const NO_CHILD = { stub: false, armed: 1, allows: 0, children: 0 };
+// No arguments is the server (N-S below): it does not exit, so it is not a row of this table.
 const ARGV: Row[] = [
-  { args: [], status: 0, ...NO_CHILD },
   { args: ['--version'], status: 0, ...NO_CHILD },
   { args: ['--help'], status: 0, ...NO_CHILD },
   { args: ['-h'], status: 0, ...NO_CHILD },
@@ -55,6 +55,21 @@ describe('network guard', () => {
       expect(run.blocks, describeRun(run)).toEqual([]);
     });
   }
+
+  it('N-S the server listens on the literal 127.0.0.1 under the guard and reaches nothing else', async () => {
+    const server = await startServer(binPath(), { stub: STUB });
+    let guardLog: string;
+    try {
+      expect((await fetch(server.url)).status).toBe(200);
+      expect((await fetch(new URL('waiting', server.url))).status).toBe(200);
+    } finally {
+      guardLog = (await server.stop()).guardLog;
+    }
+    const { armed, blocks, allows } = parseLog(guardLog);
+    expect(armed, guardLog).toBe(1);
+    expect(blocks, guardLog).toEqual([]);
+    expect(allows, guardLog).toEqual([]);
+  });
 
   it('S35 `sessions`: the child runs under the same guard, its pid is the pid the stand-in recorded', () => {
     const run = runCli(binPath(), ['sessions'], { stub: STUB });

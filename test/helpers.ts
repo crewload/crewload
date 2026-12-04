@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -184,6 +184,111 @@ export function runCli(cli: string, args: string[], options: RunOptions = {}): C
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+// A running `crewload` (the server). `runCli` is `spawnSync` and cannot hold a process that does not end, so the
+// server has its own starter: same guard, same empty PATH and HOME, CREWLOAD_NOTIFY=0 unless the test says otherwise.
+export interface Server {
+  /** The address the product printed. */
+  url: string;
+  port: number;
+  child: ChildProcess;
+  stdout(): string;
+  stderr(): string;
+  guardLog(): string;
+  /** Sends the signal, waits for the exit (SIGKILL after 5 s), hands back the guard log and removes the temporary directory. */
+  stop(signal?: NodeJS.Signals): Promise<{ status: number | null; signal: NodeJS.Signals | null; guardLog: string }>;
+}
+
+export interface ServerOptions {
+  stub?: StubOptions;
+  env?: NodeJS.ProcessEnv;
+  args?: string[];
+}
+
+export const URL_LINE = /http:\/\/127\.0\.0\.1:(\d+)\//;
+
+export async function startServer(cli: string, options: ServerOptions = {}): Promise<Server> {
+  const dir = tempDir();
+  const logFile = join(dir, 'guard.log');
+  const home = join(dir, 'home');
+  const binDir = join(dir, 'bin');
+  mkdirSync(home);
+  mkdirSync(binDir);
+  if (options.stub) writeStub(dir, binDir, options.stub);
+  const child = spawn(process.execPath, ['--import', guardUrl, cli, ...(options.args ?? [])], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: {
+      ...process.env,
+      PATH: binDir,
+      HOME: home,
+      USERPROFILE: home,
+      XDG_CONFIG_HOME: join(home, '.config'),
+      XDG_DATA_HOME: join(home, '.local', 'share'),
+      XDG_CACHE_HOME: join(home, '.cache'),
+      CREWLOAD_NOTIFY: '0',
+      ...options.env,
+      [LOG_ENV]: logFile,
+    },
+  });
+  let stdout = '';
+  let stderr = '';
+  child.stdout.on('data', (chunk) => (stdout += String(chunk)));
+  child.stderr.on('data', (chunk) => (stderr += String(chunk)));
+  const ended = new Promise<{ status: number | null; signal: NodeJS.Signals | null }>((resolve) => {
+    child.on('close', (status, signal) => resolve({ status, signal }));
+  });
+  const guardLog = (): string => {
+    try {
+      return readFileSync(logFile, 'utf8');
+    } catch {
+      return '';
+    }
+  };
+  const stop = async (signal: NodeJS.Signals = 'SIGTERM') => {
+    const kill = setTimeout(() => child.kill('SIGKILL'), 5000);
+    child.kill(signal);
+    const result = await ended;
+    clearTimeout(kill);
+    return result;
+  };
+  const port = await new Promise<number>((resolve, reject) => {
+    const fail = (why: string) => reject(new Error(`${why}\nstdout:\n${stdout}\nstderr:\n${stderr}\nguard log:\n${guardLog()}`));
+    const limit = setTimeout(() => {
+      child.kill('SIGKILL');
+      fail('no address in 10 s');
+    }, 10_000);
+    const look = () => {
+      const found = URL_LINE.exec(stdout);
+      if (!found) return;
+      clearTimeout(limit);
+      resolve(Number(found[1]));
+    };
+    child.stdout.on('data', look);
+    child.on('close', (status, signal) => {
+      clearTimeout(limit);
+      fail(`the process ended before it printed an address (status ${String(status)}, signal ${String(signal)})`);
+    });
+  }).catch((error: unknown) => {
+    rmSync(dir, { recursive: true, force: true });
+    throw error;
+  });
+  return {
+    url: `http://127.0.0.1:${port}/`,
+    port,
+    child,
+    stdout: () => stdout,
+    stderr: () => stderr,
+    guardLog,
+    stop: async (signal) => {
+      try {
+        const result = await stop(signal);
+        return { ...result, guardLog: guardLog() };
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  };
 }
 
 // Verdict on the tree of processes of one run (S35): the product plus `children` stand-ins, every one under the guard,

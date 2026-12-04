@@ -1,7 +1,7 @@
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { binPath, describeRun, readPackage, readStubCalls, root, runCli, tempDir, writeStub } from './helpers.js';
+import { binPath, describeRun, readPackage, readStubCalls, root, runCli, startServer, tempDir, writeStub } from './helpers.js';
 
 describe('crewload command line', () => {
   it('S1 @path:cli-version: --version prints the version of package.json and exits 0', () => {
@@ -26,7 +26,19 @@ describe('crewload command line', () => {
     }
   });
 
-  for (const args of [['--help'], ['-h'], []]) {
+  // No arguments is the local server (card N3, D13): the address is printed and the process stays.
+  it('S3 [] prints the address of the local server and keeps running', async () => {
+    const server = await startServer(binPath());
+    try {
+      expect(server.stdout().startsWith('Usage:')).toBe(false);
+      expect((await fetch(server.url)).status).toBe(200);
+      expect(server.child.exitCode, server.stderr()).toBeNull();
+    } finally {
+      await server.stop();
+    }
+  });
+
+  for (const args of [['--help'], ['-h']]) {
     it(`S3 @path:cli-help: [${args.join(' ')}] prints the usage and exits 0`, () => {
       const run = runCli(binPath(), args);
       expect(run.status, describeRun(run)).toBe(0);
