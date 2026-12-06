@@ -168,6 +168,15 @@ describe('manifest (S17)', () => {
     expect(scripts.build).toContain('build:kit');
     expect(scripts['build:kit']).toContain('packages/kit/tsconfig.build.json');
     expect(scripts.typecheck).toContain('packages/kit/tsconfig.json');
+    // D16: the modules are built first, `src/` is built next, and the copy of the module builds comes last; a clean clone type-checks
+    // only after the modules are built (their .d.ts are what `#kit` and `#map` point TypeScript at).
+    const steps = (scripts.build ?? '').split(' && ');
+    expect(steps).toEqual(['npm run build:map', 'npm run build:kit', 'tsc -p tsconfig.build.json', 'node scripts/copy-modules.mjs']);
+    expect(scripts.pretypecheck).toBe('npm run build:map && npm run build:kit');
+    expect(readPackage().imports).toEqual({
+      '#kit': { types: './packages/kit/dist/index.d.ts', default: './dist/kit/index.js' },
+      '#map': { types: './packages/map/dist/index.d.ts', default: './dist/map/index.js' },
+    });
     expect(git(['check-ignore', '-q', 'packages/kit/harness/out/specimen.html']).status).toBe(0);
     for (const path of ['packages/kit/src/index.ts', 'packages/kit/package.json', 'packages/kit/tokens/tokens.css', 'packages/kit/styles/reset.css']) {
       expect(existsSync(join(root, path)), path).toBe(true);

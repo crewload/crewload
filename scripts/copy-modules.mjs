@@ -1,0 +1,33 @@
+#!/usr/bin/env node
+// Copies the build of each module (packages/<name>/dist, made by `npm run build:<name>`) into dist/<name>/, so that the package
+// ships the very bytes the web repository gets from the copier (vendor.mjs). Only the .js files go: a declaration file in the
+// package is refused by check:pack. The target folders are emptied first, so a file the module no longer builds does not stay.
+//   node scripts/copy-modules.mjs [--root <dir>]      (npm run build runs it after `tsc -p tsconfig.build.json`)
+// Exit 0 copied, 1 a module build is missing (the message names the command).
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const MODULES = { kit: 'packages/kit/dist', map: 'packages/map/dist' };
+
+function main() {
+  const args = process.argv.slice(2);
+  const at = args.indexOf('--root');
+  const root = resolve(at >= 0 ? args[at + 1] : fileURLToPath(new URL('..', import.meta.url)));
+  for (const [name, build] of Object.entries(MODULES)) {
+    if (!existsSync(join(root, build, 'index.js'))) {
+      console.error(`copy-modules: ${build}/index.js is missing: run \`npm run build:${name}\``);
+      process.exit(1);
+    }
+  }
+  for (const [name, build] of Object.entries(MODULES)) {
+    const target = join(root, 'dist', name);
+    rmSync(target, { recursive: true, force: true });
+    for (const file of readdirSync(join(root, build), { recursive: true }).filter((f) => f.endsWith('.js')).sort()) {
+      mkdirSync(dirname(join(target, file)), { recursive: true });
+      cpSync(join(root, build, file), join(target, file));
+    }
+  }
+}
+
+main();

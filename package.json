@@ -10,6 +10,16 @@
   "bin": {
     "crewload": "dist/cli.js"
   },
+  "imports": {
+    "#kit": {
+      "types": "./packages/kit/dist/index.d.ts",
+      "default": "./dist/kit/index.js"
+    },
+    "#map": {
+      "types": "./packages/map/dist/index.d.ts",
+      "default": "./dist/map/index.js"
+    }
+  },
   "files": [
     "dist",
     "README.md",
@@ -18,7 +28,7 @@
   ],
   "scripts": {
     "prepare": "husky",
-    "build": "tsc -p tsconfig.build.json && npm run build:map && npm run build:kit",
+    "build": "npm run build:map && npm run build:kit && tsc -p tsconfig.build.json && node scripts/copy-modules.mjs",
     "build:map": "tsc -p packages/map/tsconfig.build.json",
     "build:kit": "tsc -p packages/kit/tsconfig.build.json && node scripts/build-kit-specimen.mjs",
     "pretest": "npm run build",
@@ -27,6 +37,7 @@
     "test:net": "vitest run --config vitest.net.config.ts",
     "test:e2e": "bash scripts/e2e-linux.sh",
     "lint": "eslint .",
+    "pretypecheck": "npm run build:map && npm run build:kit",
     "typecheck": "tsc --noEmit && tsc -p packages/map/tsconfig.json && tsc -p packages/map/tsconfig.test.json && tsc -p packages/kit/tsconfig.json",
     "check:invariants": "node scripts/check-invariants.mjs",
     "check:pack": "node scripts/check-pack.mjs",

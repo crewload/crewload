@@ -1,11 +1,11 @@
 --- a/package.json
 +++ b/package.json
-@@ -18,7 +18,7 @@
+@@ -28,7 +28,7 @@
    ],
    "scripts": {
      "prepare": "husky",
--    "build": "tsc -p tsconfig.build.json && npm run build:map && npm run build:kit",
-+    "build": "tsc -p tsconfig.build.json && npm run build:map",
+-    "build": "npm run build:map && npm run build:kit && tsc -p tsconfig.build.json && node scripts/copy-modules.mjs",
++    "build": "npm run build:map && tsc -p tsconfig.build.json && node scripts/copy-modules.mjs",
      "build:map": "tsc -p packages/map/tsconfig.build.json",
      "build:kit": "tsc -p packages/kit/tsconfig.build.json && node scripts/build-kit-specimen.mjs",
      "pretest": "npm run build",

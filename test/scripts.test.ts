@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config from '../vitest.config.js';
 import { RULES } from '../scripts/check-invariants.mjs';
-import { readPackage, readText, root, run, tempDir, writeTree } from './helpers.js';
+import { readPack } from '../scripts/check-pack.mjs';
+import { isolatedEnv, readPackage, readText, root, run, tempDir, writeTree } from './helpers.js';
 
 // F3: the three guard scripts and the skip/only rule, each run as a real process. Every violation is
 // planted in a temporary tree (never in the working tree), so a bad fixture cannot redden the real guard.
@@ -165,17 +166,21 @@ describe('check:invariants (S11)', () => {
 
 describe('check:pack (S12)', () => {
   // A copy of the real package files: the guard looks at what `npm pack` would ship from this tree.
-  function packTree(change: (pkg: Record<string, unknown>) => void = () => {}, extra: Record<string, string> = {}): string {
+  function packTree(change: (pkg: Record<string, unknown>) => void = () => {}, extra: Record<string, string> = {}, without: string[] = []): string {
     const pkg = readPackage() as Record<string, unknown>;
     change(pkg);
-    return tree({
+    const files: Record<string, string> = {
       'package.json': `${JSON.stringify(pkg, null, 2)}\n`,
       'README.md': readText('README.md'),
       LICENSE: readText('LICENSE'),
       'SECURITY.md': readText('SECURITY.md'),
       'dist/cli.js': '#!/usr/bin/env node\n',
+      'dist/kit/index.js': 'export {};\n',
+      'dist/map/index.js': 'export {};\n',
       ...extra,
-    });
+    };
+    for (const path of without) delete files[path];
+    return tree(files);
   }
 
   it('passes on the real tree (the build ran in pretest)', () => {
@@ -187,6 +192,14 @@ describe('check:pack (S12)', () => {
     const result = node('check-pack.mjs', packTree());
     expect(result.status, result.stderr).toBe(0);
   });
+  // D16: the screen kit and the map module ship as a copy of their build under dist/kit/ and dist/map/; the page of the server imports them.
+  for (const path of ['dist/kit/index.js', 'dist/map/index.js']) {
+    it(`fails when ${path} is missing from the package`, () => {
+      const result = node('check-pack.mjs', packTree(undefined, {}, [path]));
+      expect(result.status, result.stderr).toBe(1);
+      expect(result.stderr).toContain(`missing from the package: ${path}`);
+    });
+  }
 
   const scripts = (name: string) => (pkg: Record<string, unknown>) => {
     pkg.scripts = { ...(pkg.scripts as object), [name]: 'node x.js' };
@@ -478,14 +491,100 @@ describe('no skipped or focused tests (S20)', () => {
   });
 });
 
-// N18 (G3): the package publishes only what its own src/ builds — the build of a module must not land in the root dist/.
-describe('the published code comes from src/ (G3)', () => {
-  it('every JavaScript file of the packed dist/ has its source under src/', () => {
-    const result = run('npm', ['pack', '--dry-run', '--json'], root, tempDir());
-    expect(result.status, result.stderr).toBe(0);
-    const [pack] = JSON.parse(result.stdout) as [{ files: { path: string }[] }];
-    const built = pack.files.map((f) => f.path).filter((p) => /^dist\/.+\.js$/.test(p));
-    expect(built.length).toBeGreaterThanOrEqual(1);
-    expect(built.filter((p) => !existsSync(join(root, p.replace(/^dist\//, 'src/').replace(/\.js$/, '.ts'))))).toEqual([]);
+// N18 (G3), D16 (G3′): the package publishes what its own src/ builds, or the unchanged build of a module — nothing else lands in dist/.
+const MODULE_BUILDS: Record<string, string> = { kit: 'packages/kit/dist', map: 'packages/map/dist' };
+const jsFiles = (dir: string): string[] => (existsSync(dir) ? (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith('.js')).sort() : []);
+
+// `files` are the paths the package would ship (as `npm pack` lists them), `dir` the tree they are read from.
+function publishedCodeProblems(dir: string, files: string[]): string[] {
+  const problems: string[] = [];
+  for (const path of files.filter((p) => /^dist\/.+\.js$/.test(p))) {
+    const mod = /^dist\/(kit|map)\/(.+)$/.exec(path);
+    if (mod) {
+      const [, name = '', rest = ''] = mod;
+      const build = join(dir, MODULE_BUILDS[name] ?? '', rest);
+      if (!existsSync(build) || !readFileSync(build).equals(readFileSync(join(dir, path)))) problems.push(`${path}: not the unchanged build of its module`);
+    } else if (!existsSync(join(dir, path.replace(/^dist\//, 'src/').replace(/\.js$/, '.ts')))) {
+      problems.push(`${path}: no source under src/`);
+    }
+  }
+  for (const [name, build] of Object.entries(MODULE_BUILDS)) {
+    const packed = files.filter((p) => p.startsWith(`dist/${name}/`) && p.endsWith('.js')).map((p) => p.slice(`dist/${name}/`.length)).sort();
+    if (JSON.stringify(packed) !== JSON.stringify(jsFiles(join(dir, build)))) problems.push(`dist/${name}/: the files differ from ${build}/`);
+  }
+  return problems;
+}
+
+describe('the published code comes from src/ or from the build of a module (G3′)', () => {
+  it('the packed dist/ holds the build of src/ and the unchanged build of each module, and nothing else', () => {
+    const pack = readPack(root, isolatedEnv(tempDir()));
+    expect(pack.error).toBeUndefined();
+    const files: string[] = pack.files ?? [];
+    expect(files.filter((p) => /^dist\/.+\.js$/.test(p)).length).toBeGreaterThanOrEqual(1);
+    expect(publishedCodeProblems(root, files)).toEqual([]);
   });
+
+  // The three cases run on a copy of the real build, so the guard is shown to see each of them.
+  const copy = (): { dir: string; files: string[] } => {
+    const files = ['dist/cli.js'];
+    const content: Record<string, string> = { 'src/cli.ts': 'x\n', 'dist/cli.js': 'x\n' };
+    for (const [name, build] of Object.entries(MODULE_BUILDS)) {
+      for (const file of jsFiles(join(root, build))) {
+        content[`${build}/${file}`] = content[`dist/${name}/${file}`] = readText(`${build}/${file}`);
+        files.push(`dist/${name}/${file}`);
+      }
+    }
+    return { dir: tree(content), files };
+  };
+  it('is clean on the copy (positive control)', () => {
+    const { dir, files } = copy();
+    expect(files.length).toBeGreaterThan(2);
+    expect(publishedCodeProblems(dir, files)).toEqual([]);
+  });
+  it('fails on an extra file in dist/kit/', () => {
+    const { dir, files } = copy();
+    writeTree(dir, { 'dist/kit/extra.js': 'x\n' });
+    expect(publishedCodeProblems(dir, [...files, 'dist/kit/extra.js']).join('\n')).toContain('dist/kit/extra.js');
+  });
+  it('fails on one changed byte in dist/kit/index.js', () => {
+    const { dir, files } = copy();
+    writeTree(dir, { 'dist/kit/index.js': `${readText('packages/kit/dist/index.js')} ` });
+    expect(publishedCodeProblems(dir, files).join('\n')).toContain('dist/kit/index.js');
+  });
+  it('fails on a file of packages/map/dist/ that the package lacks', () => {
+    const { dir, files } = copy();
+    const lacking = files.filter((p) => p !== 'dist/map/geometry.js');
+    expect(lacking.length).toBe(files.length - 1);
+    expect(publishedCodeProblems(dir, lacking).join('\n')).toContain('dist/map/');
+  });
+});
+
+// D16: the copy of the module builds that scripts/copy-modules.mjs makes into dist/kit/ and dist/map/.
+describe('copy-modules (D16)', () => {
+  const build = (files: Record<string, string>) => tree({ 'dist/cli.js': 'x\n', ...files });
+  const both = { 'packages/kit/dist/index.js': 'export const kit = 1;\n', 'packages/map/dist/index.js': 'export const map = 1;\n' };
+
+  it('copies the .js of each module build into dist/<module>/ and clears what was there', () => {
+    const dir = build({ ...both, 'packages/map/dist/core.js': 'export {};\n', 'dist/kit/stale.js': 'old\n' });
+    const result = node('copy-modules.mjs', dir);
+    expect(result.status, result.stderr).toBe(0);
+    expect(jsFiles(join(dir, 'dist/kit'))).toEqual(['index.js']);
+    expect(jsFiles(join(dir, 'dist/map'))).toEqual(['core.js', 'index.js']);
+    expect(readFileSync(join(dir, 'dist/map/core.js'), 'utf8')).toBe('export {};\n');
+  });
+  it('copies no declaration file (check:pack would refuse the package)', () => {
+    const dir = build({ ...both, 'packages/kit/dist/index.d.ts': 'export declare const kit = 1;\n', 'packages/map/dist/types.d.ts': 'export {};\n' });
+    expect(node('copy-modules.mjs', dir).status).toBe(0);
+    expect(readdirSync(join(dir, 'dist/kit'))).toEqual(['index.js']);
+    expect(readdirSync(join(dir, 'dist/map'))).toEqual(['index.js']);
+  });
+  for (const name of ['kit', 'map']) {
+    it(`exits 1 and names the command when packages/${name}/dist/index.js is missing`, () => {
+      const files: Record<string, string> = { ...both };
+      delete files[`packages/${name}/dist/index.js`];
+      const result = node('copy-modules.mjs', build(files));
+      expect(result.status, result.stderr).toBe(1);
+      expect(result.stderr).toContain(`packages/${name}/dist/index.js is missing: run \`npm run build:${name}\``);
+    });
+  }
 });

@@ -12,7 +12,8 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const ALLOWED_FILES = ['package.json', 'README.md', 'LICENSE', 'SECURITY.md'];
-export const REQUIRED_FILES = ['dist/cli.js', ...ALLOWED_FILES];
+// dist/kit/ and dist/map/ are the copy of the module builds (scripts/copy-modules.mjs); the page of the server imports them.
+export const REQUIRED_FILES = ['dist/cli.js', 'dist/kit/index.js', 'dist/map/index.js', ...ALLOWED_FILES];
 export const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall'];
 
 // dist/**/*.js, except dist/test/ and dist/src/ (a wrong rootDir would put the sources there).
