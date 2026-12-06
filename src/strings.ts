@@ -19,4 +19,18 @@ export const STRINGS = {
   blockedMac: 'macOS: System Settings → Notifications → your terminal app → Allow notifications.',
   blockedLinux: 'Linux: make sure a notification daemon is running (for example, <code>dunst</code>).',
   blockedCheck: 'Run <code>npx crewload --test-notification</code> to check.',
+  // The map (the mock of card N3, N-1). The tiers are not drawn: a tier label is data the module asks for and never prints. The words of the
+  // states are for the tip and the reading aloud of a leaf; `Idle` and `Unknown` are not in the mock (it draws no such session), see HANDOFF.
+  machine: 'This machine',
+  noSessions: 'no sessions yet',
+  tierFolder: 'Work folder',
+  tierSession: 'Claude Code session',
+  provider: 'Claude Code',
+  session: 'session',
+  sessions: 'sessions',
+  folder: 'folder',
+  folders: 'folders',
+  waitingCount: 'waiting',
+  active: 'active',
+  stateWord: { working: 'Working', waiting: 'Waiting for you', idle: 'Idle', done: 'Done', failed: 'Exited with an error', unknown: 'Unknown' },
 } as const;
