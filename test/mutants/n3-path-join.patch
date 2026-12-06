@@ -1,0 +1,28 @@
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -1,5 +1,8 @@
+ import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
++import { readFileSync } from 'node:fs';
+ import { connect } from 'node:net';
++import { dirname, join } from 'node:path';
++import { fileURLToPath } from 'node:url';
+ 
+ // The local page of this machine (card N3). The address table is fixed: a request is looked up in it by the text
+ // before `?`, so nothing of a request is parsed as a URL or becomes a path on the disk.
+@@ -27,7 +30,15 @@
+     const host = request.headers.host;
+     if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return answer(response, 403);
+     if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
+-    const page = PAGES.get((request.url ?? '').split('?')[0]!);
++    const target = (request.url ?? '').split('?')[0]!;
++    let page = PAGES.get(target);
++    if (page === undefined) {
++      try {
++        page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', target), 'utf8');
++      } catch {
++        // not a file
++      }
++    }
+     if (page === undefined) return answer(response, 404);
+     answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, page);
+   };

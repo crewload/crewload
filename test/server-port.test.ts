@@ -19,15 +19,15 @@ async function foreign(options: ListenOptions): Promise<{ server: Server; port: 
 const close = (server: Server) => new Promise<void>((resolve) => server.close(() => resolve()));
 
 describe('the port of the local server', () => {
-  it('A6 @path:server-port-fallback: with 4317 taken the server takes a later port of the range and answers there', async () => {
+  it('A6 @path:server-port-fallback: with 4760 taken the server takes a later port of the range and answers there', async () => {
     const held = createServer();
-    // A refusal here means somebody else holds 4317 already: for the product that is the same "taken".
-    await new Promise<void>((resolve) => held.once('error', () => resolve()).listen(4317, '127.0.0.1', resolve));
+    // A refusal here means somebody else holds 4760 already: for the product that is the same "taken".
+    await new Promise<void>((resolve) => held.once('error', () => resolve()).listen(4760, '127.0.0.1', resolve));
     try {
       const server = await startServer(binPath());
       try {
-        expect(server.port).toBeGreaterThan(4317);
-        expect(server.port).toBeLessThanOrEqual(4327);
+        expect(server.port).toBeGreaterThan(4760);
+        expect(server.port).toBeLessThanOrEqual(4770);
         expect((await fetch(server.url)).status).toBe(200);
       } finally {
         await server.stop();
@@ -37,8 +37,8 @@ describe('the port of the local server', () => {
     }
   });
 
-  it('A7 the range is 4317-4327; a taken first port gives a later one, a range with nothing free gives none', async () => {
-    expect([FIRST_PORT, LAST_PORT]).toEqual([4317, 4327]);
+  it('A7 the range is 4760-4770; a taken first port gives a later one, a range with nothing free gives none', async () => {
+    expect([FIRST_PORT, LAST_PORT]).toEqual([4760, 4770]);
     const other = await foreign({ host: '127.0.0.1' });
     const own = createHttp();
     try {

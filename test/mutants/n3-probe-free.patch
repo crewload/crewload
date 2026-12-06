@@ -1,0 +1,11 @@
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -44,7 +44,7 @@
+       resolve(taken);
+     };
+     const limit = setTimeout(() => done(true), PROBE_MS);
+-    socket.on('connect', () => done(true));
++    socket.on('connect', () => done(false));
+     socket.on('error', (error: NodeJS.ErrnoException) => done(error.code !== 'ECONNREFUSED'));
+   });
+ }

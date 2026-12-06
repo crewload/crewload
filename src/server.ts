@@ -4,8 +4,8 @@ import { connect } from 'node:net';
 // The local page of this machine (card N3). The address table is fixed: a request is looked up in it by the text
 // before `?`, so nothing of a request is parsed as a URL or becomes a path on the disk.
 
-export const FIRST_PORT = 4317;
-export const LAST_PORT = 4327;
+export const FIRST_PORT = 4760;
+export const LAST_PORT = 4770;
 const PROBE_MS = 300;
 
 // The two addresses of one page; the page itself is drawn by the next slice of the card.

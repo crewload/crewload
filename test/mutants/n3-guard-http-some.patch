@@ -1,0 +1,11 @@
+--- a/test/net-guard.mjs
++++ b/test/net-guard.mjs
+@@ -76,7 +76,7 @@
+   const options = url ? (second && typeof second === 'object' ? second : {}) : input;
+   if (!options || typeof options !== 'object' || options.socketPath) return false;
+   const hosts = [url?.hostname, options.hostname, options.host].filter((host) => host !== undefined && host !== null);
+-  return hosts.length > 0 && hosts.every((host) => host === LOOPBACK);
++  return hosts.length > 0 && hosts.some((host) => host === LOOPBACK);
+ }
+ 
+ const loopbackLookup = ([hostname]) => hostname === LOOPBACK;

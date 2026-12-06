@@ -1,0 +1,11 @@
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -25,7 +25,7 @@
+     // A page of another site reaches 127.0.0.1 through a name it controls (DNS rebinding): only our own two
+     // names are served. No answer carries access-control-allow-origin, so another origin cannot read one.
+     const host = request.headers.host;
+-    if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return answer(response, 403);
++    if (!(host ?? '').includes(`127.0.0.1:${port}`) && !(host ?? '').includes(`localhost:${port}`)) return answer(response, 403);
+     if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
+     const page = PAGES.get((request.url ?? '').split('?')[0]!);
+     if (page === undefined) return answer(response, 404);

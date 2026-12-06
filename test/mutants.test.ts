@@ -9,7 +9,7 @@ import { root } from './helpers.js';
 
 const DIR = join(root, 'test', 'mutants');
 const patches = readdirSync(DIR).filter((f) => f.endsWith('.patch')).sort();
-const KEPT = /^(n4-3ai-MT1|n4-I[234]|invariants-regex-first-edition|n18-.+)\.patch$/;
+const KEPT = /^(n4-3ai-MT1|n4-I[234]|invariants-regex-first-edition|n18-.+|n3-.+)\.patch$/;
 
 // The files a patch changes: `--- a/<path>` followed by `+++ b/<path>`. A patch that creates a file names `--- /dev/null`.
 const changed = (text: string): string[] => [...text.matchAll(/^--- (?!\/dev\/null).*\n\+\+\+ b\/(\S+)/gm)].map((m) => String(m[1]));

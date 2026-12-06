@@ -1,0 +1,11 @@
+--- a/test/net-guard.mjs
++++ b/test/net-guard.mjs
+@@ -79,7 +79,7 @@
+   return hosts.length > 0 && hosts.every((host) => host === LOOPBACK);
+ }
+ 
+-const loopbackLookup = ([hostname]) => hostname === LOOPBACK;
++const loopbackLookup = ([hostname]) => hostname === LOOPBACK || hostname === 'localhost';
+ 
+ // Replaces obj[name]; a missing property stays missing (older or newer Node).
+ function guard(obj, name, kind, mode = 'throw', allow = undefined) {

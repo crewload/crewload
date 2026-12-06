@@ -1,0 +1,11 @@
+--- a/test/net-guard.mjs
++++ b/test/net-guard.mjs
+@@ -52,7 +52,7 @@
+ function loopbackListen([first, second]) {
+   if (typeof first === 'number') return second === LOOPBACK;
+   if (!first || typeof first !== 'object') return false;
+-  return first.host === LOOPBACK && typeof first.port === 'number' && !first.path && !first.fd && !first.handle && !first._handle;
++  return first.host === LOOPBACK && typeof first.port === 'number' && !first.fd && !first.handle && !first._handle;
+ }
+ 
+ // connect([options, callback]) as net.connect passes it, connect(options, ...) or connect(port, host, ...)

@@ -1,0 +1,11 @@
+--- a/test/net-guard.mjs
++++ b/test/net-guard.mjs
+@@ -58,7 +58,7 @@
+ // connect([options, callback]) as net.connect passes it, connect(options, ...) or connect(port, host, ...)
+ function loopbackConnect(args) {
+   const first = Array.isArray(args[0]) ? args[0][0] : args[0];
+-  if (typeof first === 'number') return args[1] === LOOPBACK;
++  if (typeof first === 'number') return String(args[1]).startsWith('127.');
+   if (!first || typeof first !== 'object') return false;
+   return first.host === LOOPBACK && first.port !== undefined && !first.path && !first.socketPath;
+ }

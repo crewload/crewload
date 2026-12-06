@@ -65,6 +65,9 @@ export const CLASSES = {
   'connect to 127.0.0.2': ['net.connect', () => net.connect(80, '127.0.0.2')],
   'connect to localhost': ['net.connect', () => net.connect(80, 'localhost')],
   'connect without a host': ['net.connect', () => net.connect(80)],
+  // `new Socket().connect(port, host)` reaches the guard with the raw arguments, not as an options object.
+  'raw connect to 127.0.0.2': ['net.connect', () => new net.Socket().connect(80, '127.0.0.2')],
+  'raw connect without a host': ['net.connect', () => new net.Socket().connect(80)],
   'connect to a socket path': ['net.connect', () => net.connect({ path: sockPath() })],
   'connect to loopback and a socket path': ['net.connect', () => net.connect({ port: 80, host: LOOPBACK, path: sockPath() })],
   'http.get with loopback as user info': ['http.get', () => http.get(`http://${LOOPBACK}@${IP}/`)],
