@@ -90,6 +90,13 @@ describe('the local server', () => {
     expect([head.status, head.body]).toEqual([200, '']);
   });
 
+  it('V4 the stream takes GET only, whatever else the request is', async () => {
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD']) {
+      const answer = await ask(server.port, '/events', { method, extra: 'Content-Length: 0\r\n' });
+      expect([answer.status, answer.headers.allow], `${method} /events`).toEqual([405, 'GET']);
+    }
+  });
+
   it('V5 a target that is not a page gets 400 or 404 and no file, and the server goes on', async () => {
     for (const target of ['//[', '//a:99999/', '/%', '/%E0%A4%A', '/..%2f..%2fpackage.json', '//etc/passwd', '/package.json', '/dist/cli.js']) {
       const answer = await ask(server.port, target);

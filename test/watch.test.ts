@@ -193,6 +193,7 @@ describe('the rows of the snapshot', () => {
   });
 });
 
+// The 10 seconds of the card are written as the number here, not taken from POLL_MS: a test that reads the constant would pass whatever it says.
 describe('T1 the schedule', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -208,7 +209,7 @@ describe('T1 the schedule', () => {
     const { read, watch } = make([ok(session('a', 'working'))]);
     await vi.advanceTimersByTimeAsync(0);
     expect(read).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(POLL_MS - 1);
+    await vi.advanceTimersByTimeAsync(9_999);
     expect(read).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(read).toHaveBeenCalledTimes(2);
@@ -219,7 +220,7 @@ describe('T1 the schedule', () => {
     const { read, watch } = make([ok(session('a', 'working'))]);
     await vi.advanceTimersByTimeAsync(0);
     watch.stop();
-    await vi.advanceTimersByTimeAsync(5 * POLL_MS);
+    await vi.advanceTimersByTimeAsync(50_000);
     expect(read).toHaveBeenCalledTimes(1);
   });
 
@@ -228,11 +229,11 @@ describe('T1 the schedule', () => {
     const { published, watch } = make([ok(session('a', 'working')), ok(session('a', 'waiting')), ok(session('a', 'waiting'))], notify);
     await vi.advanceTimersByTimeAsync(0);
     expect(notify).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(POLL_MS);
+    await vi.advanceTimersByTimeAsync(10_000);
     expect(notify).toHaveBeenCalledTimes(1);
     expect(notify.mock.calls[0]![0]!.project).toBe('a');
     expect(published.at(-1)!.notifyError).toBe('blocked by the system');
-    await vi.advanceTimersByTimeAsync(POLL_MS);
+    await vi.advanceTimersByTimeAsync(10_000);
     expect(notify).toHaveBeenCalledTimes(1);
     expect(watch.snapshot().notifyError).toBe('blocked by the system');
     watch.stop();
@@ -240,7 +241,7 @@ describe('T1 the schedule', () => {
 
   it('without a notifier the page still gets the waiting rows', async () => {
     const { watch } = make([ok(session('a', 'working')), ok(session('a', 'waiting'))]);
-    await vi.advanceTimersByTimeAsync(POLL_MS);
+    await vi.advanceTimersByTimeAsync(10_000);
     expect(watch.snapshot().waiting).toHaveLength(1);
     expect(watch.snapshot().notifyError).toBeUndefined();
     watch.stop();
