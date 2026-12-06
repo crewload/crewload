@@ -1,0 +1,162 @@
+import { createHash } from 'node:crypto';
+import type { Session, SessionState, WaitReason } from './model.js';
+import { isSyntheticId, type SourceReason, type SourceResult } from './sources/claude.js';
+
+// The memory of the polls of the page (card N3, slice b). `step` is a pure function: (memory, the answer of the source, the clock)
+// gives the new memory, the snapshot for the pages, who is to be notified and whether the snapshot is worth a push.
+
+export const POLL_MS = 10_000;
+
+// One session as the page gets it. `id` is a hash of the key: the id the source gave never leaves the memory.
+export interface Row {
+  id: string;
+  project?: string;
+  state: SessionState;
+  reason?: WaitReason;
+  startedAt?: number;
+  since?: number; // only for a waiting row: when the server saw it wait (at the first poll: when the session started)
+}
+
+export interface Snapshot {
+  sessions: Row[]; // every session of the last good answer, in the order of their ids
+  waiting: Row[]; // those that wait, the one that waits longest first
+  source?: SourceReason; // the source failed at the last poll: the rows above are the last good answer
+  notifyError?: string; // the last attempt to notify failed
+}
+
+export interface Memory {
+  seen: boolean; // an answer was read at least once; the first one is the baseline, it notifies nobody
+  waitingSince: ReadonlyMap<string, number>; // key of a session -> when it began to wait
+  rows: readonly Row[];
+  source?: SourceReason;
+  notifyError?: string;
+  published?: string; // hash of the snapshot the pages got last
+}
+
+export interface Step {
+  memory: Memory;
+  snapshot: Snapshot;
+  notify: Row[];
+  publish: boolean;
+}
+
+export function startMemory(): Memory {
+  return { seen: false, waitingSince: new Map(), rows: [] };
+}
+
+const digest = (text: string): string => createHash('sha256').update(text).digest('hex');
+
+// A key that holds between two polls. The ids the program made up (`unkeyed#3`, `x#2`) depend on the order of the answer,
+// so they are replaced by the folder and the start; two sessions equal in both get a counter.
+function keysOf(sessions: readonly Session[]): string[] {
+  const seen = new Map<string, number>();
+  return sessions.map((s) => {
+    const base = isSyntheticId(s.id) ? `~${s.project ?? '-'}|${s.startedAt ?? '-'}` : s.id;
+    const n = (seen.get(base) ?? 0) + 1;
+    seen.set(base, n);
+    return n === 1 ? base : `${base}#${n}`;
+  });
+}
+
+function snapshotOf(memory: Memory): Snapshot {
+  const sessions = [...memory.rows].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const waiting = sessions.filter((r) => r.state === 'waiting').sort((a, b) => a.since! - b.since! || (a.id < b.id ? -1 : 1));
+  const snapshot: Snapshot = { sessions, waiting };
+  if (memory.source !== undefined) snapshot.source = memory.source;
+  if (memory.notifyError !== undefined) snapshot.notifyError = memory.notifyError;
+  return snapshot;
+}
+
+function gate(memory: Memory): { memory: Memory; snapshot: Snapshot; publish: boolean } {
+  const snapshot = snapshotOf(memory);
+  const hash = digest(JSON.stringify(snapshot));
+  if (hash === memory.published) return { memory, snapshot, publish: false };
+  return { memory: { ...memory, published: hash }, snapshot, publish: true };
+}
+
+export function step(memory: Memory, result: SourceResult, now: number, notifyOn: boolean): Step {
+  if (!result.ok) {
+    // A failed poll changes nothing of what is remembered about who waits (B4).
+    return { ...gate({ ...memory, source: result.reason }), notify: [] };
+  }
+  const keys = keysOf(result.sessions);
+  const waitingSince = new Map<string, number>();
+  const notify: Row[] = [];
+  const rows = result.sessions.map((s, i): Row => {
+    const key = keys[i]!;
+    const row: Row = { id: digest(key).slice(0, 16), state: s.state };
+    if (s.project !== undefined) row.project = s.project;
+    if (s.reason !== undefined) row.reason = s.reason;
+    if (s.startedAt !== undefined) row.startedAt = s.startedAt;
+    if (s.state === 'waiting') {
+      const before = memory.waitingSince.get(key);
+      row.since = before ?? (memory.seen ? now : Math.min(s.startedAt ?? now, now));
+      waitingSince.set(key, row.since);
+      if (before === undefined && memory.seen && notifyOn) notify.push(row);
+    }
+    return row;
+  });
+  const next: Memory = { seen: true, waitingSince, rows, published: memory.published };
+  if (memory.notifyError !== undefined) next.notifyError = memory.notifyError;
+  return { ...gate(next), notify };
+}
+
+// The outcome of the notifications of one poll: an error text, or undefined when they were sent (B7: a sent one clears the error).
+export function afterNotify(memory: Memory, error: string | undefined): Omit<Step, 'notify'> {
+  const next: Memory = { ...memory };
+  if (error === undefined) delete next.notifyError;
+  else next.notifyError = error;
+  return gate(next);
+}
+
+export interface WatchOptions {
+  read: () => Promise<SourceResult>;
+  publish: (snapshot: Snapshot) => void;
+  // Without it nobody is notified. Resolves to undefined when the notification was sent, to the reason when it was not.
+  notify?: (row: Row) => Promise<string | undefined>;
+  now?: () => number;
+  intervalMs?: number;
+}
+
+export interface Watch {
+  snapshot(): Snapshot;
+  stop(): void;
+}
+
+// The first poll is at once, the next ones every `intervalMs`.
+export function startWatching(options: WatchOptions): Watch {
+  const { read, publish, notify } = options;
+  const clock = options.now ?? Date.now;
+  let memory = startMemory();
+  let stopped = false;
+
+  async function poll(): Promise<void> {
+    let answer: SourceResult;
+    try {
+      answer = await read();
+    } catch {
+      answer = { ok: false, reason: 'bad-output' };
+    }
+    if (stopped) return;
+    const moved = step(memory, answer, clock(), notify !== undefined);
+    memory = moved.memory;
+    if (moved.publish) publish(moved.snapshot);
+    if (notify === undefined || moved.notify.length === 0) return;
+    const outcomes = await Promise.all(moved.notify.map((row) => notify(row).catch(() => 'the notification could not be sent')));
+    if (stopped) return;
+    const done = afterNotify(memory, outcomes.find((text) => text !== undefined));
+    memory = done.memory;
+    if (done.publish) publish(done.snapshot);
+  }
+
+  void poll();
+  const timer = setInterval(() => void poll(), options.intervalMs ?? POLL_MS);
+  timer.unref();
+  return {
+    snapshot: () => snapshotOf(memory),
+    stop: () => {
+      stopped = true;
+      clearInterval(timer);
+    },
+  };
+}

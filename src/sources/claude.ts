@@ -47,6 +47,10 @@ function projectOf(cwd: unknown): string | undefined {
   return parts.length === 0 ? '/' : parts[parts.length - 1];
 }
 
+// The ids this program makes up (`unkeyed#3` for an item with no id, `x#2` for a repeat) end in `#<number>` and depend on the
+// order of the answer; an id of the source itself is taken to have no such tail (the map rejects `#` in ids, decision D11).
+export const isSyntheticId = (id: string): boolean => /#\d+$/.test(id);
+
 // An id that is unique in this run: the repeat of a key gets `#2`, `#3`, ... and the suffix is checked against the taken ids.
 function uniqueId(base: string, used: Set<string>): string {
   let id = base;
