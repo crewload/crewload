@@ -1,6 +1,7 @@
 --- a/src/server.ts
 +++ b/src/server.ts
-@@ -1,5 +1,8 @@
+@@ -1,6 +1,9 @@
+ import { readFile } from 'node:fs/promises';
  import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 +import { readFileSync } from 'node:fs';
  import { connect } from 'node:net';
@@ -9,10 +10,10 @@
  import { sendNotification } from './notify.js';
  import { renderPage, renderPanel } from './panel.js';
  import { readClaudeSessions } from './sources/claude.js';
-@@ -44,8 +47,16 @@
-       return events(response, clients, watch);
+@@ -63,8 +66,16 @@
      }
      if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
+     if (Object.hasOwn(ASSETS, target)) return asset(response, ASSETS[target]!);
 -    if (!PAGES.has(target)) return answer(response, 404);
 -    answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, renderPage(watch.snapshot()));
 +    let page = PAGES.has(target) ? renderPage(watch.snapshot()) : undefined;

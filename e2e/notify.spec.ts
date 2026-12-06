@@ -58,6 +58,8 @@ const two = (): unknown[] => [agent('api', 'busy', 1), agent('worker', 'busy', 2
 const afterTransition = (): unknown[] => [agent('api', 'waiting', 1), agent('worker', 'busy', 2)];
 
 // Waits until the product has shown the waiting session, and then until it has asked its source once more.
+// `shown` reads the page as text. A probe is the row of the panel (`<b>name</b>`), not the bare name: the map of the page names every session, and the
+// bare `api` is in the sheets and the scripts of the page too.
 async function settled(stand: Stand, shown: (text: string) => boolean): Promise<void> {
   await expect.poll(async () => shown(await (await fetch(stand.url)).text()), { timeout: SLOW }).toBe(true);
   const before = stand.calls();
@@ -82,7 +84,7 @@ test.describe('the notification of the page', () => {
     // The first poll is the baseline and notifies nobody; the change comes after it.
     await Promise.all(stands.map((s) => expect.poll(() => s.calls(), { timeout: SLOW }).toBeGreaterThan(0)));
     for (const s of stands) s.setSessions(afterTransition());
-    await Promise.all(stands.map((s) => settled(s, (text) => text.includes('api') && text.includes('Waiting for you'))));
+    await Promise.all(stands.map((s) => settled(s, (text) => text.includes('<b>api</b>') && text.includes('Waiting for you'))));
     stands.forEach((s, i) => {
       const log = s.notifyLog();
       expect(log, `variant ${i}`).toHaveLength(variants[i]![2]);
@@ -102,7 +104,7 @@ test.describe('the notification of the page', () => {
     const s = stands[0]!;
     await expect.poll(() => s.calls(), { timeout: SLOW }).toBeGreaterThan(0);
     s.setSessions(afterTransition());
-    await settled(s, (text) => text.includes('api'));
+    await settled(s, (text) => text.includes('<b>api</b>'));
     expect(s.notifyLog()).toHaveLength(1);
   });
 

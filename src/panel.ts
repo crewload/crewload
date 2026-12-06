@@ -1,5 +1,8 @@
-import { banner, esc } from '#kit';
+import { banner, esc, page } from '#kit';
+import { BASE_CSS, FONTS_CSS, RESET_CSS, THEME_JS, TOKENS_CSS } from '#kit/sheets';
+import { renderMap } from '#map';
 import { STRINGS } from './strings.js';
+import { buildModel } from './view.js';
 import type { Snapshot } from './watch.js';
 
 // The panel "Waiting for you" and the page around it (card N3, slice b). Both are drawn here from a snapshot, on the server: the
@@ -42,5 +45,12 @@ const SCRIPT = `(() => {
   };
 })();`;
 
-export const renderPage = (snapshot: Snapshot): string =>
-  `<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Crewload</title></head>\n<body><div id="wf">${renderPanel(snapshot)}</div><script>${SCRIPT}</script></body>\n</html>\n`;
+// The page: the shell of the kit around the map and the panel. The sheets stand in the order of the stand that passed the mock (D8): fonts,
+// tokens, reset, base, then the CSS of the map; the reset holds the one `:focus-visible` rule and must come before the map's own. The map and
+// its two scripts (the window first, then the picture) come as the module hands them out; the script of the panel stays the one it was.
+export function renderPage(snapshot: Snapshot): string {
+  const map = renderMap(buildModel(snapshot), { theme: 'light' });
+  const body = `<main class="cl-shell"><div>${map.html}</div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
+    + `<script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
+  return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS });
+}

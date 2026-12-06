@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { connect } from 'node:net';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { agentsFixture, binPath, startServer, type Server } from './helpers.js';
+import { agentsFixture, binPath, root, startServer, type Server } from './helpers.js';
 
 // The local server against the built CLI (card N3, design §4.2). Raw requests are written by hand where
 // `fetch` cannot say what is asked (no Host header, a target in absolute form, a target `new URL` refuses).
@@ -237,6 +239,54 @@ describe('the stream of the page', () => {
     } finally {
       control.abort();
       if (own.child.exitCode === null && own.child.signalCode === null) await own.stop('SIGKILL');
+    }
+  });
+});
+
+// The two faces and the licence of the page (card N3, slice c, second part B2; D4): the server gives them from a table of its own, address
+// to file, and nothing of a request becomes a path on the disk. The bytes are read from the folder the package ships, not from the kit.
+const FONTS = ['jetbrains-mono-latin.woff2', 'montserrat-latin.woff2', 'OFL.txt'];
+describe('the faces of the page', () => {
+  for (const name of FONTS) {
+    it(`F1 gives /${name} with its own type and the bytes of dist/assets/fonts/${name}`, async () => {
+      const answer = await fetch(`${server.url}${name}`);
+      expect(answer.status).toBe(200);
+      expect(answer.headers.get('content-type')).toBe(name.endsWith('.woff2') ? 'font/woff2' : 'text/plain; charset=utf-8');
+      expect(answer.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(answer.headers.get('access-control-allow-origin')).toBeNull();
+      expect(Buffer.from(await answer.arrayBuffer()).equals(readFileSync(join(root, 'dist', 'assets', 'fonts', name)))).toBe(true);
+    });
+  }
+  it('F2 follows the address up to `?` and answers HEAD without a body', async () => {
+    const withQuery = await fetch(`${server.url}montserrat-latin.woff2?v=1`);
+    expect(withQuery.status).toBe(200);
+    const head = await ask(server.port, '/montserrat-latin.woff2', { method: 'HEAD' });
+    expect(head.status).toBe(200);
+    expect(head.headers['content-type']).toBe('font/woff2');
+    expect(head.body).toBe('');
+  });
+  it('F3 answers the Host gate and the method gate as for the pages: 403 for a foreign name, 405 for a write', async () => {
+    expect((await ask(server.port, '/montserrat-latin.woff2', { host: 'evil.example' })).status).toBe(403);
+    const post = await ask(server.port, '/montserrat-latin.woff2', { method: 'POST' });
+    expect(post.status).toBe(405);
+    expect(post.headers.allow).toBe('GET, HEAD');
+  });
+  it('F4 gives no file for a path that is not in the table: other folders, other names, a way up, an encoded way up', async () => {
+    for (const target of [
+      '/fonts/montserrat-latin.woff2',
+      '/assets/fonts/montserrat-latin.woff2',
+      '/montserrat-latin.woff2/x',
+      '/Montserrat-Latin.woff2',
+      '/package.json',
+      '/dist/cli.js',
+      '/..%2fpackage.json',
+      '/%2e%2e/package.json',
+      '/../package.json',
+      '/montserrat-latin.woff2%00.txt',
+    ]) {
+      const answer = await ask(server.port, target);
+      expect(answer.status, target).toBe(404);
+      expect(answer.headers['content-type'] ?? '', target).not.toContain('font');
     }
   });
 });

@@ -88,7 +88,8 @@ test('W5 @path:events-resync: a change that happens while the stream is held is 
   await expect(page.locator(ROWS)).toHaveCount(1);
   stand.setSessions([agent('api', 'waiting', 1), agent('portal-zz', 'waiting', 2)]);
   // The page itself, asked again, already tells the new state; the open page does not know yet.
-  await expect.poll(async () => (await page.request.get(stand!.url)).text(), { timeout: SLOW }).toContain('portal-zz');
+  // The row of the panel, not the name: the map of the page names every session, waiting or not, so the bare name was there before the change.
+  await expect.poll(async () => (await page.request.get(stand!.url)).text(), { timeout: SLOW }).toContain('<b>portal-zz</b>');
   await expect(page.locator(ROWS)).toHaveCount(1);
   expect(held).toBeDefined();
   await held!.continue();

@@ -1,9 +1,9 @@
 --- a/src/server.ts
 +++ b/src/server.ts
-@@ -44,7 +44,7 @@
-       return events(response, clients, watch);
+@@ -63,7 +63,7 @@
      }
      if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
+     if (Object.hasOwn(ASSETS, target)) return asset(response, ASSETS[target]!);
 -    if (!PAGES.has(target)) return answer(response, 404);
 +    if (!PAGES.has(request.url ?? '')) return answer(response, 404);
      answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, renderPage(watch.snapshot()));

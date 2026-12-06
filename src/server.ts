@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { connect } from 'node:net';
 import { sendNotification } from './notify.js';
@@ -15,9 +16,26 @@ const PROBE_MS = 300;
 // The two addresses of one page, drawn from the snapshot at the moment of the request (panel.ts).
 const PAGES = new Set(['/', '/waiting']);
 
-function answer(response: ServerResponse, status: number, headers: Record<string, string> = {}, body = ''): void {
+// The two faces and the licence the page asks for (the `url()` of fonts.css, `./<name>` from `/` and from `/waiting`): the whole table, address to
+// file under `dist/`. Nothing of a request is joined to a path on the disk. The list is a literal on purpose: scripts/check-pack.mjs holds the same
+// three files in its own, and test/page.test.ts (C8) fails when the two differ.
+export const ASSETS: Readonly<Record<string, { readonly file: string; readonly type: string }>> = {
+  '/jetbrains-mono-latin.woff2': { file: 'assets/fonts/jetbrains-mono-latin.woff2', type: 'font/woff2' },
+  '/montserrat-latin.woff2': { file: 'assets/fonts/montserrat-latin.woff2', type: 'font/woff2' },
+  '/OFL.txt': { file: 'assets/fonts/OFL.txt', type: 'text/plain; charset=utf-8' },
+};
+
+function answer(response: ServerResponse, status: number, headers: Record<string, string> = {}, body: string | Buffer = ''): void {
   response.writeHead(status, { ...headers, 'content-length': String(Buffer.byteLength(body)) });
   response.end(body);
+}
+
+// A file of the table, read at the request from the folder this file sits in (`dist/`).
+function asset(response: ServerResponse, { file, type }: { readonly file: string; readonly type: string }): void {
+  readFile(new URL(file, import.meta.url)).then(
+    (bytes) => answer(response, 200, { 'content-type': type, 'x-content-type-options': 'nosniff' }, bytes),
+    () => answer(response, 500),
+  );
 }
 
 // The stream of the snapshot (`/events`): the current snapshot at once, then a frame at every change the watch publishes.
@@ -44,6 +62,7 @@ function handler(port: number, clients: Set<ServerResponse>, watch: Watch) {
       return events(response, clients, watch);
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
+    if (Object.hasOwn(ASSETS, target)) return asset(response, ASSETS[target]!);
     if (!PAGES.has(target)) return answer(response, 404);
     answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, renderPage(watch.snapshot()));
   };
