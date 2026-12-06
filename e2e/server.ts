@@ -1,0 +1,130 @@
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { binPath, root, tempDir, URL_LINE } from '../test/helpers.js';
+
+// The stand of the e2e specs of the notification (card N3, slice b). Unlike `startServer` of test/helpers.ts it does NOT
+// load the network guard: the guard refuses every program but `claude agents --json --all`, and these specs need the
+// product to start the notifier. PATH holds one directory: the stand-in of `claude` (the answer is a file the spec
+// rewrites) and, unless `notifier` is 'none', the stand-in of the notification program. HOME is a temporary directory.
+// Linux only (the container of scripts/e2e-linux.sh): the product chooses `notify-send` there.
+
+export type Notifier = 'ok' | 'fail' | 'hang' | 'none';
+
+export interface StandOptions {
+  notifier?: Notifier;
+  args?: string[];
+  env?: NodeJS.ProcessEnv;
+  sessions?: unknown[]; // the answer of the stand-in of `claude agents --json --all`; default: no session
+}
+
+interface Prepared {
+  dir: string;
+  env: NodeJS.ProcessEnv;
+  answerFile: string;
+  claudeLog: string;
+  notifyLog: string;
+}
+
+function lines(file: string): string[] {
+  try {
+    return readFileSync(file, 'utf8').split('\n').filter((l) => l !== '');
+  } catch {
+    return [];
+  }
+}
+
+function prepare({ notifier = 'ok', env = {}, sessions = [] }: StandOptions): Prepared {
+  const dir = tempDir();
+  const bin = join(dir, 'bin');
+  const home = join(dir, 'home');
+  mkdirSync(bin);
+  mkdirSync(home);
+  const answerFile = join(dir, 'answer.json');
+  const claudeLog = join(dir, 'claude-calls.jsonl');
+  const notifyLog = join(dir, 'notify-calls.jsonl');
+  writeFileSync(answerFile, JSON.stringify(sessions));
+  writeFileSync(join(dir, 'stub.json'), JSON.stringify({ fixture: answerFile, argvLog: claudeLog }));
+  const wrap = (name: string, file: string, exports: string): void => {
+    writeFileSync(join(bin, name), `#!/bin/sh\n${exports}exec '${process.execPath}' '${join(root, 'test', 'fixtures', file)}' "$@"\n`);
+    chmodSync(join(bin, name), 0o755);
+  };
+  wrap('claude', 'claude-stub.mjs', `export STUB_CONFIG='${join(dir, 'stub.json')}'\n`);
+  if (notifier !== 'none') wrap('notify-send', 'notify-shim.mjs', `export NOTIFY_LOG='${notifyLog}'\nexport NOTIFY_MODE='${notifier}'\n`);
+  return {
+    dir,
+    answerFile,
+    claudeLog,
+    notifyLog,
+    env: { ...process.env, PATH: bin, HOME: home, XDG_CONFIG_HOME: join(home, '.config'), CREWLOAD_NOTIFY: undefined, ...env },
+  };
+}
+
+// One run of the command that ends by itself (`--test-notification`): what it said, how it ended, what the notifier saw.
+export function runOnce(options: StandOptions & { timeoutMs?: number }): { status: number | null; stdout: string; stderr: string; notifications: string[][]; elapsedMs: number } {
+  const stand = prepare(options);
+  try {
+    const started = Date.now();
+    const run = spawnSync(process.execPath, [binPath(), ...(options.args ?? [])], { encoding: 'utf8', env: stand.env, timeout: options.timeoutMs ?? 20_000, killSignal: 'SIGKILL' });
+    return { status: run.status, stdout: run.stdout, stderr: run.stderr, notifications: lines(stand.notifyLog).map((l) => JSON.parse(l) as string[]), elapsedMs: Date.now() - started };
+  } finally {
+    rmSync(stand.dir, { recursive: true, force: true });
+  }
+}
+
+export interface Stand {
+  url: string;
+  port: number;
+  pid: number;
+  setSessions(sessions: unknown[]): void;
+  /** How many times the product asked the source. */
+  calls(): number;
+  /** The argument lists the notifier was started with, in order. */
+  notifyLog(): string[][];
+  stdout(): string;
+  stderr(): string;
+  stop(): Promise<void>;
+}
+
+export async function startStand(options: StandOptions = {}): Promise<Stand> {
+  const stand = prepare(options);
+  const child: ChildProcess = spawn(process.execPath, [binPath(), ...(options.args ?? [])], { stdio: ['ignore', 'pipe', 'pipe'], env: stand.env });
+  let stdout = '';
+  let stderr = '';
+  child.stdout!.on('data', (c) => (stdout += String(c)));
+  child.stderr!.on('data', (c) => (stderr += String(c)));
+  const ended = new Promise<void>((resolve) => child.on('close', () => resolve()));
+  const stop = async (): Promise<void> => {
+    if (child.exitCode === null && child.signalCode === null) {
+      const kill = setTimeout(() => child.kill('SIGKILL'), 5000);
+      child.kill('SIGTERM');
+      await ended;
+      clearTimeout(kill);
+    }
+    rmSync(stand.dir, { recursive: true, force: true });
+  };
+  const port = await new Promise<number>((resolve, reject) => {
+    const limit = setTimeout(() => reject(new Error(`no address in 10 s\nstdout:\n${stdout}\nstderr:\n${stderr}`)), 10_000);
+    child.stdout!.on('data', () => {
+      const found = URL_LINE.exec(stdout);
+      if (found) {
+        clearTimeout(limit);
+        resolve(Number(found[1]));
+      }
+    });
+  }).catch(async (error: unknown) => {
+    await stop();
+    throw error;
+  });
+  return {
+    url: `http://127.0.0.1:${port}/`,
+    port,
+    pid: child.pid!,
+    setSessions: (sessions) => writeFileSync(stand.answerFile, JSON.stringify(sessions)),
+    calls: () => lines(stand.claudeLog).length,
+    notifyLog: () => lines(stand.notifyLog).map((l) => JSON.parse(l) as string[]),
+    stdout: () => stdout,
+    stderr: () => stderr,
+    stop,
+  };
+}

@@ -604,6 +604,21 @@
     ]
   },
   {
+    "id": "test-notification",
+    "path": "Developer runs `crewload --test-notification`: one system notification is sent, `sent` or `failed: <reason>` is printed, exit 0 or 1, whatever CREWLOAD_NOTIFY says",
+    "input": "cli",
+    "state": "none",
+    "tag": "@path:test-notification",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/cli.ts",
+      "src/notify.ts",
+      "e2e/notify.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
     "id": "server-port-fallback",
     "path": "Port 4760 is held by another program: crewload takes the next free port up to 4770 and never sits on top of the other program",
     "input": "data",
