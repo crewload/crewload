@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { connect } from 'node:net';
 import { sendNotification } from './notify.js';
+import { renderPage, renderPanel } from './panel.js';
 import { readClaudeSessions } from './sources/claude.js';
 import { startWatching, type Snapshot, type Watch } from './watch.js';
 
@@ -11,12 +12,8 @@ export const FIRST_PORT = 4760;
 export const LAST_PORT = 4770;
 const PROBE_MS = 300;
 
-// The two addresses of one page; the page itself is drawn by the next slice of the card.
-const PAGE = '<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Crewload</title></head>\n<body></body>\n</html>\n';
-const PAGES = new Map([
-  ['/', PAGE],
-  ['/waiting', PAGE],
-]);
+// The two addresses of one page, drawn from the snapshot at the moment of the request (panel.ts).
+const PAGES = new Set(['/', '/waiting']);
 
 function answer(response: ServerResponse, status: number, headers: Record<string, string> = {}, body = ''): void {
   response.writeHead(status, { ...headers, 'content-length': String(Buffer.byteLength(body)) });
@@ -32,7 +29,8 @@ function events(response: ServerResponse, clients: Set<ServerResponse>, watch: W
   response.on('close', () => clients.delete(response));
 }
 
-const frame = (snapshot: Snapshot): string => `data: ${JSON.stringify(snapshot)}\n\n`;
+// The snapshot and, in `panel`, the markup of the panel for it: the page puts it in place of the old one.
+const frame = (snapshot: Snapshot): string => `data: ${JSON.stringify({ ...snapshot, panel: renderPanel(snapshot) })}\n\n`;
 
 function handler(port: number, clients: Set<ServerResponse>, watch: Watch) {
   return (request: IncomingMessage, response: ServerResponse): void => {
@@ -46,9 +44,8 @@ function handler(port: number, clients: Set<ServerResponse>, watch: Watch) {
       return events(response, clients, watch);
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
-    const page = PAGES.get(target);
-    if (page === undefined) return answer(response, 404);
-    answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, page);
+    if (!PAGES.has(target)) return answer(response, 404);
+    answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, renderPage(watch.snapshot()));
   };
 }
 

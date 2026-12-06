@@ -1,6 +1,6 @@
 --- a/src/server.ts
 +++ b/src/server.ts
-@@ -8,7 +8,7 @@
+@@ -9,7 +9,7 @@
  // before `?`, so nothing of a request is parsed as a URL or becomes a path on the disk.
  
  export const FIRST_PORT = 4760;
@@ -8,4 +8,4 @@
 +export const LAST_PORT = 4769;
  const PROBE_MS = 300;
  
- // The two addresses of one page; the page itself is drawn by the next slice of the card.
+ // The two addresses of one page, drawn from the snapshot at the moment of the request (panel.ts).

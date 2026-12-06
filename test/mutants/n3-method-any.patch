@@ -1,10 +1,10 @@
 --- a/src/server.ts
 +++ b/src/server.ts
-@@ -45,7 +45,6 @@
+@@ -43,7 +43,6 @@
        if (request.method !== 'GET') return answer(response, 405, { allow: 'GET' });
        return events(response, clients, watch);
      }
 -    if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
-     const page = PAGES.get(target);
-     if (page === undefined) return answer(response, 404);
-     answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, page);
+     if (!PAGES.has(target)) return answer(response, 404);
+     answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, renderPage(watch.snapshot()));
+   };

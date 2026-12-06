@@ -24,6 +24,8 @@ interface Prepared {
   answerFile: string;
   claudeLog: string;
   notifyLog: string;
+  /** Rewrites the stand-in of the notification program: the next call of the product meets the new mode. */
+  setNotifier(mode: Notifier): void;
 }
 
 function lines(file: string): string[] {
@@ -50,12 +52,17 @@ function prepare({ notifier = 'ok', env = {}, sessions = [] }: StandOptions): Pr
     chmodSync(join(bin, name), 0o755);
   };
   wrap('claude', 'claude-stub.mjs', `export STUB_CONFIG='${join(dir, 'stub.json')}'\n`);
-  if (notifier !== 'none') wrap('notify-send', 'notify-shim.mjs', `export NOTIFY_LOG='${notifyLog}'\nexport NOTIFY_MODE='${notifier}'\n`);
+  const setNotifier = (mode: Notifier): void => {
+    if (mode === 'none') rmSync(join(bin, 'notify-send'), { force: true });
+    else wrap('notify-send', 'notify-shim.mjs', `export NOTIFY_LOG='${notifyLog}'\nexport NOTIFY_MODE='${mode}'\n`);
+  };
+  setNotifier(notifier);
   return {
     dir,
     answerFile,
     claudeLog,
     notifyLog,
+    setNotifier,
     env: { ...process.env, PATH: bin, HOME: home, XDG_CONFIG_HOME: join(home, '.config'), CREWLOAD_NOTIFY: undefined, ...env },
   };
 }
@@ -77,6 +84,8 @@ export interface Stand {
   port: number;
   pid: number;
   setSessions(sessions: unknown[]): void;
+  /** Switches the stand-in of the notification program (`none`: the program is gone from PATH). */
+  setNotifier(mode: Notifier): void;
   /** How many times the product asked the source. */
   calls(): number;
   /** The argument lists the notifier was started with, in order. */
@@ -116,15 +125,36 @@ export async function startStand(options: StandOptions = {}): Promise<Stand> {
     await stop();
     throw error;
   });
+  // The first poll is the baseline of the page: nobody is notified for it, and the pages are drawn from the snapshot it makes. A spec
+  // that changes the answer of the source, or opens a page, before it happened would race with it: wait until the source was asked
+  // once, and a moment more for its answer to be read.
+  const asked = Date.now() + 10_000;
+  while (lines(stand.claudeLog).length < 1 && Date.now() < asked) await new Promise((resolve) => setTimeout(resolve, 50));
+  await new Promise((resolve) => setTimeout(resolve, 300));
   return {
     url: `http://127.0.0.1:${port}/`,
     port,
     pid: child.pid!,
     setSessions: (sessions) => writeFileSync(stand.answerFile, JSON.stringify(sessions)),
+    setNotifier: stand.setNotifier,
     calls: () => lines(stand.claudeLog).length,
     notifyLog: () => lines(stand.notifyLog).map((l) => JSON.parse(l) as string[]),
     stdout: () => stdout,
     stderr: () => stderr,
     stop,
+  };
+}
+
+// One record of the answer of the stand-in of `claude agents --json --all`. `n` makes the session id and the pid; the name of the folder is the argument.
+export function agent(project: string, status: 'busy' | 'idle' | 'waiting', n: number): Record<string, unknown> {
+  return {
+    cwd: `/work/${project}`,
+    kind: 'interactive',
+    name: 'synthetic name',
+    pid: 5_000_000 + n,
+    sessionId: `e2e-${n}`,
+    startedAt: 1_700_000_000_000,
+    status,
+    ...(status === 'waiting' ? { waitingFor: 'synthetic question' } : {}),
   };
 }

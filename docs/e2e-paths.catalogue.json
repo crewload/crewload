@@ -630,5 +630,83 @@
       "src/server.ts",
       "test/server-port.test.ts"
     ]
+  },
+  {
+    "id": "waiting-first",
+    "path": "Developer opens `/` or `/waiting` while an agent waits: the panel \"Waiting for you\" is the first thing on the page, one row per waiting session with the name of its folder, the counter says how many",
+    "input": "data",
+    "state": "waiting-some",
+    "tag": "@path:waiting-first",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "src/strings.ts",
+      "e2e/waiting-first.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
+    "id": "waiting-none",
+    "path": "Sessions run and nobody waits: the panel shows the one line \"Nobody is waiting…\" and the counter 0; with no session at all there is no panel",
+    "input": "data",
+    "state": "waiting-none",
+    "tag": "@path:waiting-none",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/strings.ts",
+      "e2e/waiting-first.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
+    "id": "notify-default",
+    "path": "Developer starts `crewload` with no flag and an agent begins to wait: the system notification is sent once, with the name of the folder as its text",
+    "input": "cli",
+    "state": "waiting-some",
+    "tag": "@path:notify-default",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/notify.ts",
+      "src/watch.ts",
+      "src/server.ts",
+      "e2e/notify.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
+    "id": "notify-off",
+    "path": "Developer starts `crewload --no-notify` or with CREWLOAD_NOTIFY=0 and an agent begins to wait: the page shows it and no notification program is started",
+    "input": "cli",
+    "state": "waiting-some",
+    "tag": "@path:notify-off",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/cli.ts",
+      "src/server.ts",
+      "e2e/notify.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
+    "id": "notify-error",
+    "path": "The system refuses the notification (no program, or it fails): the page shows the banner \"Your system blocked notifications\" without a reload, keeps it open through a redraw, and the server stays alive",
+    "input": "data",
+    "state": "notify-error",
+    "tag": "@path:notify-error",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/notify.ts",
+      "src/watch.ts",
+      "e2e/notify.spec.ts",
+      "e2e/server.ts"
+    ]
   }
 ]

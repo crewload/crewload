@@ -7,14 +7,15 @@
 +import { dirname, join } from 'node:path';
 +import { fileURLToPath } from 'node:url';
  import { sendNotification } from './notify.js';
+ import { renderPage, renderPanel } from './panel.js';
  import { readClaudeSessions } from './sources/claude.js';
- import { startWatching, type Snapshot, type Watch } from './watch.js';
-@@ -46,7 +49,14 @@
+@@ -44,8 +47,16 @@
        return events(response, clients, watch);
      }
      if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
--    const page = PAGES.get(target);
-+    let page = PAGES.get(target);
+-    if (!PAGES.has(target)) return answer(response, 404);
+-    answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, renderPage(watch.snapshot()));
++    let page = PAGES.has(target) ? renderPage(watch.snapshot()) : undefined;
 +    if (page === undefined) {
 +      try {
 +        page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', target), 'utf8');
@@ -22,6 +23,8 @@
 +        // not a file
 +      }
 +    }
-     if (page === undefined) return answer(response, 404);
-     answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, page);
++    if (page === undefined) return answer(response, 404);
++    answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, page);
    };
+ }
+ 

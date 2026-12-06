@@ -130,6 +130,7 @@ describe('the local server', () => {
 interface Frame {
   sessions: Record<string, unknown>[];
   waiting: Record<string, unknown>[];
+  panel?: string; // the markup of the panel "Waiting for you" for this snapshot (src/panel.ts)
   source?: string;
   notifyError?: string;
 }
@@ -179,6 +180,9 @@ describe('the stream of the page', () => {
     const last = first.frames.at(-1)!;
     expect(last.sessions).toHaveLength(3);
     expect(last.waiting.map((r) => r.project)).toEqual(['third']);
+    // The frame carries the panel drawn for this snapshot: the one waiting folder, escaped, in a section the page can find.
+    expect(last.panel).toContain('<section aria-labelledby="wf-h">');
+    expect(last.panel).toContain('<b>third</b>');
     // A subscriber that comes later is told what is true now with its first frame.
     const later = await frameWhere(polled.url, () => true);
     expect(later.frames[0]!.waiting.map((r) => r.project)).toEqual(['third']);

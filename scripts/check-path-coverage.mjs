@@ -29,6 +29,9 @@ export const STATES = [
   'map-depth-5',
   'map-depth-8',
   'map-queue',
+  'waiting-some',
+  'waiting-none',
+  'notify-error',
 ];
 export const STATUSES = ['covered', 'open', 'accepted'];
 export const FIELDS = ['id', 'path', 'input', 'state', 'tag', 'status', 'paid', 'touches'];
