@@ -219,3 +219,23 @@ describe('the two Playwright configs (S8d)', () => {
     expect(mockConfig.testDir).toBe('./e2e-mock');
   });
 });
+
+describe('the config of the shot of the page of the product (G1)', () => {
+  it('writes and reads a baseline where the suite does, in the same conditions, and matches the one spec of the snapshots', async () => {
+    const { default: productConfig } = await import('../playwright.product.config.js');
+    expect(productConfig.snapshotPathTemplate).toBe(SNAPSHOT_PATH_TEMPLATE);
+    expect(productConfig.snapshotDir).toBe(SNAPSHOT_DIR);
+    expect(productConfig.testDir).toBe('./e2e');
+    expect(productConfig.testMatch).toBe('page-snapshot.spec.ts');
+    // the shot and the compare are made in one window: a shot in another size or scale would never match
+    expect(productConfig.use?.viewport).toEqual(baselines.use?.viewport);
+    expect(productConfig.use?.deviceScaleFactor).toBe(baselines.use?.deviceScaleFactor);
+    expect(productConfig.use?.locale).toBe(baselines.use?.locale);
+  });
+  it('never writes a baseline by itself (the script adds the flag), shoots with one worker and starts no stand', async () => {
+    const { default: productConfig } = await import('../playwright.product.config.js');
+    expect(productConfig.updateSnapshots).toBe('none');
+    expect(productConfig.workers).toBe(1);
+    expect(productConfig.webServer).toBeUndefined();
+  });
+});

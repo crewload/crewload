@@ -210,3 +210,58 @@ describe('scripts/e2e-linux.sh --shoot-mock (S8a, the shot of the mock)', () => 
     expect(runs()).toHaveLength(0);
   });
 });
+
+describe('scripts/e2e-linux.sh --shoot-product (G1, the shot of the page of the product)', () => {
+  const runs = (): string[] => dockerCalls().filter((c) => c.startsWith('docker run'));
+  const MODE_START = 'if [ -n "$SHOOT_PRODUCT" ]; then\n  BASELINES';
+  const MODE_END = 'if [ -n "$SHOOT_MOCK" ]; then\n  BASELINES';
+
+  it('mounts the repository read-only and one writable folder, the baselines of the product, in the image of the lock', () => {
+    const dir = repo('9.8.7');
+    expect(e2e(dir, ['--shoot-product']).status).toBe(0);
+    const line = runs()[0] ?? '';
+    expect(runs()).toHaveLength(1);
+    expect(line).toContain(` -v ${dir}:/src:ro`);
+    expect(line).toContain(` -v ${dir}/e2e/__baselines__/product:/out/baselines`);
+    expect(line).toContain('--platform linux/amd64');
+    expect(line).toContain(' mcr.microsoft.com/playwright:v9.8.7-noble ');
+    // nothing of the mock is mounted, handed over or created: the baselines of the mock are not touched by this mode
+    expect(line).not.toContain('/mock');
+    expect(line).not.toContain('CREWLOAD_MOCK_DIR');
+    expect(existsSync(join(dir, 'e2e/__baselines__/mock'))).toBe(false);
+    expect(existsSync(join(dir, 'e2e/__baselines__/product'))).toBe(true);
+  });
+  it('shoots the spec of the page when none is named, and the one it is given otherwise', () => {
+    const dir = repo('1.0.0');
+    e2e(dir, ['--shoot-product']);
+    expect((runs()[0] ?? '').endsWith(' _ e2e/page-snapshot.spec.ts')).toBe(true);
+    e2e(dir, ['--shoot-product', 'e2e/other.spec.ts']);
+    expect((runs()[0] ?? '').endsWith(' _ e2e/other.spec.ts')).toBe(true);
+  });
+  it('builds the repository, runs the config of the shot with the flag the script adds itself, and copies out only the folder of the product', () => {
+    const mode = SCRIPT.slice(SCRIPT.indexOf(MODE_START), SCRIPT.indexOf(MODE_END));
+    expect(mode.length).toBeGreaterThan(MODE_START.length);
+    expect(mode).toContain('npm run build');
+    expect(mode).toContain('playwright test -c playwright.product.config.ts --update-snapshots=all');
+    expect(mode).toContain('cp -r e2e/__baselines__/product/. /out/baselines/');
+    expect(mode).not.toContain('__baselines__/mock');
+    expect(mode).not.toContain('playwright.mock.config.ts');
+    expect(SCRIPT.slice(SCRIPT.lastIndexOf('docker run --rm'))).not.toContain('--update-snapshots');
+  });
+  it('refuses -u and --update-snapshots in this mode too, with exit 2 and no docker run', () => {
+    for (const flag of ['-u', '--update-snapshots', '--update-snapshots=all']) {
+      const result = e2e(repo('1.0.0'), ['--shoot-product', 'e2e/page-snapshot.spec.ts', flag]);
+      expect(result.status, flag).toBe(2);
+      expect(runs(), flag).toHaveLength(0);
+    }
+  });
+  it('a failed shot is the exit code of the container, and copies nothing out', () => {
+    expect(e2e(repo('1.0.0'), ['--shoot-product'], { STUB_RUN_EXIT: '4' }).status).toBe(4);
+  });
+  it('without docker on PATH it fails with exit 1 and starts nothing', () => {
+    const result = e2e(repo('1.0.0'), ['--shoot-product'], { PATH: pathWithoutDocker() });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('Docker is not running');
+    expect(dockerCalls()).toEqual([]);
+  });
+});

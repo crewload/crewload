@@ -23,6 +23,7 @@
     "vitest.config.ts",
     "vitest.net.config.ts",
     "playwright.config.ts",
-    "playwright.mock.config.ts"
+    "playwright.mock.config.ts",
+    "playwright.product.config.ts"
   ]
 }

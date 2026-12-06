@@ -10,6 +10,7 @@
 #   bash scripts/e2e-linux.sh e2e/map-stand.spec.ts [playwright arguments]
 #   bash scripts/e2e-linux.sh                          # every spec
 #   bash scripts/e2e-linux.sh --shoot-mock <folder of the mock> [e2e-mock/shoot-mock.spec.ts]   # shoot the baselines of the mock
+#   bash scripts/e2e-linux.sh --shoot-product [e2e/page-snapshot.spec.ts]                       # shoot the baselines of the page of the product
 #
 # The repository is mounted read-only and only its tracked and not-ignored files are copied inside,
 # so the container installs its own Linux dependencies and never writes into the working tree. A failed
@@ -18,11 +19,17 @@
 # are shot by the named modes of the map card only. The mode --shoot-mock is one of them: the folder of the mock is
 # mounted read-only, playwright.mock.config.ts runs with --update-snapshots=all (the script adds it, after the refusal
 # above), the build is not needed, and only e2e/__baselines__/mock is copied back out of the container.
+# The mode --shoot-product shoots the page the product itself serves: no mock is mounted, the repository is built inside, the
+# config is playwright.product.config.ts (the one spec of the snapshots), and only e2e/__baselines__/product is copied back out.
 # Exit codes: the code of the container; 1 when Docker is missing or does not answer; 2 for a refused flag.
 set -euo pipefail
 
 SHOOT_MOCK=""
-if [ "${1:-}" = "--shoot-mock" ]; then
+SHOOT_PRODUCT=""
+if [ "${1:-}" = "--shoot-product" ]; then
+  SHOOT_PRODUCT=1
+  shift
+elif [ "${1:-}" = "--shoot-mock" ]; then
   SHOOT_MOCK="${2:-}"
   if [ -z "$SHOOT_MOCK" ]; then
     echo "e2e-linux: --shoot-mock needs the folder of the mock" >&2
@@ -69,6 +76,37 @@ trap 'rm -rf "$LIST"' EXIT
   [ -e "$ROOT/$f" ] && printf '%s\0' "$f"
 done > "$LIST/files"
 mkdir -p "$RESULTS"
+
+if [ -n "$SHOOT_PRODUCT" ]; then
+  BASELINES="$ROOT/e2e/__baselines__/product"
+  mkdir -p "$BASELINES"
+  [ "$#" -gt 0 ] || set -- e2e/page-snapshot.spec.ts
+  docker run --rm --platform linux/amd64 --ipc=host \
+    -e CI=1 \
+    -e npm_config_cache=/npm-cache \
+    -v "$ROOT:/src:ro" \
+    -v "$LIST:/list:ro" \
+    -v "$BASELINES:/out/baselines" \
+    -v "$RESULTS:/out/results" \
+    -v crewload-npm-cache:/npm-cache \
+    "$IMAGE" bash -euo pipefail -c '
+      mkdir -p /work
+      tar -C /src --null -T /list/files -cf - | tar -C /work -xf -
+      cd /work
+      npm ci --ignore-scripts >/dev/null
+      npm run build >/dev/null
+      status=0
+      npx playwright test -c playwright.product.config.ts --update-snapshots=all --reporter=list "$@" || status=$?
+      if [ $status -eq 0 ]; then
+        rm -rf /out/baselines/* /out/baselines/.[!.]* 2>/dev/null || true
+        cp -r e2e/__baselines__/product/. /out/baselines/
+      elif [ -d test-results ]; then
+        cp -r test-results/. /out/results/
+      fi
+      exit $status
+    ' _ "$@"
+  exit $?
+fi
 
 if [ -n "$SHOOT_MOCK" ]; then
   BASELINES="$ROOT/e2e/__baselines__/mock"
