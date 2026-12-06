@@ -590,6 +590,20 @@
     ]
   },
   {
+    "id": "events-resync",
+    "path": "A page that subscribes to `/events` is told the current snapshot with its first frame, so a change that happened while it connected is not lost",
+    "input": "data",
+    "state": "server",
+    "tag": "@path:events-resync",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/server.ts",
+      "src/watch.ts",
+      "test/server.test.ts"
+    ]
+  },
+  {
     "id": "server-port-fallback",
     "path": "Port 4760 is held by another program: crewload takes the next free port up to 4770 and never sits on top of the other program",
     "input": "data",

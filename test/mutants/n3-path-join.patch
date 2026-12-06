@@ -6,15 +6,14 @@
  import { connect } from 'node:net';
 +import { dirname, join } from 'node:path';
 +import { fileURLToPath } from 'node:url';
- 
- // The local page of this machine (card N3). The address table is fixed: a request is looked up in it by the text
- // before `?`, so nothing of a request is parsed as a URL or becomes a path on the disk.
-@@ -27,7 +30,15 @@
-     const host = request.headers.host;
-     if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return answer(response, 403);
+ import { sendNotification } from './notify.js';
+ import { readClaudeSessions } from './sources/claude.js';
+ import { startWatching, type Snapshot, type Watch } from './watch.js';
+@@ -46,7 +49,14 @@
+       return events(response, clients, watch);
+     }
      if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
--    const page = PAGES.get((request.url ?? '').split('?')[0]!);
-+    const target = (request.url ?? '').split('?')[0]!;
+-    const page = PAGES.get(target);
 +    let page = PAGES.get(target);
 +    if (page === undefined) {
 +      try {

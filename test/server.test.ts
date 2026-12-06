@@ -1,6 +1,6 @@
 import { connect } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { binPath, startServer, type Server } from './helpers.js';
+import { agentsFixture, binPath, startServer, type Server } from './helpers.js';
 
 // The local server against the built CLI (card N3, design §4.2). Raw requests are written by hand where
 // `fetch` cannot say what is asked (no Host header, a target in absolute form, a target `new URL` refuses).
@@ -124,4 +124,108 @@ describe('the local server', () => {
       }
     });
   }
+});
+
+// The stream of the snapshot (card N3, slice b, design §5.3: W5, V7, V8). One session of the fixture waits (`third`).
+interface Frame {
+  sessions: Record<string, unknown>[];
+  waiting: Record<string, unknown>[];
+  source?: string;
+  notifyError?: string;
+}
+
+// Opens `/events`, reads frames until `accept` says yes (or 8 s pass), closes the stream.
+async function frameWhere(url: string, accept: (frame: Frame) => boolean, host?: string): Promise<{ status: number; type: string | null; frames: Frame[] }> {
+  const control = new AbortController();
+  const limit = setTimeout(() => control.abort(), 8000);
+  const frames: Frame[] = [];
+  try {
+    const response = await fetch(`${url}events`, { signal: control.signal, ...(host ? { headers: { host } } : {}) });
+    if (response.status !== 200 || response.body === null) return { status: response.status, type: response.headers.get('content-type'), frames };
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += value;
+      const parts = buffer.split('\n\n');
+      buffer = parts.pop() ?? '';
+      for (const part of parts) {
+        const data = part.split('\n').filter((l) => l.startsWith('data: ')).map((l) => l.slice(6)).join('\n');
+        if (data !== '') frames.push(JSON.parse(data) as Frame);
+      }
+      if (frames.some(accept)) break;
+    }
+    return { status: 200, type: response.headers.get('content-type'), frames };
+  } finally {
+    clearTimeout(limit);
+    control.abort();
+  }
+}
+
+describe('the stream of the page', () => {
+  let polled: Server;
+  beforeAll(async () => {
+    polled = await startServer(binPath(), { stub: { fixture: agentsFixture('privacy') } });
+  });
+  afterAll(async () => {
+    await polled.stop();
+  });
+
+  it('W5 @path:events-resync: `/events` is an event stream and a new subscriber gets the current snapshot', async () => {
+    const first = await frameWhere(polled.url, (f) => f.waiting.length === 1);
+    expect(first.status).toBe(200);
+    expect(first.type).toMatch(/^text\/event-stream/);
+    const last = first.frames.at(-1)!;
+    expect(last.sessions).toHaveLength(3);
+    expect(last.waiting.map((r) => r.project)).toEqual(['third']);
+    // A subscriber that comes later is told what is true now with its first frame.
+    const later = await frameWhere(polled.url, () => true);
+    expect(later.frames[0]!.waiting.map((r) => r.project)).toEqual(['third']);
+  });
+
+  it('V7 the frames hold the names of the folders and the states, and no id, pid or path of the machine', async () => {
+    const { frames } = await frameWhere(polled.url, (f) => f.waiting.length === 1);
+    const text = JSON.stringify(frames);
+    expect(text).not.toMatch(/sessionId|pid|\/Users\/|\/home\/|SENTINEL/);
+    for (const row of frames.at(-1)!.sessions) expect(Object.keys(row).sort().every((k) => ['id', 'project', 'reason', 'since', 'startedAt', 'state'].includes(k))).toBe(true);
+  });
+
+  it('V2 the host guard holds on `/events`: a Host that is not this server gets an empty 403', async () => {
+    const wrong = await new Promise<{ status: number; body: string }>((resolve, reject) => {
+      const socket = connect(polled.port, '127.0.0.1', () => socket.write('GET /events HTTP/1.1\r\nHost: evil.test\r\nConnection: close\r\n\r\n'));
+      let text = '';
+      socket.on('data', (c) => (text += String(c)));
+      socket.on('error', reject);
+      socket.on('close', () => resolve({ status: Number(text.split(' ')[1]), body: text.split('\r\n\r\n')[1] ?? '' }));
+    });
+    expect(wrong).toEqual({ status: 403, body: '' });
+  });
+
+  it('V8 the answer of the source that fails is a field of the snapshot and the page still answers', async () => {
+    const bare = await startServer(binPath());
+    try {
+      const { frames } = await frameWhere(bare.url, (f) => f.source !== undefined);
+      expect(frames.at(-1)!.source).toBe('not-found');
+      expect((await fetch(bare.url)).status).toBe(200);
+    } finally {
+      await bare.stop();
+    }
+  });
+
+  it('A8 SIGTERM ends the server within 3 s with `/events` still open', async () => {
+    const own = await startServer(binPath(), { stub: { fixture: agentsFixture('privacy') } });
+    const control = new AbortController();
+    try {
+      const response = await fetch(`${own.url}events`, { signal: control.signal });
+      expect(response.status).toBe(200);
+      const started = Date.now();
+      const ended = await own.stop('SIGTERM');
+      expect(Date.now() - started).toBeLessThan(3000);
+      expect(ended.signal).not.toBe('SIGKILL');
+    } finally {
+      control.abort();
+      if (own.child.exitCode === null && own.child.signalCode === null) await own.stop('SIGKILL');
+    }
+  });
 });

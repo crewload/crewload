@@ -293,7 +293,8 @@ export async function startServer(cli: string, options: ServerOptions = {}): Pro
 
 // Verdict on the tree of processes of one run (S35): the product plus `children` stand-ins, every one under the guard,
 // the pid of each stand-in is the pid the stand-in wrote itself, nothing was blocked. Empty list = the tree is clean.
-export function treeVerdict(run: CliRun, { children }: { children: number }): string[] {
+// `blocks`: how many BLOCK lines the run is meant to hold (the notification program under the guard: one); any other is a violation.
+export function treeVerdict(run: CliRun, { children, blocks = 0 }: { children: number; blocks?: number }): string[] {
   const problems: string[] = [];
   if (run.armedPids.length !== 1 + children) {
     problems.push(`armed ${run.armedPids.length} processes, expected ${1 + children}: a process runs without the guard`);
@@ -304,7 +305,7 @@ export function treeVerdict(run: CliRun, { children }: { children: number }): st
       problems.push(`child ${i + 1}: the guard armed pid ${String(run.armedPids[i + 1])}, the stand-in recorded pid ${String(recorded)}`);
     }
   }
-  if (run.blocks.length > 0) problems.push(`BLOCK ${run.blocks.map((b) => b.kind).join(', ')}`);
+  if (run.blocks.length !== blocks) problems.push(`BLOCK ${run.blocks.map((b) => b.kind).join(', ')} (expected ${blocks})`);
   return problems;
 }
 

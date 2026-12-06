@@ -121,4 +121,31 @@ describe('crewload command line', () => {
     expect(readFileSync(file, 'utf8').split('\n')[0]).toBe('#!/usr/bin/env node');
     expect(existsSync(join(root, 'dist', 'src'))).toBe(false);
   });
+  // The two flags of the notification (card N3, slice b; design §5.3 NT-1, NT-5).
+  it('S3 @path:cli-help: the usage names `--no-notify`, `--test-notification` and CREWLOAD_NOTIFY', () => {
+    const run = runCli(binPath(), ['--help']);
+    expect(run.stdout, describeRun(run)).toContain('--no-notify');
+    expect(run.stdout, describeRun(run)).toContain('--test-notification');
+    expect(run.stdout, describeRun(run)).toContain('CREWLOAD_NOTIFY');
+  });
+
+  it('S3 `--no-notify` is the server too: the address is printed and the process stays', async () => {
+    const server = await startServer(binPath(), { args: ['--no-notify'] });
+    try {
+      expect((await fetch(server.url)).status).toBe(200);
+      expect(server.child.exitCode, server.stderr()).toBeNull();
+    } finally {
+      await server.stop();
+    }
+  });
+
+  for (const args of [['--no-notify', '--bogus'], ['--bogus', '--no-notify'], ['--test-notification', '--no-notify'], ['--test-notification', 'sessions']]) {
+    it(`S3 [${args.join(' ')}] is an unknown option: exit 2 and nothing is started`, () => {
+      const run = runCli(binPath(), args);
+      expect(run.status, describeRun(run)).toBe(2);
+      expect(run.stderr, describeRun(run)).toContain('unknown option');
+      expect(run.allows, describeRun(run)).toEqual([]);
+      expect(run.blocks, describeRun(run)).toEqual([]);
+    });
+  }
 });

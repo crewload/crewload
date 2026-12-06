@@ -1,5 +1,8 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { connect } from 'node:net';
+import { sendNotification } from './notify.js';
+import { readClaudeSessions } from './sources/claude.js';
+import { startWatching, type Snapshot, type Watch } from './watch.js';
 
 // The local page of this machine (card N3). The address table is fixed: a request is looked up in it by the text
 // before `?`, so nothing of a request is parsed as a URL or becomes a path on the disk.
@@ -20,14 +23,30 @@ function answer(response: ServerResponse, status: number, headers: Record<string
   response.end(body);
 }
 
-function handler(port: number) {
+// The stream of the snapshot (`/events`): the current snapshot at once, then a frame at every change the watch publishes.
+// Only GET; the Host gate before it is the same as for the pages.
+function events(response: ServerResponse, clients: Set<ServerResponse>, watch: Watch): void {
+  response.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+  response.write(frame(watch.snapshot()));
+  clients.add(response);
+  response.on('close', () => clients.delete(response));
+}
+
+const frame = (snapshot: Snapshot): string => `data: ${JSON.stringify(snapshot)}\n\n`;
+
+function handler(port: number, clients: Set<ServerResponse>, watch: Watch) {
   return (request: IncomingMessage, response: ServerResponse): void => {
     // A page of another site reaches 127.0.0.1 through a name it controls (DNS rebinding): only our own two
     // names are served. No answer carries access-control-allow-origin, so another origin cannot read one.
     const host = request.headers.host;
     if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return answer(response, 403);
+    const target = (request.url ?? '').split('?')[0]!;
+    if (target === '/events') {
+      if (request.method !== 'GET') return answer(response, 405, { allow: 'GET' });
+      return events(response, clients, watch);
+    }
     if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
-    const page = PAGES.get((request.url ?? '').split('?')[0]!);
+    const page = PAGES.get(target);
     if (page === undefined) return answer(response, 404);
     answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, page);
   };
@@ -75,11 +94,22 @@ export async function listenFirstFree(server: Server, first = FIRST_PORT, last =
   return undefined;
 }
 
-// Starts the page of this machine; the process stays alive with it until it is stopped by a signal.
-export async function serve(): Promise<number | undefined> {
+// Starts the page of this machine and the polling of its source; the process stays alive with them until a signal stops it.
+// `notify: false` polls and shows, and tells nobody (`--no-notify`, CREWLOAD_NOTIFY=0).
+export async function serve({ notify }: { notify: boolean } = { notify: true }): Promise<number | undefined> {
   const server = createServer();
   const port = await listenFirstFree(server);
+  if (port === undefined) return undefined;
+  const clients = new Set<ServerResponse>();
+  const watch = startWatching({
+    read: readClaudeSessions,
+    publish: (snapshot) => {
+      const text = frame(snapshot);
+      for (const client of clients) client.write(text);
+    },
+    ...(notify ? { notify: (row) => sendNotification({ platform: process.platform, project: row.project }) } : {}),
+  });
   // Attached in the same turn as the bind resolved: no request can arrive in between.
-  if (port !== undefined) server.on('request', handler(port));
+  server.on('request', handler(port, clients, watch));
   return port;
 }

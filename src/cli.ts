@@ -2,20 +2,24 @@
 import { readFileSync } from 'node:fs';
 import { humanLine } from './format.js';
 import { toRecord } from './model.js';
+import { sendNotification } from './notify.js';
 import { FIRST_PORT, LAST_PORT, serve } from './server.js';
 import { readClaudeSessions } from './sources/claude.js';
 
 const USAGE = `Usage: crewload [options]
        crewload sessions [--json]
 
-Without a command, crewload serves its page on 127.0.0.1 and prints the address.
+Without a command, crewload serves its page on 127.0.0.1, prints the address, and tells you by a system
+notification when an agent waits for you.
 
 Commands:
   sessions   list the AI coding sessions on this machine (--json: one record per session)
 
 Options:
-  --version  print the version and exit
-  --help     print this help and exit
+  --no-notify          serve the page without system notifications (the same: CREWLOAD_NOTIFY=0)
+  --test-notification  send one system notification now, print "sent" or "failed: <reason>" and exit
+  --version            print the version and exit
+  --help               print this help and exit
 `;
 
 // The version is read from package.json at run time (the package root is one level above dist/).
@@ -48,8 +52,16 @@ async function sessions(args: string[]): Promise<number> {
   return 0;
 }
 
-async function page(): Promise<number> {
-  const port = await serve();
+// One notification, now: the answer to "does it work on my machine". CREWLOAD_NOTIFY does not switch it off.
+async function testNotification(): Promise<number> {
+  const reason = await sendNotification({ platform: process.platform, project: undefined });
+  process.stdout.write(reason === undefined ? 'sent\n' : `failed: ${reason}\n`);
+  return reason === undefined ? 0 : 1;
+}
+
+// Only the string `0` switches the notifications off.
+async function page(notify: boolean): Promise<number> {
+  const port = await serve({ notify: notify && process.env.CREWLOAD_NOTIFY !== '0' });
   if (port === undefined) {
     process.stderr.write(`crewload: ports ${FIRST_PORT}-${LAST_PORT} are all taken\n`);
     return 1;
@@ -60,7 +72,11 @@ async function page(): Promise<number> {
 
 async function main(args: string[]): Promise<number> {
   const [first, ...rest] = args;
-  if (first === undefined) return page();
+  if (first === undefined) return page(true);
+  if (first === '--no-notify' || first === '--test-notification') {
+    if (rest[0] !== undefined) return unknownOption(rest[0]);
+    return first === '--no-notify' ? page(false) : testNotification();
+  }
   if (first === '--help' || first === '-h') {
     process.stdout.write(USAGE);
     return 0;

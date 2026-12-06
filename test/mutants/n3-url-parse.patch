@@ -1,10 +1,10 @@
 --- a/src/server.ts
 +++ b/src/server.ts
-@@ -27,7 +27,7 @@
-     const host = request.headers.host;
-     if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return answer(response, 403);
+@@ -46,7 +46,7 @@
+       return events(response, clients, watch);
+     }
      if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
--    const page = PAGES.get((request.url ?? '').split('?')[0]!);
+-    const page = PAGES.get(target);
 +    const page = PAGES.get(new URL(request.url ?? '/', 'http://127.0.0.1').pathname);
      if (page === undefined) return answer(response, 404);
      answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, page);

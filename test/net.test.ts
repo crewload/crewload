@@ -22,6 +22,7 @@ interface Row {
   armed: number;
   allows: number;
   children: number;
+  blocks?: number; // BLOCK lines the run is meant to hold: the notification program is not on the allow-list of the guard
 }
 const NO_CHILD = { stub: false, armed: 1, allows: 0, children: 0 };
 // No arguments is the server (N-S below): it does not exit, so it is not a row of this table.
@@ -35,6 +36,9 @@ const ARGV: Row[] = [
   { args: ['sessions', '--bogus'], status: 2, stub: true, armed: 1, allows: 0, children: 0 },
   { args: ['sessions', 'extra'], status: 2, stub: true, armed: 1, allows: 0, children: 0 },
   { args: ['sessions'], status: 1, stub: false, armed: 1, allows: 1, children: 0 },
+  // N-b: the one command that starts a program of its own. The guard refuses it: exactly one BLOCK, `failed:`, exit 1.
+  { args: ['--test-notification'], status: 1, ...NO_CHILD, blocks: 1 },
+  { args: ['--test-notification', '--bogus'], status: 2, ...NO_CHILD },
 ];
 
 describe('network guard', () => {
@@ -44,15 +48,19 @@ describe('network guard', () => {
     expect(run.blocks, describeRun(run)).toEqual([]);
   });
 
-  for (const { args, status, stub, armed, allows, children } of ARGV) {
+  for (const { args, status, stub, armed, allows, children, blocks = 0 } of ARGV) {
     const label = `[${args.join(' ')}]${stub ? ' with a stand-in' : ''} (exit ${status})`;
     it(`S7 the CLI reaches no network on ${label}: armed ${armed}, allows ${allows}, children ${children}`, () => {
       const run = runCli(binPath(), args, stub ? { stub: STUB } : {});
       expect(run.status, describeRun(run)).toBe(status);
       expect(run.armed, `guard not loaded:\n${run.guardLog}`).toBe(armed);
       expect(run.allows.length, describeRun(run)).toBe(allows);
-      expect(treeVerdict(run, { children }), describeRun(run)).toEqual([]);
-      expect(run.blocks, describeRun(run)).toEqual([]);
+      expect(treeVerdict(run, { children, blocks }), describeRun(run)).toEqual([]);
+      if (blocks === 1) {
+        expect(run.blocks[0]!.kind, describeRun(run)).toBe('child_process.spawn');
+        expect(run.blocks[0]!.target, describeRun(run)).toMatch(process.platform === 'darwin' ? /^osascript\|/ : /^notify-send\|/);
+        expect(run.stdout, describeRun(run)).toMatch(/^failed: /);
+      }
     });
   }
 
@@ -66,10 +74,33 @@ describe('network guard', () => {
       guardLog = (await server.stop()).guardLog;
     }
     const { armed, blocks, allows } = parseLog(guardLog);
-    expect(armed, guardLog).toBe(1);
+    // The server polls the source: the only program it starts is the one of the allow-list, and not more than once per 10 s.
+    expect(armed, guardLog).toBeGreaterThanOrEqual(1);
     expect(blocks, guardLog).toEqual([]);
-    expect(allows, guardLog).toEqual([]);
+    expect(allows.length, guardLog).toBeGreaterThanOrEqual(1);
+    for (const allow of allows) expect(allow.target, guardLog).toBe('claude|agents|--json|--all');
   });
+
+  // N-b: no notification program under any of the three ways to switch it off; the server polls and starts nothing else.
+  const OFF: [string, { args?: string[]; env?: NodeJS.ProcessEnv }][] = [
+    ['`--no-notify`', { args: ['--no-notify'] }],
+    ['CREWLOAD_NOTIFY=0', { env: { CREWLOAD_NOTIFY: '0' } }],
+  ];
+  for (const [label, options] of OFF) {
+    it(`N-b the server with ${label} starts no notification program, and blocks nothing`, async () => {
+      const server = await startServer(binPath(), { stub: { fixture: agentsFixture('privacy') }, ...options });
+      let guardLog: string;
+      try {
+        expect((await fetch(server.url)).status).toBe(200);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      } finally {
+        guardLog = (await server.stop()).guardLog;
+      }
+      const { blocks, allows } = parseLog(guardLog);
+      expect(blocks, guardLog).toEqual([]);
+      for (const allow of allows) expect(allow.target, guardLog).toBe('claude|agents|--json|--all');
+    });
+  }
 
   it('S35 `sessions`: the child runs under the same guard, its pid is the pid the stand-in recorded', () => {
     const run = runCli(binPath(), ['sessions'], { stub: STUB });
