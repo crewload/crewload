@@ -43,7 +43,7 @@ describe('the panel (N3)', () => {
     expect(renderPanel(snap([row('api')]))).not.toContain('portal-banner');
   });
   it('is the same panel inside the page, which has one script and no address of another site', () => {
-    const page = renderPage(snap([row('api')]));
+    const page = renderPage(snap([row('api')]), 4760);
     expect(page).toContain(`<div id="wf">${renderPanel(snap([row('api')]))}</div>`);
     // Four scripts: the theme (head), the panel, and the two of the map (the window, then the picture).
     expect(page.match(/<script>/g)).toHaveLength(4);

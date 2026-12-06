@@ -290,6 +290,9 @@ describe('texts and fields (S19)', () => {
     for (const name of [...CONTRACT, 'prepare']) expect(scripts, name).toContain(name);
     for (const name of ['preinstall', 'install', 'postinstall']) expect(scripts).not.toContain(name);
   });
+  it('package.json names the issue form of the repository, where "Report this" will lead (D12)', () => {
+    expect((readPackage() as unknown as { bugs?: unknown }).bugs).toEqual({ url: 'https://github.com/crewload/crewload/issues' });
+  });
 });
 
 // N4 (S8g): the tests of the map module live in packages/map/test; Vitest has to reach them.

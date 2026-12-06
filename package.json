@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/crewload/crewload/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=22"

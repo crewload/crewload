@@ -64,7 +64,7 @@ function handler(port: number, clients: Set<ServerResponse>, watch: Watch) {
     if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
     if (Object.hasOwn(ASSETS, target)) return asset(response, ASSETS[target]!);
     if (!PAGES.has(target)) return answer(response, 404);
-    answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, renderPage(watch.snapshot()));
+    answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, renderPage(watch.snapshot(), port));
   };
 }
 

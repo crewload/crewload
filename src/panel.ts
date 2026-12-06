@@ -1,4 +1,4 @@
-import { banner, esc, page } from '#kit';
+import { banner, esc, page, siteHeader } from '#kit';
 import { BASE_CSS, FONTS_CSS, RESET_CSS, THEME_JS, TOKENS_CSS } from '#kit/sheets';
 import { renderMap } from '#map';
 import { STRINGS } from './strings.js';
@@ -45,12 +45,20 @@ const SCRIPT = `(() => {
   };
 })();`;
 
+// The header: the name, the address this machine answers on (the port the server was bound to, which is not always the first of the range), and
+// the quiet line that says what the product does not do, with its tip. The port is a number the server gives; no other text is put in here.
+const header = (port: number): string =>
+  siteHeader(
+    `<span class="cl-wordmark">Crewload</span><span class="cl-where">${STRINGS.headerWhere} · 127.0.0.1:${port}</span>`,
+    `<span class="cl-qw"><button type="button" class="cl-quiet" aria-describedby="tip-local">${STRINGS.headerQuiet}</button><span role="tooltip" id="tip-local" class="cl-tip">${STRINGS.headerTip}</span></span>`,
+  );
+
 // The page: the shell of the kit around the map and the panel. The sheets stand in the order of the stand that passed the mock (D8): fonts,
 // tokens, reset, base, then the CSS of the map; the reset holds the one `:focus-visible` rule and must come before the map's own. The map and
 // its two scripts (the window first, then the picture) come as the module hands them out; the script of the panel stays the one it was.
-export function renderPage(snapshot: Snapshot): string {
+export function renderPage(snapshot: Snapshot, port: number): string {
   const map = renderMap(buildModel(snapshot), { theme: 'light' });
-  const body = `<main class="cl-shell"><div>${map.html}</div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
+  const body = `${header(port)}<main class="cl-shell"><div>${map.html}</div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
     + `<script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
   return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS });
 }

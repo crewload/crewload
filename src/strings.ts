@@ -19,6 +19,11 @@ export const STRINGS = {
   blockedMac: 'macOS: System Settings → Notifications → your terminal app → Allow notifications.',
   blockedLinux: 'Linux: make sure a notification daemon is running (for example, <code>dunst</code>).',
   blockedCheck: 'Run <code>npx crewload --test-notification</code> to check.',
+  // The header (the mock of card N3, `header()`): the line before the printed address, the quiet line and the tip it points at. The tip is the mock's
+  // without the sentence about spend (the founder, 06.12) and without the words about Codex, which this card does not show (Н6).
+  headerWhere: 'this machine',
+  headerQuiet: 'Local only · nothing is sent · no telemetry',
+  headerTip: 'Crewload listens only on 127.0.0.1. It reads <code>claude agents --json</code> on this machine. Nothing leaves the machine, there is no account and no telemetry.',
   // The map (the mock of card N3, N-1). The tiers are not drawn: a tier label is data the module asks for and never prints. The words of the
   // states are for the tip and the reading aloud of a leaf; `Idle` and `Unknown` are not in the mock (it draws no such session), see HANDOFF.
   machine: 'This machine',

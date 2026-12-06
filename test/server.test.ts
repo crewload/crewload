@@ -74,6 +74,13 @@ describe('the local server', () => {
     }
   });
 
+  it('H4 the header of `/` and of `/waiting` names the port the server printed, as the server was bound to it', async () => {
+    for (const target of ['', 'waiting']) {
+      const html = await (await fetch(new URL(target, server.url))).text();
+      expect(html.match(/127\.0\.0\.1:\d+/g), `/${target}`).toEqual([`127.0.0.1:${server.port}`]);
+    }
+  });
+
   it('V3 no answer lets another origin read it', async () => {
     const extra = 'Origin: https://evil.example\r\n';
     for (const [method, path] of [['GET', '/'], ['GET', '/waiting'], ['GET', '/nope'], ['HEAD', '/'], ['OPTIONS', '/']] as const) {

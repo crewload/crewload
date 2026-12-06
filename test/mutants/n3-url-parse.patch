@@ -6,6 +6,6 @@
      if (Object.hasOwn(ASSETS, target)) return asset(response, ASSETS[target]!);
 -    if (!PAGES.has(target)) return answer(response, 404);
 +    if (!PAGES.has(new URL(request.url ?? '/', 'http://127.0.0.1').pathname)) return answer(response, 404);
-     answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, renderPage(watch.snapshot()));
+     answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, renderPage(watch.snapshot(), port));
    };
  }
