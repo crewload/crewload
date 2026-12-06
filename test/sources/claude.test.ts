@@ -485,15 +485,18 @@ function stripComments(text: string): string {
 
 const SPAWN_NAMES = ['spawn', 'spawnSync', 'execFile', 'execFileSync'];
 const CLAUDE_SOURCE = 'src/sources/claude.ts';
+// The system notification (card N3) is the one other file that starts a program: osascript or notify-send, by name, no shell.
+const NOTIFY_SOURCE = 'src/notify.ts';
+const SPAWN_FILES = [CLAUDE_SOURCE, NOTIFY_SOURCE];
 
 // What the text of the sources must not contain (S34). `files`: path -> text.
 function sourceViolations(files: Record<string, string>): string[] {
   const found: string[] = [];
   for (const [path, raw] of Object.entries(files)) {
     let text = stripComments(raw);
-    // child_process: only a named import of the program-starting functions, only in the source of claude
+    // child_process: only a named import of the program-starting functions, only in the two files that start programs
     text = text.replace(/import\s+(type\s+)?\{([^}]*)\}\s*from\s*['"](?:node:)?child_process['"]\s*;?/g, (_m, typeOnly: string | undefined, names: string) => {
-      if (path !== CLAUDE_SOURCE) found.push(`${path}: child_process outside ${CLAUDE_SOURCE}`);
+      if (!SPAWN_FILES.includes(path)) found.push(`${path}: child_process outside ${SPAWN_FILES.join(', ')}`);
       else if (!typeOnly) {
         for (const item of names.split(',')) {
           const name = item.trim();
@@ -521,7 +524,7 @@ function sourceViolations(files: Record<string, string>): string[] {
 }
 
 describe('the text of the sources', () => {
-  it('S34 starts programs only in src/sources/claude.ts, reads nothing else of the machine', () => {
+  it('S34 starts programs only in src/sources/claude.ts and src/notify.ts, reads nothing else of the machine', () => {
     const files: Record<string, string> = {};
     for (const entry of readdirSync(join(root, 'src'), { recursive: true }) as string[]) {
       if (entry.endsWith('.ts')) files[`src/${entry}`] = readFileSync(join(root, 'src', entry), 'utf8');
@@ -566,5 +569,12 @@ describe('the text of the sources', () => {
       '/* import fs from "node:fs"; */',
     ].join('\n');
     expect(sourceViolations({ [CLAUDE_SOURCE]: allowed })).toEqual([]);
+  });
+
+  it('S34 control: the notifier may start programs, and another file of src still may not', () => {
+    const spawnImport = "import { spawn } from 'node:child_process';";
+    expect(sourceViolations({ [NOTIFY_SOURCE]: spawnImport })).toEqual([]);
+    expect(sourceViolations({ 'src/server.ts': spawnImport }).length).toBeGreaterThan(0);
+    expect(sourceViolations({ [NOTIFY_SOURCE]: "spawn('osascript', [], { shell: true });" }).length).toBeGreaterThan(0);
   });
 });
