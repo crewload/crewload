@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config from '../vitest.config.js';
 import { RULES } from '../scripts/check-invariants.mjs';
@@ -176,7 +177,12 @@ describe('check:pack (S12)', () => {
       'SECURITY.md': readText('SECURITY.md'),
       'dist/cli.js': '#!/usr/bin/env node\n',
       'dist/kit/index.js': 'export {};\n',
+      'dist/kit/sheets.js': 'export {};\n',
       'dist/map/index.js': 'export {};\n',
+      // D4: the page asks nothing from outside, so the two faces and the licence ride in the package, three paths and no pattern.
+      'dist/assets/fonts/jetbrains-mono-latin.woff2': 'face\n',
+      'dist/assets/fonts/montserrat-latin.woff2': 'face\n',
+      'dist/assets/fonts/OFL.txt': readText('packages/kit/fonts/OFL.txt'),
       ...extra,
     };
     for (const path of without) delete files[path];
@@ -193,7 +199,9 @@ describe('check:pack (S12)', () => {
     expect(result.status, result.stderr).toBe(0);
   });
   // D16: the screen kit and the map module ship as a copy of their build under dist/kit/ and dist/map/; the page of the server imports them.
-  for (const path of ['dist/kit/index.js', 'dist/map/index.js']) {
+  // D4: the strings of the sheets (dist/kit/sheets.js), the two faces and the licence of the faces are the rest of what the page needs.
+  const PAGE_FILES = ['dist/kit/index.js', 'dist/kit/sheets.js', 'dist/map/index.js', 'dist/assets/fonts/jetbrains-mono-latin.woff2', 'dist/assets/fonts/montserrat-latin.woff2', 'dist/assets/fonts/OFL.txt'];
+  for (const path of PAGE_FILES) {
     it(`fails when ${path} is missing from the package`, () => {
       const result = node('check-pack.mjs', packTree(undefined, {}, [path]));
       expect(result.status, result.stderr).toBe(1);
@@ -226,6 +234,11 @@ describe('check:pack (S12)', () => {
     const result = node('check-pack.mjs', dir);
     expect(result.status, result.stderr).toBe(1);
     expect(result.stderr).toContain('test/x.js');
+  });
+  it('fails on a fourth file in dist/assets/', () => {
+    const result = node('check-pack.mjs', packTree(undefined, { 'dist/assets/fonts/extra.woff2': 'face\n' }));
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).toContain('not allowed in the package: dist/assets/fonts/extra.woff2');
   });
   it('fails on dist/test/x.js', () => {
     const result = node('check-pack.mjs', packTree(undefined, { 'dist/test/x.js': 'x\n' }));
@@ -562,7 +575,9 @@ describe('the published code comes from src/ or from the build of a module (G3â€
 // D16: the copy of the module builds that scripts/copy-modules.mjs makes into dist/kit/ and dist/map/.
 describe('copy-modules (D16)', () => {
   const build = (files: Record<string, string>) => tree({ 'dist/cli.js': 'x\n', ...files });
-  const both = { 'packages/kit/dist/index.js': 'export const kit = 1;\n', 'packages/map/dist/index.js': 'export const map = 1;\n' };
+  const FONTS = ['jetbrains-mono-latin.woff2', 'montserrat-latin.woff2', 'OFL.txt'];
+  const faces = Object.fromEntries(FONTS.map((name) => [`packages/kit/fonts/${name}`, `bytes of ${name}\n`]));
+  const both = { 'packages/kit/dist/index.js': 'export const kit = 1;\n', 'packages/map/dist/index.js': 'export const map = 1;\n', ...faces };
 
   it('copies the .js of each module build into dist/<module>/ and clears what was there', () => {
     const dir = build({ ...both, 'packages/map/dist/core.js': 'export {};\n', 'dist/kit/stale.js': 'old\n' });
@@ -578,6 +593,21 @@ describe('copy-modules (D16)', () => {
     expect(readdirSync(join(dir, 'dist/kit'))).toEqual(['index.js']);
     expect(readdirSync(join(dir, 'dist/map'))).toEqual(['index.js']);
   });
+  it('copies the two faces and their licence into dist/assets/fonts/ byte for byte, and clears what was there (D4)', () => {
+    const dir = build({ ...both, 'dist/assets/fonts/old.woff2': 'stale\n' });
+    expect(node('copy-modules.mjs', dir).status).toBe(0);
+    expect(readdirSync(join(dir, 'dist/assets/fonts')).sort()).toEqual([...FONTS].sort());
+    for (const name of FONTS) expect(readFileSync(join(dir, 'dist/assets/fonts', name), 'utf8'), name).toBe(`bytes of ${name}\n`);
+  });
+  for (const name of FONTS) {
+    it(`exits 1 and names the file when packages/kit/fonts/${name} is missing (D4)`, () => {
+      const files: Record<string, string> = { ...both };
+      delete files[`packages/kit/fonts/${name}`];
+      const result = node('copy-modules.mjs', build(files));
+      expect(result.status, result.stderr).toBe(1);
+      expect(result.stderr).toContain(`packages/kit/fonts/${name} is missing`);
+    });
+  }
   for (const name of ['kit', 'map']) {
     it(`exits 1 and names the command when packages/${name}/dist/index.js is missing`, () => {
       const files: Record<string, string> = { ...both };
@@ -585,6 +615,38 @@ describe('copy-modules (D16)', () => {
       const result = node('copy-modules.mjs', build(files));
       expect(result.status, result.stderr).toBe(1);
       expect(result.stderr).toContain(`packages/${name}/dist/index.js is missing: run \`npm run build:${name}\``);
+    });
+  }
+});
+
+// D4: the strings of the sheets and of the theme script, made from the files of the kit by `npm run build:kit` into packages/kit/dist/sheets.js.
+describe('build-kit-sheets (D4)', () => {
+  const KIT_FILES: Record<string, string> = {
+    'packages/kit/fonts/fonts.css': 'a{src:url(./x.woff2)}\n',
+    'packages/kit/tokens/tokens.css': ':root{--a:1}\n',
+    'packages/kit/styles/reset.css': 'body{margin:0}\n',
+    'packages/kit/styles/base.css': '.wa-btn{content:"`${not}\\n"}\u2028\n',
+    'packages/kit/theme.js': 'var s="</scr"+"ipt>";\n',
+  };
+  const NAMES = { 'packages/kit/fonts/fonts.css': 'FONTS_CSS', 'packages/kit/tokens/tokens.css': 'TOKENS_CSS', 'packages/kit/styles/reset.css': 'RESET_CSS', 'packages/kit/styles/base.css': 'BASE_CSS', 'packages/kit/theme.js': 'THEME_JS' };
+
+  it('writes one string per file of the kit, the text of the file as it is, and the declarations of the five', async () => {
+    const dir = tree(KIT_FILES);
+    const result = node('build-kit-sheets.mjs', dir);
+    expect(result.status, result.stderr).toBe(0);
+    const made = (await import(`${pathToFileURL(join(dir, 'packages/kit/dist/sheets.js')).href}`)) as Record<string, string>;
+    expect(Object.keys(made).sort()).toEqual(Object.values(NAMES).sort());
+    for (const [file, name] of Object.entries(NAMES)) expect(made[name], name).toBe(KIT_FILES[file]);
+    const declared = readFileSync(join(dir, 'packages/kit/dist/sheets.d.ts'), 'utf8');
+    for (const name of Object.values(NAMES)) expect(declared).toContain(`export declare const ${name}: string;`);
+  });
+  for (const file of Object.keys(KIT_FILES)) {
+    it(`exits 1 and names the file when ${file} is missing`, () => {
+      const files = { ...KIT_FILES };
+      delete files[file];
+      const result = node('build-kit-sheets.mjs', tree(files));
+      expect(result.status, result.stderr).toBe(1);
+      expect(result.stderr).toContain(`${file} is missing`);
     });
   }
 });

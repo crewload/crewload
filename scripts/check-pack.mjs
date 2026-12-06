@@ -11,9 +11,12 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const ALLOWED_FILES = ['package.json', 'README.md', 'LICENSE', 'SECURITY.md'];
-// dist/kit/ and dist/map/ are the copy of the module builds (scripts/copy-modules.mjs); the page of the server imports them.
-export const REQUIRED_FILES = ['dist/cli.js', 'dist/kit/index.js', 'dist/map/index.js', ...ALLOWED_FILES];
+// The two faces of the page and their licence ride in the package, three exact paths and no pattern (D4): a fourth file in dist/assets/ is refused.
+export const FONT_FILES = ['dist/assets/fonts/jetbrains-mono-latin.woff2', 'dist/assets/fonts/montserrat-latin.woff2', 'dist/assets/fonts/OFL.txt'];
+export const ALLOWED_FILES = ['package.json', 'README.md', 'LICENSE', 'SECURITY.md', ...FONT_FILES];
+// dist/kit/ and dist/map/ are the copy of the module builds (scripts/copy-modules.mjs); the page of the server imports them,
+// and the strings of its sheets (dist/kit/sheets.js) with them.
+export const REQUIRED_FILES = ['dist/cli.js', 'dist/kit/index.js', 'dist/kit/sheets.js', 'dist/map/index.js', ...ALLOWED_FILES];
 export const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall'];
 
 // dist/**/*.js, except dist/test/ and dist/src/ (a wrong rootDir would put the sources there).

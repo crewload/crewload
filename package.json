@@ -15,6 +15,10 @@
       "types": "./packages/kit/dist/index.d.ts",
       "default": "./dist/kit/index.js"
     },
+    "#kit/sheets": {
+      "types": "./packages/kit/dist/sheets.d.ts",
+      "default": "./dist/kit/sheets.js"
+    },
     "#map": {
       "types": "./packages/map/dist/index.d.ts",
       "default": "./dist/map/index.js"
@@ -30,7 +34,7 @@
     "prepare": "husky",
     "build": "npm run build:map && npm run build:kit && tsc -p tsconfig.build.json && node scripts/copy-modules.mjs",
     "build:map": "tsc -p packages/map/tsconfig.build.json",
-    "build:kit": "tsc -p packages/kit/tsconfig.build.json && node scripts/build-kit-specimen.mjs",
+    "build:kit": "tsc -p packages/kit/tsconfig.build.json && node scripts/build-kit-sheets.mjs && node scripts/build-kit-specimen.mjs",
     "pretest": "npm run build",
     "test": "vitest run",
     "pretest:net": "npm run build",

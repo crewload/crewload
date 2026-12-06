@@ -166,7 +166,8 @@ describe('manifest (S17)', () => {
   it('builds and type-checks the screen kit, and ignores its built pages (G4)', () => {
     const scripts = readPackage().scripts as Record<string, string>;
     expect(scripts.build).toContain('build:kit');
-    expect(scripts['build:kit']).toContain('packages/kit/tsconfig.build.json');
+    // D4: the strings of the sheets are made from the files of the kit in the kit's own build, so the web gets the same copy.
+    expect((scripts['build:kit'] ?? '').split(' && ')).toEqual(['tsc -p packages/kit/tsconfig.build.json', 'node scripts/build-kit-sheets.mjs', 'node scripts/build-kit-specimen.mjs']);
     expect(scripts.typecheck).toContain('packages/kit/tsconfig.json');
     // D16: the modules are built first, `src/` is built next, and the copy of the module builds comes last; a clean clone type-checks
     // only after the modules are built (their .d.ts are what `#kit` and `#map` point TypeScript at).
@@ -175,6 +176,7 @@ describe('manifest (S17)', () => {
     expect(scripts.pretypecheck).toBe('npm run build:map && npm run build:kit');
     expect(readPackage().imports).toEqual({
       '#kit': { types: './packages/kit/dist/index.d.ts', default: './dist/kit/index.js' },
+      '#kit/sheets': { types: './packages/kit/dist/sheets.d.ts', default: './dist/kit/sheets.js' },
       '#map': { types: './packages/map/dist/index.d.ts', default: './dist/map/index.js' },
     });
     expect(git(['check-ignore', '-q', 'packages/kit/harness/out/specimen.html']).status).toBe(0);

@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderMap, validateModel, type TreeModel, type TreeNode } from '#map';
 import type { SessionState } from '../src/model.js';
 import { STRINGS } from '../src/strings.js';
+import { root } from './helpers.js';
 import { NODE_STATE, buildModel } from '../src/view.js';
 import type { Row, Snapshot } from '../src/watch.js';
 
@@ -137,5 +140,22 @@ describe('C5 a session with no folder is on the map and in the count', () => {
     const model = buildModel(snap(row('a', 'working', 'billing-api')));
     expect(rootOf(model).sub).toBe(`1 ${STRINGS.session} · 1 ${STRINGS.folder}`);
     expect(folderNamed(model, 'billing-api').sub).toBe(`1 ${STRINGS.session}`);
+  });
+});
+
+// C7: the sheets and the theme script the page is made of are the files of the kit, byte for byte (D4). The module is made from the
+// files by `npm run build:kit` and ships as dist/kit/sheets.js; the test reads it the way the page does, through `#kit/sheets`.
+// The specifier is a variable: a literal that does not resolve fails the load of the whole file and takes C1-C5 down with it.
+const SHEETS = '#kit/sheets';
+const sheetsModule = (): Promise<Record<string, unknown>> => import(/* @vite-ignore */ SHEETS);
+const KIT_STRINGS = { FONTS_CSS: 'fonts/fonts.css', TOKENS_CSS: 'tokens/tokens.css', RESET_CSS: 'styles/reset.css', BASE_CSS: 'styles/base.css', THEME_JS: 'theme.js' };
+describe('C7 the strings of the page are the files of the kit, byte for byte', () => {
+  for (const [name, file] of Object.entries(KIT_STRINGS)) {
+    it(`${name} is packages/kit/${file}`, async () => {
+      expect((await sheetsModule())[name]).toBe(readFileSync(join(root, 'packages/kit', file), 'utf8'));
+    });
+  }
+  it('has these five strings and no other export', async () => {
+    expect(Object.keys(await sheetsModule()).sort()).toEqual(Object.keys(KIT_STRINGS).sort());
   });
 });
