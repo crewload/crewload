@@ -1,0 +1,11 @@
+--- a/packages/map/src/interact.ts
++++ b/packages/map/src/interact.ts
+@@ -23,7 +23,7 @@
+ // the Escape key closes it. A window the markup drew open (`options.open`) is the pinned one from the start.
+ export const WINDOW_JS = `(function(){
+ var D=document;
+-var N=window.crewloadMap=window.crewloadMap||{};if(N.window){N.window(D);return;}
++var N=window.crewloadMap=window.crewloadMap||{};
+ var pinned=null,tm=null;
+ function pops(){return D.querySelectorAll('.cl-pop');}
+ function show(id,pin){pops().forEach(function(p){if(p.getAttribute('data-pop')!==id&&p!==pinned)p.hidden=true;});var p=D.querySelector('.cl-pop[data-pop="'+id+'"]');if(!p)return;if(pin&&pinned&&pinned!==p)pinned.hidden=true;p.hidden=false;if(pin)pinned=p;}

@@ -1,0 +1,11 @@
+--- a/packages/map/src/interact.ts
++++ b/packages/map/src/interact.ts
+@@ -152,7 +152,7 @@
+   var h=held;if(!h||h.el.isConnected)return;held=null;
+   arr(D.querySelectorAll('svg.cl-art')).some(function(svg){if(svg.classList.contains('compact')!==h.c)return false;
+     var n=arr(svg.querySelectorAll('[data-node-id]')).filter(function(e){return e.getAttribute('data-node-id')===h.id;})[0],f=n&&(n.classList.contains('lf')?n:n.querySelector('.hubb'));
+-    if(f)f.focus();return !!f;});}
++    return !!f;});}
+ function each(k,e){live=live.filter(function(r){return r.map.isConnected;});live.forEach(function(r){r[k](e);});}
+ D.addEventListener('pointerdown',function(e){if(!cl(e.target,'.cl-artmap'))held=null;each('down',e);},true);
+ D.addEventListener('keydown',function(e){each('key',e);});

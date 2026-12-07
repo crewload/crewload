@@ -1,0 +1,11 @@
+--- a/packages/map/src/interact.ts
++++ b/packages/map/src/interact.ts
+@@ -150,7 +150,7 @@
+   /* the focus a swap of the map took from a node comes back to the node of the same id in the picture of the same kind; the focus or a press that
+      leaves the maps forgets the node (the listeners of focusin and pointerdown below) */
+   var h=held;if(!h||h.el.isConnected)return;held=null;
+-  arr(D.querySelectorAll('svg.cl-art')).some(function(svg){if(svg.classList.contains('compact')!==h.c)return false;
++  arr(D.querySelectorAll('svg.cl-art')).some(function(svg){
+     var n=arr(svg.querySelectorAll('[data-node-id]')).filter(function(e){return e.getAttribute('data-node-id')===h.id;})[0],f=n&&(n.classList.contains('lf')?n:n.querySelector('.hubb'));
+     if(f)f.focus();return !!f;});}
+ function each(k,e){live=live.filter(function(r){return r.map.isConnected;});live.forEach(function(r){r[k](e);});}

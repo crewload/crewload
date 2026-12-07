@@ -326,6 +326,25 @@
     ]
   },
   {
+    "id": "map-restart",
+    "path": "Map module on its stand: the map is swapped for new markup, as the page does when the data change, and the two scripts start it again, by a second run of their text or by the starter they leave on the window; the listeners of the document and the window stay the ones of the load, a started map gets no second tip or button, the new map answers the pointer and Escape, and the focus on a node comes back to the node with the same data-node-id in the picture that is shown (1440 and 390), unless it left the map or the node is gone",
+    "input": "data",
+    "state": "map-default",
+    "tag": "@path:map-restart",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "packages/map/src/interact.ts",
+      "packages/map/harness/*",
+      "packages/kit/tokens/*",
+      "packages/kit/fonts/*",
+      "packages/kit/styles/reset.css",
+      "packages/map/fixtures/*",
+      "e2e/map-restart.spec.ts",
+      "e2e/map-contract.ts"
+    ]
+  },
+  {
     "id": "map-tab-and-arrow-keys",
     "path": "Map module on its stand at 1440 px (and 390 px for the root svg): Tab stops once on every branch in the order of the picture and Shift+Tab goes back; the arrow keys visit every leaf of a branch exactly once without wrapping, Home and End go to the ends, and the picture keeps one stop of Tab per branch; the root svg of the picture is not a stop of Tab, at 1440 and at 390 px; a click on an empty place closes the tip and the next Tab goes to the first hub",
     "input": "keyboard",

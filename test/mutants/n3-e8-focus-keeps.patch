@@ -1,0 +1,11 @@
+--- a/packages/map/src/interact.ts
++++ b/packages/map/src/interact.ts
+@@ -156,7 +156,7 @@
+ function each(k,e){live=live.filter(function(r){return r.map.isConnected;});live.forEach(function(r){r[k](e);});}
+ D.addEventListener('pointerdown',function(e){if(!cl(e.target,'.cl-artmap'))held=null;each('down',e);},true);
+ D.addEventListener('keydown',function(e){each('key',e);});
+-D.addEventListener('focusin',function(e){var t=e.target,n=cl(t,'.cl-artmap [data-node-id]');held=n?{el:t,id:n.getAttribute('data-node-id'),c:!!cl(t,'svg.compact')}:null;});
++D.addEventListener('focusin',function(e){var t=e.target,n=cl(t,'.cl-artmap [data-node-id]');if(n)held={el:t,id:n.getAttribute('data-node-id'),c:!!cl(t,'svg.compact')};});
+ W.addEventListener('resize',function(){each('size');});
+ N.picture=start;start(D);
+ })();`;

@@ -1,0 +1,11 @@
+--- a/packages/map/src/interact.ts
++++ b/packages/map/src/interact.ts
+@@ -29,7 +29,7 @@
+ function show(id,pin){pops().forEach(function(p){if(p.getAttribute('data-pop')!==id&&p!==pinned)p.hidden=true;});var p=D.querySelector('.cl-pop[data-pop="'+id+'"]');if(!p)return;if(pin&&pinned&&pinned!==p)pinned.hidden=true;p.hidden=false;if(pin)pinned=p;}
+ function hide(force){pops().forEach(function(p){if(force||p!==pinned)p.hidden=true;});if(force)pinned=null;}
+ function start(root){var open=null;
+-root.querySelectorAll('[data-branch]').forEach(function(g){if(g._clWin)return;g._clWin=1;var id=g.getAttribute('data-branch');
++root.querySelectorAll('[data-branch]').forEach(function(g){var id=g.getAttribute('data-branch');
+  g.addEventListener('mouseenter',function(){clearTimeout(tm);show(id);});
+  g.addEventListener('mouseleave',function(){tm=setTimeout(function(){hide();},400);});
+  g.addEventListener('focus',function(){show(id);});

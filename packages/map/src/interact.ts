@@ -1,6 +1,8 @@
 // The behaviour of the map: what the page needs next to the markup and the CSS so that the picture answers the pointer, the keys and the touch.
 // Two plain scripts, strings that go into the page as two script elements, in this order (the order of the mock's page): first the window of a
 // branch, then the picture. Neither reads the address, the theme or the clock of the page; the theme and the width come from the caller.
+// Each leaves its starter on `window.crewloadMap` (`window`, `picture`): a page that swaps a map calls both, in that order, with the element that
+// holds the new map (E8); a second run of a script calls its starter too.
 // Carried from the accepted mock by a script, line for line; the stamp below says which lines, which four lines were edited and what was left.
 // Comments inside the strings are in English: the strings go into the HTML.
 
@@ -9,11 +11,11 @@ export const INTERACT_STAMP = {
   source: 'RUNTIME_JS of the accepted mock (file lib.mjs) for the window, ART_JS of the same mock (file interact.mjs) for the picture',
   libSha256: '10fdcb7c5725b3b450d0d47b67ed1090c0d7dde4f9501e5036a71953db5398e8',
   interactSha256: 'bdad676ed26dd610c150dc9ee8a2f7f009efff6c3f17720f1bb5e9c807bdd09d',
-  windowSha256: 'ba2d12f1e4635540df2e48221020b6f472452153a7faf40fa2d72ceef32b0bdc',
+  windowSha256: '0accf8ae16e296332b3d29694d19ab18785b08313da5358a520aa500362370f9',
   pictureMockSha256: '8144f2397fc96ca57bcac18e34ba8513a64f7d279a48f0dfb1e31a708a9f1857',
-  pictureSha256: '733cb2a02a5d589ca70cd8f967473b914eeba91cc3dd0be8fe6186e0568b7cce',
-  carried: 'window: 387 395-405 415 418 of lib.mjs as they are; picture: the whole string ART_JS of interact.mjs, evaluated, byte for byte except the four edits named in edited (E4, E5, E6, E7)',
-  edited: 'window: 388 (only the document is kept: the address, the theme and the root of the page are the page\'s); 414 (Escape closes the window and nothing else: no drawer and no quiet switch are drawn here); 416 (the window the markup drew open is the pinned one: the mock pins the one the address names); picture: the Escape key on the picture (E4: the press that closes the tip does not go on to the document, so it does not close the window as well; N4-01); the picture takes its svg out of the order of Tab (E5: an svg that listens to focusin is a stop of Tab, so the first stop was the picture, not the first branch; Q-3 of N4); on the zoomed compact picture the second Escape gives the focus to the node of the branch before it gives the whole map back, then drops the pending tip and hides the tip (E6: the focus on the node after the zoom-out made the picture zoom in again and show the tip of the branch; Q-4 of N4); the lit path follows data-up through every level below a small leaf; with no data-up it is the old rule (E7: a node below a small leaf names its parent in data-up, so the thread of every node on the way to the leaf lights; Q-6 of N4)',
+  pictureSha256: 'dd9ccd72e4795813a38143dd9b69e7a64f3846a4d20e0c7bd9ba542984464eed',
+  carried: 'window: 387 395-405 415 418 of lib.mjs as they are, inside the starter of E8; picture: the whole string ART_JS of interact.mjs, evaluated, byte for byte except the five edits named in edited (E4, E5, E6, E7, E8)',
+  edited: 'window: 388 (only the document is kept: the address, the theme and the root of the page are the page\'s); 414 (Escape closes the window and nothing else: no drawer and no quiet switch are drawn here); 416 (the window the markup drew open is the pinned one: the mock pins the one the address names); picture: the Escape key on the picture (E4: the press that closes the tip does not go on to the document, so it does not close the window as well; N4-01); the picture takes its svg out of the order of Tab (E5: an svg that listens to focusin is a stop of Tab, so the first stop was the picture, not the first branch; Q-3 of N4); on the zoomed compact picture the second Escape gives the focus to the node of the branch before it gives the whole map back, then drops the pending tip and hides the tip (E6: the focus on the node after the zoom-out made the picture zoom in again and show the tip of the branch; Q-4 of N4); the lit path follows data-up through every level below a small leaf; with no data-up it is the old rule (E7: a node below a small leaf names its parent in data-up, so the thread of every node on the way to the leaf lights; Q-6 of N4); both scripts: a second run, or a call of the starter each leaves on window.crewloadMap with the element that holds a swapped map, starts only the maps and windows not started yet (a property of the element marks them) and puts no second listener on the document or the window; the listeners of the picture on the document and the window are put once and serve the maps still in the document; the focus a swap took from a node of the picture comes back to the node with the same data-node-id in the picture of the same kind (wide or compact), unless the focus went elsewhere or the node is gone (E8: the page redraws the map when the data change; D9 of N3)',
   left: 'window: 389-394 the theme (reading, the links that keep it, the switch); 406-413 the drawer, the elements that open and close it, the switch, the copy button, the quiet switch; 417 the drawer the address names',
 } as const;
 
@@ -21,20 +23,23 @@ export const INTERACT_STAMP = {
 // the Escape key closes it. A window the markup drew open (`options.open`) is the pinned one from the start.
 export const WINDOW_JS = `(function(){
 var D=document;
+var N=window.crewloadMap=window.crewloadMap||{};if(N.window){N.window(D);return;}
 var pinned=null,tm=null;
 function pops(){return D.querySelectorAll('.cl-pop');}
 function show(id,pin){pops().forEach(function(p){if(p.getAttribute('data-pop')!==id&&p!==pinned)p.hidden=true;});var p=D.querySelector('.cl-pop[data-pop="'+id+'"]');if(!p)return;if(pin&&pinned&&pinned!==p)pinned.hidden=true;p.hidden=false;if(pin)pinned=p;}
 function hide(force){pops().forEach(function(p){if(force||p!==pinned)p.hidden=true;});if(force)pinned=null;}
-D.querySelectorAll('[data-branch]').forEach(function(g){var id=g.getAttribute('data-branch');
+function start(root){var open=null;
+root.querySelectorAll('[data-branch]').forEach(function(g){if(g._clWin)return;g._clWin=1;var id=g.getAttribute('data-branch');
  g.addEventListener('mouseenter',function(){clearTimeout(tm);show(id);});
  g.addEventListener('mouseleave',function(){tm=setTimeout(function(){hide();},400);});
  g.addEventListener('focus',function(){show(id);});
  g.addEventListener('click',function(e){e.stopPropagation();show(id,true);});
  g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();show(id,true);}});});
-pops().forEach(function(p){p.addEventListener('mouseenter',function(){clearTimeout(tm);});p.addEventListener('mouseleave',function(){tm=setTimeout(function(){hide();},400);});p.addEventListener('click',function(e){e.stopPropagation();});});
+root.querySelectorAll('.cl-pop').forEach(function(p){if(p._clWin)return;p._clWin=1;if(!open&&!p.hidden)open=p;p.addEventListener('mouseenter',function(){clearTimeout(tm);});p.addEventListener('mouseleave',function(){tm=setTimeout(function(){hide();},400);});p.addEventListener('click',function(e){e.stopPropagation();});});
+if(open)pinned=open;}
 D.addEventListener('keydown',function(e){if(e.key==='Escape'){hide(true);}});
 D.addEventListener('click',function(){hide(true);});
-var open=D.querySelector('.cl-pop:not([hidden])');if(open)pinned=open;
+N.window=start;start(D);
 })();`;
 
 // The picture: the tip of a leaf, the lit path, the roving focus between leaves and branches, the zoom on a narrow screen.
@@ -45,7 +50,8 @@ function cl(t,s){return t&&t.closest?t.closest(s):null;}
 function ctmA(el){var m=el.getScreenCTM();return m?Math.abs(m.a):1;}
 function nums(s){return (s||'').split(' ').map(Number);}
 function tween(step,done){if(RM.matches){step(1);done&&done();return;}var t0=null;function f(t){if(t0===null)t0=t;var p=Math.min(1,(t-t0)/240),e=1-Math.pow(1-p,3);step(e);if(p<1)requestAnimationFrame(f);else done&&done();}requestAnimationFrame(f);}
-arr(D.querySelectorAll('.cl-artmap')).forEach(function(map){
+var N=W.crewloadMap=W.crewloadMap||{},live=[],held=null;if(N.picture){N.picture(D);return;}
+function start(root){arr(root.querySelectorAll('.cl-artmap')).forEach(function(map){if(map._clArt)return;map._clArt=1;
   if(!map.querySelector('[data-cl-branch]'))return;
   var stage=map.querySelector('.cl-stage'),svgs=arr(map.querySelectorAll('svg.cl-art'));
   /* one tip per map, outside the clipped stage; aria-hidden: the leaf's own label carries the same words */
@@ -136,8 +142,21 @@ arr(D.querySelectorAll('.cl-artmap')).forEach(function(map){
       if(compact(svg)){if(!br){if(S.zoom){closeAll();zoom(svg,null);}return;}if(S.zoom!==br){e.stopPropagation();closeAll();S.br=br;light(br,null);S.pend=br;zoom(svg,br);return;}}
       if(!br)return;var lf=cl(e.target,'.lf');if(lf&&lf.hasAttribute('data-card'))return;e.stopPropagation();activate(br,lf);});
   });
-  D.addEventListener('pointerdown',function(e){if(!map.contains(e.target)){closeAll();var c=map.querySelector('svg.cl-art.compact');if(S.zoom&&c)zoom(c,null);}},true);
-  D.addEventListener('keydown',function(e){if(e.key==='Escape'&&!tip.hidden&&!map.contains(D.activeElement))hideTip();});
-  W.addEventListener('resize',function(){closeAll();var c=map.querySelector('svg.cl-art.compact');if(S.zoom&&c){S.zoom=null;c.classList.remove('zoomed');zb.style.display='none';if(c._v0)c.setAttribute('viewBox',c._v0.join(' '));}});
+  /* the listeners of the document and the window are put once, below; each map hands them what it does on the press, the key and the resize */
+  live.push({map:map,down:function(e){if(!map.contains(e.target)){closeAll();var c=map.querySelector('svg.cl-art.compact');if(S.zoom&&c)zoom(c,null);}},
+    key:function(e){if(e.key==='Escape'&&!tip.hidden&&!map.contains(D.activeElement))hideTip();},
+    size:function(){closeAll();var c=map.querySelector('svg.cl-art.compact');if(S.zoom&&c){S.zoom=null;c.classList.remove('zoomed');zb.style.display='none';if(c._v0)c.setAttribute('viewBox',c._v0.join(' '));}}});
 });
+  /* the focus a swap of the map took from a node comes back to the node of the same id in the picture of the same kind; the focus or a press that
+     leaves the maps forgets the node (the listeners of focusin and pointerdown below) */
+  var h=held;if(!h||h.el.isConnected)return;held=null;
+  arr(D.querySelectorAll('svg.cl-art')).some(function(svg){if(svg.classList.contains('compact')!==h.c)return false;
+    var n=arr(svg.querySelectorAll('[data-node-id]')).filter(function(e){return e.getAttribute('data-node-id')===h.id;})[0],f=n&&(n.classList.contains('lf')?n:n.querySelector('.hubb'));
+    if(f)f.focus();return !!f;});}
+function each(k,e){live=live.filter(function(r){return r.map.isConnected;});live.forEach(function(r){r[k](e);});}
+D.addEventListener('pointerdown',function(e){if(!cl(e.target,'.cl-artmap'))held=null;each('down',e);},true);
+D.addEventListener('keydown',function(e){each('key',e);});
+D.addEventListener('focusin',function(e){var t=e.target,n=cl(t,'.cl-artmap [data-node-id]');held=n?{el:t,id:n.getAttribute('data-node-id'),c:!!cl(t,'svg.compact')}:null;});
+W.addEventListener('resize',function(){each('size');});
+N.picture=start;start(D);
 })();`;

@@ -1,0 +1,11 @@
+--- a/packages/map/src/interact.ts
++++ b/packages/map/src/interact.ts
+@@ -51,7 +51,7 @@
+ function nums(s){return (s||'').split(' ').map(Number);}
+ function tween(step,done){if(RM.matches){step(1);done&&done();return;}var t0=null;function f(t){if(t0===null)t0=t;var p=Math.min(1,(t-t0)/240),e=1-Math.pow(1-p,3);step(e);if(p<1)requestAnimationFrame(f);else done&&done();}requestAnimationFrame(f);}
+ var N=W.crewloadMap=W.crewloadMap||{},live=[],held=null;if(N.picture){N.picture(D);return;}
+-function start(root){arr(root.querySelectorAll('.cl-artmap')).forEach(function(map){if(map._clArt)return;map._clArt=1;
++function start(root){arr(root.querySelectorAll('.cl-artmap')).forEach(function(map){
+   if(!map.querySelector('[data-cl-branch]'))return;
+   var stage=map.querySelector('.cl-stage'),svgs=arr(map.querySelectorAll('svg.cl-art'));
+   /* one tip per map, outside the clipped stage; aria-hidden: the leaf's own label carries the same words */
