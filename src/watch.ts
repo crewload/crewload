@@ -22,6 +22,7 @@ export interface Snapshot {
   waiting: Row[]; // those that wait, the one that waits longest first
   source?: SourceReason; // the source failed at the last poll: the rows above are the last good answer
   notifyError?: string; // the last attempt to notify failed
+  notifyOff?: true; // the switch "Sound and notification" of the panel is off: nobody is notified until it is on again
   loading?: true; // no poll has ended yet: the empty rows are not an answer, the page says it is reading
 }
 
@@ -31,6 +32,7 @@ export interface Memory {
   rows: readonly Row[];
   source?: SourceReason;
   notifyError?: string;
+  notifyOff?: true; // only in the memory of this process: never written to a file
   published?: string; // hash of the snapshot the pages got last
 }
 
@@ -65,6 +67,7 @@ function snapshotOf(memory: Memory): Snapshot {
   const snapshot: Snapshot = { sessions, waiting };
   if (memory.source !== undefined) snapshot.source = memory.source;
   if (memory.notifyError !== undefined) snapshot.notifyError = memory.notifyError;
+  if (memory.notifyOff) snapshot.notifyOff = true;
   if (!memory.seen && memory.source === undefined) snapshot.loading = true;
   return snapshot;
 }
@@ -100,14 +103,19 @@ export function step(memory: Memory, result: SourceResult, now: number, notifyOn
   });
   const next: Memory = { seen: true, waitingSince, rows, published: memory.published };
   if (memory.notifyError !== undefined) next.notifyError = memory.notifyError;
+  if (memory.notifyOff) next.notifyOff = true;
   return { ...gate(next), notify };
 }
 
 // The outcome of the notifications of one poll: an error text, or undefined when they were sent (B7: a sent one clears the error).
+// A failure also turns the switch off (N3c): the page shows off, as the mock `notify-error`; turned on again, the next one is tried.
 export function afterNotify(memory: Memory, error: string | undefined): Omit<Step, 'notify'> {
   const next: Memory = { ...memory };
   if (error === undefined) delete next.notifyError;
-  else next.notifyError = error;
+  else {
+    next.notifyError = error;
+    next.notifyOff = true;
+  }
   return gate(next);
 }
 
@@ -116,12 +124,14 @@ export interface WatchOptions {
   publish: (snapshot: Snapshot) => void;
   // Without it nobody is notified. Resolves to undefined when the notification was sent, to the reason when it was not.
   notify?: (row: Row) => Promise<string | undefined>;
+  on?: boolean; // the switch at the start (default on): `--no-notify` and CREWLOAD_NOTIFY=0 start it off
   now?: () => number;
   intervalMs?: number;
 }
 
 export interface Watch {
   snapshot(): Snapshot;
+  setNotify(on: boolean): void; // the switch of the panel: published at once when it changes
   stop(): void;
 }
 
@@ -129,7 +139,7 @@ export interface Watch {
 export function startWatching(options: WatchOptions): Watch {
   const { read, publish, notify } = options;
   const clock = options.now ?? Date.now;
-  let memory = startMemory();
+  let memory: Memory = options.on === false ? { ...startMemory(), notifyOff: true } : startMemory();
   let stopped = false;
 
   async function poll(): Promise<void> {
@@ -140,7 +150,7 @@ export function startWatching(options: WatchOptions): Watch {
       answer = { ok: false, reason: 'stopped' };
     }
     if (stopped) return;
-    const moved = step(memory, answer, clock(), notify !== undefined);
+    const moved = step(memory, answer, clock(), notify !== undefined && memory.notifyOff !== true);
     memory = moved.memory;
     if (moved.publish) publish(moved.snapshot);
     if (notify === undefined || moved.notify.length === 0) return;
@@ -156,6 +166,14 @@ export function startWatching(options: WatchOptions): Watch {
   timer.unref();
   return {
     snapshot: () => snapshotOf(memory),
+    setNotify: (on) => {
+      const next: Memory = { ...memory };
+      if (on) delete next.notifyOff;
+      else next.notifyOff = true;
+      const done = gate(next);
+      memory = done.memory;
+      if (done.publish) publish(done.snapshot);
+    },
     stop: () => {
       stopped = true;
       clearInterval(timer);

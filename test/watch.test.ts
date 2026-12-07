@@ -273,4 +273,89 @@ describe('T1 the schedule', () => {
     expect(watch.snapshot().notifyError).toBeUndefined();
     watch.stop();
   });
+
+  // T8: the switch "Sound and notification" of the panel (card N3c, design §5.4). The flag lives in the memory of the watch only.
+  it('T8-a: a session that began to wait while the switch was off is not notified when it is turned on; the next one is', async () => {
+    const notify = vi.fn<(row: Row) => Promise<string | undefined>>(async () => undefined);
+    const { watch } = make([ok(session('a', 'working'), session('b', 'working')), ok(session('a', 'waiting'), session('b', 'working')), ok(session('a', 'waiting'), session('b', 'working')), ok(session('a', 'waiting'), session('b', 'waiting'))], notify);
+    expect(typeof watch.setNotify).toBe('function');
+    await vi.advanceTimersByTimeAsync(0);
+    watch.setNotify(false);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(notify).not.toHaveBeenCalled();
+    watch.setNotify(true);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(notify).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notify.mock.calls[0]![0]!.project).toBe('b');
+    watch.stop();
+  });
+
+  it('T8-b: turning the switch publishes at once, only when the state changes; off is `notifyOff: true`, on has no field', async () => {
+    const { published, watch } = make([ok(session('a', 'working'))]);
+    expect(typeof watch.setNotify).toBe('function');
+    await vi.advanceTimersByTimeAsync(0);
+    const before = published.length;
+    watch.setNotify(false);
+    expect(published).toHaveLength(before + 1);
+    expect(published.at(-1)!.notifyOff).toBe(true);
+    watch.setNotify(false);
+    expect(published).toHaveLength(before + 1);
+    watch.setNotify(true);
+    expect(published).toHaveLength(before + 2);
+    expect('notifyOff' in published.at(-1)!).toBe(false);
+    watch.stop();
+  });
+
+  it('T8-c: a failed notification turns the switch off and keeps the error; turned on, the next session is tried, and a sent one clears the error', async () => {
+    const notify = vi.fn<(row: Row) => Promise<string | undefined>>(async () => undefined).mockResolvedValueOnce('blocked');
+    const sessions = (...waiting: string[]) => ok(...['a', 'b', 'c'].map((id) => session(id, waiting.includes(id) ? 'waiting' : 'working')));
+    const { published, watch } = make([sessions(), sessions('a'), sessions('a', 'b'), sessions('a', 'b', 'c')], notify);
+    expect(typeof watch.setNotify).toBe('function');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(published.at(-1)!.notifyError).toBe('blocked');
+    expect(published.at(-1)!.notifyOff).toBe(true);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(notify).toHaveBeenCalledTimes(1);
+    watch.setNotify(true);
+    expect('notifyOff' in published.at(-1)!).toBe(false);
+    expect(published.at(-1)!.notifyError).toBe('blocked');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(notify).toHaveBeenCalledTimes(2);
+    expect(notify.mock.calls[1]![0]!.project).toBe('c');
+    expect(published.at(-1)!.notifyError).toBeUndefined();
+    expect('notifyOff' in published.at(-1)!).toBe(false);
+    watch.stop();
+  });
+
+  it('T8-d: started with `on: false` the first snapshot says the switch is off; started without it there is no field', async () => {
+    const published: Snapshot[] = [];
+    const off = startWatching({ read: async () => ok(session('a', 'working')), publish: (snapshot) => published.push(snapshot), on: false });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(published[0]!.notifyOff).toBe(true);
+    off.stop();
+    const { published: plain, watch } = make([ok(session('a', 'working'))]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect('notifyOff' in plain[0]!).toBe(false);
+    watch.stop();
+  });
+
+  it('T8-e: the flag survives the polls that come after it (the memory is rebuilt at every poll)', async () => {
+    const notify = vi.fn<(row: Row) => Promise<string | undefined>>(async () => undefined);
+    const { published, watch } = make([ok(session('a', 'working')), ok(session('a', 'working')), ok(session('a', 'waiting'))], notify);
+    expect(typeof watch.setNotify).toBe('function');
+    await vi.advanceTimersByTimeAsync(0);
+    watch.setNotify(false);
+    const from = published.length - 1;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(watch.snapshot().notifyOff).toBe(true);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(watch.snapshot().notifyOff).toBe(true);
+    expect(published.length).toBeGreaterThan(from + 1);
+    expect(published.slice(from).every((snapshot) => snapshot.notifyOff === true)).toBe(true);
+    expect(notify).not.toHaveBeenCalled();
+    watch.stop();
+  });
 });

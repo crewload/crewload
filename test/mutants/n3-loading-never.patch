@@ -1,9 +1,9 @@
 --- a/src/watch.ts
 +++ b/src/watch.ts
-@@ -65,7 +65,6 @@
-   const snapshot: Snapshot = { sessions, waiting };
+@@ -68,7 +68,6 @@
    if (memory.source !== undefined) snapshot.source = memory.source;
    if (memory.notifyError !== undefined) snapshot.notifyError = memory.notifyError;
+   if (memory.notifyOff) snapshot.notifyOff = true;
 -  if (!memory.seen && memory.source === undefined) snapshot.loading = true;
    return snapshot;
  }
