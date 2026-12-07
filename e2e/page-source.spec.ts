@@ -43,6 +43,9 @@ for (const reason of REASONS) {
     await page.goto(stand.url);
     await expect(page.locator(BANNER)).toBeVisible();
     await expect(page.locator(SELECTORS.leaf)).toHaveCount(leaves);
+    // A good answer again takes the banner away without a reload (after `timeout` too: the child that hung must not hold the source).
+    stand.setSource('ok');
+    await expect(page.locator(BANNER)).toHaveCount(0, { timeout: SLOWER });
   });
 }
 

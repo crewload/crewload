@@ -778,7 +778,7 @@
   },
   {
     "id": "page-source-bad-output",
-    "path": "Developer has the page of this machine open and `claude agents --json --all` exits 0 with valid JSON that is not a list (the description is followed by the link \"Report this\" to `bugs.url` of package.json): without a reload the error banner comes above the map with the title and the description of `bad-output` and a \"Reload\" button; the page drawn afresh shows the map of the last good answer under the banner; a good answer again takes the banner away",
+    "path": "Developer has the page of this machine open and `claude agents --json --all` exits 0 with valid JSON that is not a list: without a reload the error banner comes above the map with the title and the description of `bad-output` and a \"Reload\" button; the page drawn afresh shows the map of the last good answer under the banner; a good answer again takes the banner away",
     "input": "data",
     "state": "claude-bad-output",
     "tag": "@path:page-source-bad-output",
@@ -829,7 +829,7 @@
   },
   {
     "id": "page-unknown-format",
-    "path": "`claude agents --json --all` answers with a session in a state Crewload does not know: without a reload the one link \"Report this\" comes above the map, with no banner, and leads to `bugs.url` of the package.json next to the code (a copy of the package with another `bugs.url` links to its own)",
+    "path": "`claude agents --json --all` answers with a session in a state Crewload does not know: without a reload the one link \"Report this\" comes above the map, with no banner; an answer that is valid JSON but not a list gives the banner of `bad-output` with the same link after its description; both lead to `bugs.url` of the package.json next to the code (a copy of the package with another `bugs.url` links to its own)",
     "input": "data",
     "state": "claude-ok",
     "tag": "@path:page-unknown-format",
