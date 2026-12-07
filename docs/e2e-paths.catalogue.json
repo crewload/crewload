@@ -949,5 +949,62 @@
       "e2e/server.ts",
       "test/fixtures/claude-stub.mjs"
     ]
+  },
+  {
+    "id": "page-default",
+    "path": "Developer opens the page of this machine on a wide screen with agents running in three folders, one of them waiting: a branch for each folder around the core «This machine · 4 sessions · 3 folders», the line of sums with the counts of the answer, the header naming the port the product printed, the two faces of the package served from the page's own origin and nothing from another, the panel in a column right of the map, the legend in the colours of the picture; in the light and the dark theme",
+    "input": "data",
+    "state": "map-default",
+    "tag": "@path:page-default",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "src/view.ts",
+      "src/strings.ts",
+      "packages/map/src/index.ts",
+      "packages/map/src/legend.ts",
+      "e2e/page-map.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
+    "id": "page-compact",
+    "path": "Developer opens the same page on a phone (390 px): the compact picture without words named «Map of 4 agent sessions» with a branch for each folder and the list of the folders under it, one column with the panel above the map, the printed port, the faces from the page's own origin, the legend in the colours of the picture; in the light and the dark theme",
+    "input": "data",
+    "state": "map-compact",
+    "tag": "@path:page-compact",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "src/view.ts",
+      "src/strings.ts",
+      "packages/map/src/index.ts",
+      "packages/map/src/legend.ts",
+      "e2e/page-map.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
+    "id": "page-many",
+    "path": "Developer has eight folders open, one of them with six sessions of which one waits: that branch shows the waiting session as a leaf and the five others as «+5» in the grey circle, no other branch is folded, the sentence of the fold is under the map; on a phone the compact picture shows the same number and the page does not scroll sideways",
+    "input": "data",
+    "state": "map-many",
+    "tag": "@path:page-many",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "src/view.ts",
+      "src/strings.ts",
+      "packages/map/src/index.ts",
+      "packages/map/src/legend.ts",
+      "e2e/page-map.spec.ts",
+      "e2e/server.ts"
+    ]
   }
 ]

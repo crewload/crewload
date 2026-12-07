@@ -1,0 +1,11 @@
+--- a/packages/map/src/legend.ts
++++ b/packages/map/src/legend.ts
+@@ -9,7 +9,7 @@
+ 
+ // The mark of a state at the size of a line of text. A state outside the vocabulary is refused by `tmark` (via `need`), not drawn as a grey dot.
+ export function legIcon(st: string, shape: Shape = 'c'): string {
+-  return `<svg class="cl-art cl-leg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${tmark(9, 9, st, shape, st === 'waiting' ? 3.6 : 5, false)}</svg>`;
++  return `<svg class="cl-leg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${tmark(9, 9, st, shape, st === 'waiting' ? 3.6 : 5, false)}</svg>`;
+ }
+ 
+ // Four short threads, thin to thick: the widths of the steps of the picture (`WID`), at the scale of the legend.

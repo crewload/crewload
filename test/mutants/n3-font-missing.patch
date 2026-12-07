@@ -1,0 +1,10 @@
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -21,7 +21,6 @@
+ // three files in its own, and test/page.test.ts (C8) fails when the two differ.
+ export const ASSETS: Readonly<Record<string, { readonly file: string; readonly type: string }>> = {
+   '/jetbrains-mono-latin.woff2': { file: 'assets/fonts/jetbrains-mono-latin.woff2', type: 'font/woff2' },
+-  '/montserrat-latin.woff2': { file: 'assets/fonts/montserrat-latin.woff2', type: 'font/woff2' },
+   '/OFL.txt': { file: 'assets/fonts/OFL.txt', type: 'text/plain; charset=utf-8' },
+ };
+ 

@@ -1,0 +1,11 @@
+--- a/src/panel.ts
++++ b/src/panel.ts
+@@ -95,7 +95,7 @@
+ // the quiet line that says what the product does not do, with its tip. The port is a number the server gives; no other text is put in here.
+ const header = (port: number): string =>
+   siteHeader(
+-    `<span class="cl-wordmark">Crewload</span><span class="cl-where">${STRINGS.headerWhere} · 127.0.0.1:${port}</span>`,
++    `<span class="cl-wordmark">Crewload</span><span class="cl-where">${STRINGS.headerWhere} · 127.0.0.1:4760</span>`,
+     `<span class="cl-qw"><button type="button" class="cl-quiet" aria-describedby="tip-local">${STRINGS.headerQuiet}</button><span role="tooltip" id="tip-local" class="cl-tip">${STRINGS.headerTip}</span></span>`,
+   );
+ 

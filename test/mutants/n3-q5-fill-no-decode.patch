@@ -1,0 +1,11 @@
+--- a/packages/map/src/interact.ts
++++ b/packages/map/src/interact.ts
+@@ -62,7 +62,7 @@
+   var S={br:null,tipFor:null,hideT:0,brT:0,lfT:0,open:null,opening:false,pend:null,zoom:null,sup:false,xy:null,raised:null};
+   function compact(svg){return svg.classList.contains('compact');}
+   function svgOf(el){return el.ownerSVGElement||cl(el,'svg');}
+-  function fill(el){var t=(el.getAttribute('data-tip')||'').split('|').map(function(p){return p.replace(/%(25|7C)/g,function(m){return m==='%25'?'%':'|';});}),s=el.getAttribute('data-sw');sw.className='sw '+(s||'none');bt.textContent=t[0]||'';bd.textContent='';
++  function fill(el){var t=(el.getAttribute('data-tip')||'').split('|'),s=el.getAttribute('data-sw');sw.className='sw '+(s||'none');bt.textContent=t[0]||'';bd.textContent='';
+     for(var i=1;i<t.length;i++){if(!t[i])continue;var sp=D.createElement('span');sp.className=i===1?'l2':'ln';sp.textContent=t[i];bd.appendChild(sp);}}
+   function place(a){var m=map.getBoundingClientRect(),r=a.getBoundingClientRect();tip.style.left='0px';tip.style.top='0px';var w=tip.offsetWidth,h=tip.offsetHeight,x=r.right-m.left+10,y=r.top-m.top+r.height/2-h/2;
+     if(x+w>m.width-4)x=r.left-m.left-10-w;

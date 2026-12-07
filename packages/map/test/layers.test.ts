@@ -115,6 +115,14 @@ describe('one stop for the keyboard per branch, a target of its own per leaf (S1
     expect(html).toContain('data-tip="Two" data-sw="done c" tabindex="-1" role="button" aria-label="Two"');
   });
 
+  // Q-5 of N3: a part that holds `|` or `%` is percent-encoded for those two signs only, in the tip of a leaf and of a branch alike.
+  it('a part of a tip that holds the separator or the percent sign is percent-encoded, in a leaf and in a branch', () => {
+    const input: LayoutInput = { ...radial(), branches: [{ id: 'one', name: 'One', open: 1, going: true, tipB: ['a|b'], dots: [{ id: 'x', st: 'working', tip: ['a|b', '50%', 'x%7Cy'] }] }] };
+    const html = drawOf(input);
+    expect(html).toContain('data-lf="x" data-node-id="x" data-tip="a%7Cb|50%25|x%257Cy"');
+    expect(html).toContain('data-tip="a%7Cb" data-hx="');
+  });
+
   it('a small leaf is a leaf of its own with the id of its parent in the attribute, always a circle', () => {
     const html = drawOf(radial());
     expect(html).toContain('class="lf lf-sub" data-lf="n-0-s0"');

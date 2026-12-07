@@ -95,6 +95,7 @@ describe('C3 every state of a session is drawn', () => {
     const leaf = leavesOf(model, foldersOf(model)[0]!)[0]!;
     expect(leaf.state).toBe(NODE_STATE[state]);
     expect(leaf.label).toBe(STRINGS.stateWord[state]);
+    expect(leaf.tip, 'the tip of a leaf: the kind of agent, the word of its state, the name of its folder (F2-A, Q-5)').toEqual([STRINGS.provider, STRINGS.stateWord[state], 'infra']);
     expect(validateModel(model)).toEqual([]);
     const { html } = renderMap(model, { theme: 'dark' });
     expect(html.length).toBeGreaterThan(0);
@@ -133,7 +134,13 @@ describe('C5 a session with no folder is on the map and in the count', () => {
     const model = buildModel(snap(row('a', 'working'), row('b', 'working', 'billing-api')));
     const unknown = folderNamed(model, STRINGS.unknownFolder);
     expect(leavesOf(model, unknown)).toHaveLength(1);
+    expect(leavesOf(model, unknown)[0]!.tip?.[2], 'the third line of its tip is the unknown name').toBe(STRINGS.unknownFolder);
     expect(rootOf(model).sub).toBe(`2 ${STRINGS.sessions} · 2 ${STRINGS.folders}`);
+  });
+
+  it('gives a branch the tip of two lines: its name and the sum of its sessions', () => {
+    const model = buildModel(snap(row('a', 'working', 'billing-api'), row('b', 'waiting', 'billing-api')));
+    expect(folderNamed(model, 'billing-api').tip).toEqual(['billing-api', `1 ${STRINGS.stateWord.working.toLowerCase()} · 1 ${STRINGS.stateWord.waiting.toLowerCase()}`]);
   });
 
   it('writes one as "1 session" and "1 folder"', () => {

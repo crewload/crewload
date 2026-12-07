@@ -7,6 +7,7 @@ import { ART_CSS } from '../src/art.js';
 import { ART_JS, WINDOW_JS } from '../src/interact.js';
 import { MAP_CSS } from '../src/map-css.js';
 import { renderMap } from '../src/render.js';
+import { joinTip } from '../src/tip.js';
 import type { MapOptions, Theme, TreeModel, TreeNode } from '../src/types.js';
 import { MAP_DIR } from './tsc-helper.js';
 
@@ -65,13 +66,13 @@ describe.each(NAMES)('renderMap draws the tree of the fixture "%s"', (name) => {
           if (b.sub !== undefined) expect(html()).toContain(`>${esc(b.sub)}</text>`);
           if (b.groupAria !== undefined) expect(html()).toContain(`aria-label="${esc(b.groupAria)}"`);
           if (b.hubAria !== undefined) expect(html()).toContain(`aria-label="${esc(b.hubAria)}"`);
-          if (b.tip !== undefined) expect(html()).toContain(`data-tip="${esc(b.tip.join('|'))}"`);
+          if (b.tip !== undefined) expect(html()).toContain(`data-tip="${esc(joinTip(b.tip))}"`);
         }
       });
       it('writes the words of every leaf and helper: the name read aloud and the tip', () => {
         for (const n of [...leaves, ...leaves.flatMap((l) => childrenOf(fx.model, l.id))]) {
           if (n.aria !== undefined) expect(html()).toContain(`aria-label="${esc(n.aria)}"`);
-          if (n.tip !== undefined) expect(html()).toContain(`data-tip="${esc(n.tip.join('|'))}"`);
+          if (n.tip !== undefined) expect(html()).toContain(`data-tip="${esc(joinTip(n.tip))}"`);
         }
       });
       it('writes the number of the folded leaves of a branch as "+N", and only for such a branch', () => {

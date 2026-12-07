@@ -55,7 +55,7 @@ function leaf(row: Row, name: string, parent: string, id: string): TreeNode {
     label: word,
     state: NODE_STATE[row.state],
     shape: 'c',
-    tip: [STRINGS.provider, word],
+    tip: [STRINGS.provider, word, name],
     aria: `${STRINGS.provider} ${STRINGS.session} in ${name}: ${word}`,
   };
 }

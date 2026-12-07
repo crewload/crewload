@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { createContext, Script } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { ART_JS, INTERACT_STAMP, WINDOW_JS } from '../src/interact.js';
+import { joinTip } from '../src/tip.js';
 
 const sha = (text: string): string => createHash('sha256').update(text).digest('hex');
 
@@ -14,7 +15,7 @@ describe('the two scripts of the behaviour are the strings of the stamp (S2)', (
     expect(INTERACT_STAMP.pictureSha256).toBe(sha(ART_JS));
   });
 
-  // The picture is the script of the mock but for five edits (E4 to E8, the stamp names all five): the press of Escape that closes the tip stops there and does not go on to the document,
+  // The picture is the script of the mock but for six edits (E4 to E9, the stamp names all six): the press of Escape that closes the tip stops there and does not go on to the document,
   // where the window script would close the window on the same press (N4-01); and the svg of the picture is taken out of the order of Tab (Q-3). The other listener of Escape in the picture
   // (on the document) is the mock's own.
   it('the Escape key of the picture stops at the tip it closes (E4), and the document listener of the picture is untouched', () => {
@@ -33,7 +34,7 @@ describe('the two scripts of the behaviour are the strings of the stamp (S2)', (
     expect(ART_JS.split("svg.setAttribute('tabindex','-1')")).toHaveLength(2);
     expect(ART_JS).toContain("svgs.forEach(function(svg){svg.setAttribute('tabindex','-1');\n    svg.addEventListener('pointermove'");
     expect(INTERACT_STAMP.edited).toContain('E5');
-    expect(INTERACT_STAMP.carried).toContain('(E4, E5, E6, E7, E8)');
+    expect(INTERACT_STAMP.carried).toContain('(E4, E5, E6, E7, E8, E9)');
   });
 
   // E6 (Q-4 of N4): on the zoomed compact picture the second Escape gave the whole map back and then moved the focus to the node of the branch, whose focusin zoomed the picture in again
@@ -79,6 +80,21 @@ describe('the two scripts of the behaviour are the strings of the stamp (S2)', (
     expect(typeof window.crewloadMap?.window, 'the window script leaves its starter').toBe('function');
     expect(typeof window.crewloadMap?.picture, 'the picture script leaves its starter').toBe('function');
     expect(INTERACT_STAMP.edited).toContain('E8');
+  });
+
+  // E9 (Q-5 of N3): the tip splits `data-tip` at `|` first and then decodes `%25` and `%7C` of each part once, so a name that holds `|` shows
+  // whole. The line of the script is run as it stands, on the value `joinTip` writes, so the copy in the script and the module cannot drift apart.
+  it('the tip splits data-tip at | first, then decodes each part once, and gives back what joinTip wrote (E9)', () => {
+    const now = "var t=(el.getAttribute('data-tip')||'').split('|').map(function(p){return p.replace(/%(25|7C)/g,function(m){return m==='%25'?'%':'|';});})";
+    expect(ART_JS.split(now)).toHaveLength(2);
+    expect(ART_JS).not.toContain("(el.getAttribute('data-tip')||'').split('|'),s=");
+    // The set of tip.test.ts.
+    for (const parts of [['a|Working|zzz'], ['x%7Cy', '%257C', '%', '|', ''], ['a', '', 'b']]) {
+      const el = { getAttribute: (name: string) => (name === 'data-tip' ? joinTip(parts) : null) };
+      const read = new Script(`${now};t`).runInContext(createContext({ el })) as string[];
+      expect([...read], JSON.stringify(parts)).toEqual(parts);
+    }
+    expect(INTERACT_STAMP.edited).toContain('E9');
   });
 
   it('each script compiles as one plain script and is one function called once', () => {

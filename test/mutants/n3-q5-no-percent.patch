@@ -1,0 +1,11 @@
+--- a/packages/map/src/tip.ts
++++ b/packages/map/src/tip.ts
+@@ -4,7 +4,7 @@
+ // The script of the picture (`fill` in interact.ts) holds its own copy of `splitTip`; the unit test E9 runs that copy against this one.
+ 
+ export const joinTip = (parts: readonly string[]): string =>
+-  parts.map((p) => p.replace(/[%|]/g, (c) => (c === '%' ? '%25' : '%7C'))).join('|');
++  parts.map((p) => p.replace(/[|]/g, () => '%7C')).join('|');
+ 
+ export const splitTip = (value: string): string[] =>
+   value.split('|').map((p) => p.replace(/%(25|7C)/g, (m) => (m === '%25' ? '%' : '|')));

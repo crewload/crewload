@@ -1,0 +1,11 @@
+--- a/src/panel.ts
++++ b/src/panel.ts
+@@ -109,7 +109,7 @@
+ export function renderSummary(snapshot: Snapshot): string {
+   const rows = snapshot.sessions;
+   if (rows.length === 0) return '';
+-  const items = [badge('neutral', `${rows.length} ${rows.length === 1 ? STRINGS.session : STRINGS.sessions}`)];
++  const items = [badge('neutral', `${rows.length} ${rows.length === 1 ? STRINGS.session : STRINGS.sessions}`), badge('neutral', '$0.00')];
+   for (const [state, tone] of SUMS) {
+     const n = rows.filter((r) => r.state === state).length;
+     if (n > 0) items.push(badge(tone, `${icon(NODE_STATE[state])}${n} ${STRINGS.stateWord[state].toLowerCase()}`));

@@ -1,0 +1,11 @@
+--- a/src/view.ts
++++ b/src/view.ts
+@@ -110,7 +110,7 @@
+       sub: `${count}${waiting > 0 ? ` · ${waiting} ${STRINGS.waitingCount}` : ''}`,
+       active,
+       going: inside.some((r) => r.state === 'working'),
+-      ...(fold ? { more: inside.length - shown.length } : {}),
++      ...(fold ? { more: inside.length - shown.length - 1 } : {}),
+       aria: `${name}: ${count}`,
+       tip: [name, sum],
+       groupAria: `${STRINGS.folder[0]!.toUpperCase()}${STRINGS.folder.slice(1)} ${name}`,

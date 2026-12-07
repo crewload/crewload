@@ -1,0 +1,11 @@
+--- a/src/view.ts
++++ b/src/view.ts
+@@ -55,7 +55,7 @@
+     label: word,
+     state: NODE_STATE[row.state],
+     shape: 'c',
+-    tip: [STRINGS.provider, word, name],
++    tip: [STRINGS.provider, word],
+     aria: `${STRINGS.provider} ${STRINGS.session} in ${name}: ${word}`,
+   };
+ }

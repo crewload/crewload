@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
+import { splitTip } from '../packages/map/src/tip.js';
 import { expect, test } from './fixtures.js';
 import { FIXTURES_DIR, MOCK_PROVENANCE_FILE, SELECTORS, type FixtureFile, type MockProvenance } from './map-contract.js';
 
@@ -179,7 +180,7 @@ async function litNow(page: Page): Promise<Lit> {
 // it grows around its hub and the leaf under the pointer changes, so the script waits for the end of the opening and then asks which leaf is under the pointer.
 async function expectTipOfTheLitLeaf(page: Page, leafId: string): Promise<void> {
   const leaf = page.locator(`${SELECTORS.wideSvg} .lf[data-lf="${leafId}"]`);
-  const parts = ((await leaf.getAttribute('data-tip')) ?? '').split('|');
+  const parts = splitTip((await leaf.getAttribute('data-tip')) ?? '');
   const tip = page.locator(SELECTORS.tip);
   await expect(tip, 'the tip is out of the reading of a screen reader: the leaf carries the same words in its own label').toHaveAttribute('aria-hidden', 'true');
   await expect(tip.locator(SELECTORS.tipHead), 'the first line of the tip is the first part of data-tip of the lit leaf').toHaveText(parts[0] ?? '');
@@ -599,7 +600,7 @@ test.describe('the touch on the compact picture', () => {
     expect(await cardClicksSoFar(page), 'the touch that zoomed did not open a card').toEqual([]);
     const leaf = page.locator(`${SELECTORS.compactSvg} [data-cl-branch="${FIRST_BRANCH}"]`).locator(`${SELECTORS.leaf}[data-card]`).first();
     const card = await leaf.getAttribute('data-card');
-    const tipWords = ((await leaf.getAttribute('data-tip')) ?? '').split('|');
+    const tipWords = splitTip((await leaf.getAttribute('data-tip')) ?? '');
     if (!card) throw new Error('the first leaf with a card has no card');
     const tipHead = page.locator(SELECTORS.tip).locator(SELECTORS.tipHead);
     await expect(tipHead, 'the zoom shows the tip of the branch first, not the leaf\'s').not.toHaveText(tipWords[0] ?? '');
@@ -620,7 +621,7 @@ test.describe('the touch on the compact picture', () => {
     await touchIntoTheBranch(page);
     const leaf = page.locator(`${SELECTORS.compactSvg} [data-cl-branch="${FIRST_BRANCH}"]`).locator(`${SELECTORS.leaf}[data-card]`).first();
     const card = await leaf.getAttribute('data-card');
-    const tipWords = ((await leaf.getAttribute('data-tip')) ?? '').split('|');
+    const tipWords = splitTip((await leaf.getAttribute('data-tip')) ?? '');
     if (!card) throw new Error('the first leaf with a card has no card');
     const tipHead = page.locator(SELECTORS.tip).locator(SELECTORS.tipHead);
 
