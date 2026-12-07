@@ -216,7 +216,7 @@ describe('the stream of the page', () => {
     const { frames } = await frameWhere(polled.url, (f) => f.waiting.length === 1);
     const last = frames.at(-1)!;
     const page = await (await fetch(polled.url)).text();
-    const card = /<section id="card" class="portal-card" data-key="([0-9a-f]{16})"[^>]*>([\s\S]*?)<\/section><\/div><div class="cl-side/.exec(page);
+    const card = /<div id="card" data-key="([0-9a-f]{16})">([\s\S]*?)<\/div><\/div><div class="cl-side/.exec(page);
     expect(card, 'the page draws the card of the map with its key').not.toBeNull();
     expect(last.cardKey).toBe(card![1]);
     expect(last.card).toBe(card![2]);

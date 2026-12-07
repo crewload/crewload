@@ -1,9 +1,9 @@
 --- a/src/panel.ts
 +++ b/src/panel.ts
-@@ -130,6 +130,6 @@
+@@ -149,6 +149,6 @@
    const map = mapOf(snapshot);
    const card = renderCard(snapshot, map);
-   const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><section id="card" class="portal-card" data-key="${card.key}" aria-label="${STRINGS.mapAria}">${card.html}</section></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
+   const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><div id="card" data-key="${card.key}">${card.html}</div></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
 -    + `<script>${MAP_THEME}</script><script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
 +    + `<script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
    return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS });

@@ -168,7 +168,9 @@ describe('S the banner of a source that failed: its own words for each reason, a
     for (const shown of [snapshot, { sessions: [], waiting: [] }]) {
       const html = renderPage(failed('not-found', shown), 4760);
       const map = renderMap(buildModel(shown), { theme: 'light', legend: buildLegend(shown) });
-      expect(html).toContain(`<main class="cl-shell"><div><div id="src">${renderSource(failed('not-found', shown))}</div><section id="card" class="portal-card" data-key="${renderCard(shown).key}" aria-label="Agent map">${renderSummary(shown)}${map.html}</section></div>`);
+      const inner = shown.sessions.length > 0 ? `<section class="portal-card" aria-label="Agent map">${renderSummary(shown)}${map.html}</section>` : renderCard(shown).html;
+      expect(inner).toContain(map.html);
+      expect(html).toContain(`<main class="cl-shell"><div><div id="src">${renderSource(failed('not-found', shown))}</div><div id="card" data-key="${renderCard(shown).key}">${inner}</div></div>`);
       expect(place(html)).toContain(ERROR);
       expect(html.indexOf(ERROR)).toBeLessThan(html.indexOf(map.html));
     }
@@ -243,7 +245,7 @@ describe('LG the legend of the page: the states of this version and the one kind
   });
   it('the card of the mock: the banner above it, then the line of sums, then the map with the legend last inside it', () => {
     const at = (text: string): number => page.indexOf(text);
-    const order = [at('<div id="src">'), at('<section id="card" class="portal-card" data-key="'), at('<div class="cl-sumline"'), at('<div class="cl-map cl-artmap'), at('<div class="cl-legend"'), at('</section>')];
+    const order = [at('<div id="src">'), at('<div id="card" data-key="'), at('<section class="portal-card" aria-label="Agent map">'), at('<div class="cl-sumline"'), at('<div class="cl-map cl-artmap'), at('<div class="cl-legend"'), at('</section>')];
     expect(order.every((n) => n > -1)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(page.slice(at('<div class="cl-legend"'), at('</section>')).endsWith('</div></div>')).toBe(true);
@@ -252,5 +254,45 @@ describe('LG the legend of the page: the states of this version and the one kind
     const note = '<p class="cl-legend">Folders with more than 4 sessions show only the sessions that need you; the rest is the number in the grey circle.</p>';
     expect(renderPage(snap(many({ working: 4 })), 4760)).not.toContain('<p class="cl-legend">');
     expect(renderPage(snap([...many({ working: 4, waiting: 1 }), ...many({ done: 1 }, 'api')]), 4760)).toContain(note);
+  });
+});
+
+// The card of the map, its three faces (decision Q-4 of the director, 07.12): each is the section of the mock with its attributes byte for byte,
+// in the slot `#card` of the page; the words are the mock's less the struck ones (F2-A: Codex and spend; 06.12: "Sessions you sent to the
+// background appear first."). The page puts a card in place whole, so a busy card takes its `aria-busy` with it.
+describe('Q4 the card is the section of the mock: the map, the machine with no session, the reading', () => {
+  const none: Snapshot = { sessions: [], waiting: [] };
+  const reading: Snapshot = { ...none, loading: true };
+  const CHEVRON = '<svg class="ai-help__chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  it('the map: the plain card of the mock, the line of sums first', () => {
+    expect(renderCard(snapshot).html.startsWith('<section class="portal-card" aria-label="Agent map"><div class="cl-sumline"')).toBe(true);
+    expect(renderCard(snapshot).html.endsWith('</section>')).toBe(true);
+  });
+  it('no session: the core, the title, the sentence and the closed help of the mock, with Claude Code alone', () => {
+    const map = renderMap(buildModel(none), { theme: 'light', legend: buildLegend(none) });
+    expect(map.html).toContain('cl-artcore');
+    expect(renderCard(none).html).toBe(
+      `<section class="portal-card portal-card--centered" aria-label="Agent map" style="padding:32px 20px">${map.html}<h2 style="margin-top:8px">No agents in sight</h2>`
+        + '<p class="t2" style="margin:6px auto 14px;max-width:460px">Start <code>claude</code> in any terminal — Crewload finds them on its own.</p>'
+        + `<details class="ai-help__box" style="max-width:560px;margin:0 auto"><summary class="ai-help__summary"><span class="ai-help__heads"><span class="ai-help__title">How Crewload finds them</span></span>${CHEVRON}</summary>`
+        + '<div class="ai-help__body"><ul class="sm" style="padding-left:18px;margin:0"><li>Claude Code: reads <code>claude agents --json</code> every few seconds.</li></ul></div></details></section>',
+    );
+  });
+  it('reading: a busy card with the breathing core and the one source being read, no word of an empty machine', () => {
+    const html = renderCard(reading).html;
+    expect(html.startsWith('<section class="portal-card portal-card--centered" aria-label="Agent map" aria-busy="true" style="padding:32px 20px"><div class="cl-artmap cl-artcore" data-theme="light">')).toBe(true);
+    expect(html).toContain('<svg class="cl-mapsvg cl-art breathe" viewBox="0 0 600 184" role="img" aria-label="Reading sessions…">');
+    expect(html).toContain('<text class="lb-core" x="300" y="136">Reading sessions…</text></svg>');
+    expect(html.endsWith(`<ul class="cl-list" style="max-width:420px;margin:8px auto 0;text-align:left"><li class="row">${icon('idle')}<span>Claude Code — reading <code>claude agents --json</code></span></li></ul></section>`)).toBe(true);
+    for (const word of ['No agents in sight', 'no sessions yet', 'Codex', 'cl-sumline']) expect(html, word).not.toContain(word);
+  });
+  it('the page holds the card in its slot, with the key of the card and nothing busy outside it', () => {
+    for (const shown of [snapshot, none, reading]) {
+      const card = renderCard(shown);
+      const page = renderPage(shown, 4760);
+      expect(page).toContain(`<div id="card" data-key="${card.key}">${card.html}</div>`);
+      expect(page.split('aria-busy').length - 1, 'aria-busy only on a reading card').toBe(shown.loading ? 1 : 0);
+    }
+    expect(new Set([snapshot, none, reading].map((shown) => renderCard(shown).key)).size, 'three faces, three keys').toBe(3);
   });
 });

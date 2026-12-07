@@ -912,5 +912,42 @@
       "e2e/page-live.spec.ts",
       "e2e/server.ts"
     ]
+  },
+  {
+    "id": "page-empty",
+    "path": "Developer opens the page of a machine where no agent runs: the card of the mock with the core «This machine · no sessions yet», «No agents in sight», the sentence to start `claude` and the closed help «How Crewload finds them» with Claude Code alone, no line of sums and no panel; when sessions come, the map takes its place without a reload, with one tip and one button «Whole map»",
+    "input": "data",
+    "state": "map-empty",
+    "tag": "@path:page-empty",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "src/strings.ts",
+      "src/watch.ts",
+      "packages/map/src/index.ts",
+      "e2e/page-states.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
+    "id": "page-loading",
+    "path": "Developer opens the page before the first poll of `claude agents --json --all` ended: the card is busy with the breathing core «Reading sessions…» and the one line «Claude Code — reading `claude agents --json`», no word of an empty machine and no panel; the answer brings the map without a reload and nothing stays busy",
+    "input": "data",
+    "state": "map-loading",
+    "tag": "@path:page-loading",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "src/strings.ts",
+      "src/watch.ts",
+      "packages/map/src/index.ts",
+      "e2e/page-states.spec.ts",
+      "e2e/server.ts",
+      "test/fixtures/claude-stub.mjs"
+    ]
   }
 ]

@@ -224,6 +224,25 @@ describe('T1 the schedule', () => {
     watch.stop();
   });
 
+  it('W-L: until the first poll ends the snapshot says it is loading; an answer or a failure of the source ends the loading, and a later poll does not bring it back', async () => {
+    for (const first of [ok(), ok(session('a', 'working')), fail('timeout')]) {
+      let answer: (result: SourceResult) => void = () => {};
+      const read = vi.fn(() => (read.mock.calls.length === 1 ? new Promise<SourceResult>((resolve) => (answer = resolve)) : Promise.resolve(fail('stopped'))));
+      const published: Snapshot[] = [];
+      const watch = startWatching({ read, publish: (snapshot) => published.push(snapshot) });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(watch.snapshot()).toEqual({ sessions: [], waiting: [], loading: true });
+      answer(first);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(published).toHaveLength(1);
+      expect(published[0]!.loading).toBeUndefined();
+      expect(watch.snapshot().loading).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(watch.snapshot().loading).toBeUndefined();
+      watch.stop();
+    }
+  });
+
   it('stop ends the polls', async () => {
     const { read, watch } = make([ok(session('a', 'working'))]);
     await vi.advanceTimersByTimeAsync(0);

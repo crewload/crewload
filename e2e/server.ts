@@ -13,13 +13,15 @@ export type Notifier = 'ok' | 'fail' | 'hang' | 'none';
 
 // How the stand-in of `claude` answers: `ok` prints the answer file; every other mode is one reason of a source that failed
 // (`not-found`: the program is gone from PATH).
-export type Source = 'ok' | 'not-found' | 'timeout' | 'version-too-old' | 'bad-output' | 'stopped';
+// `gate` holds the answer until the spec calls `release()` (the page before the first poll ends).
+export type Source = 'ok' | 'not-found' | 'timeout' | 'version-too-old' | 'bad-output' | 'stopped' | 'gate';
 
 export interface StandOptions {
   notifier?: Notifier;
   args?: string[];
   env?: NodeJS.ProcessEnv;
   sessions?: unknown[]; // the answer of the stand-in of `claude agents --json --all`; default: no session
+  source?: Source; // how the stand-in answers from the first poll; default: `ok`
 }
 
 interface Prepared {
@@ -32,6 +34,8 @@ interface Prepared {
   setNotifier(mode: Notifier): void;
   /** Rewrites the stand-in of `claude`: the next poll of the product meets the new mode. */
   setSource(mode: Source): void;
+  /** Lets a stand-in in the mode `gate` print its answer. */
+  release(): void;
 }
 
 function lines(file: string): string[] {
@@ -42,7 +46,7 @@ function lines(file: string): string[] {
   }
 }
 
-function prepare({ notifier = 'ok', env = {}, sessions = [] }: StandOptions): Prepared {
+function prepare({ notifier = 'ok', env = {}, sessions = [], source = 'ok' }: StandOptions): Prepared {
   const dir = tempDir();
   const bin = join(dir, 'bin');
   const home = join(dir, 'home');
@@ -65,6 +69,7 @@ function prepare({ notifier = 'ok', env = {}, sessions = [] }: StandOptions): Pr
     'version-too-old': { stdout: '', stderr: 'error: unknown option --json\n', exit: 1 },
     'bad-output': { stdout: '{"sessions":[]}' },
     stopped: { mode: 'selfkill' },
+    gate: { mode: 'gate', gate: join(dir, 'gate'), fixture: answerFile },
   };
   const setSource = (mode: Source): void => {
     if (mode === 'not-found') {
@@ -74,7 +79,7 @@ function prepare({ notifier = 'ok', env = {}, sessions = [] }: StandOptions): Pr
       wrap('claude', 'claude-stub.mjs', `export STUB_CONFIG='${join(dir, 'stub.json')}'\n`);
     }
   };
-  setSource('ok');
+  setSource(source);
   const setNotifier = (mode: Notifier): void => {
     if (mode === 'none') rmSync(join(bin, 'notify-send'), { force: true });
     else wrap('notify-send', 'notify-shim.mjs', `export NOTIFY_LOG='${notifyLog}'\nexport NOTIFY_MODE='${mode}'\n`);
@@ -87,6 +92,7 @@ function prepare({ notifier = 'ok', env = {}, sessions = [] }: StandOptions): Pr
     notifyLog,
     setNotifier,
     setSource,
+    release: () => writeFileSync(join(dir, 'gate'), ''),
     env: { ...process.env, PATH: bin, HOME: home, XDG_CONFIG_HOME: join(home, '.config'), CREWLOAD_NOTIFY: undefined, ...env },
   };
 }
@@ -112,6 +118,8 @@ export interface Stand {
   setNotifier(mode: Notifier): void;
   /** Switches the stand-in of `claude` to the mode (`not-found`: the program is gone from PATH). */
   setSource(mode: Source): void;
+  /** Lets a stand-in in the mode `gate` print its answer. */
+  release(): void;
   /** How many times the product asked the source. */
   calls(): number;
   /** The argument lists the notifier was started with, in order. */
@@ -164,6 +172,7 @@ export async function startStand(options: StandOptions = {}): Promise<Stand> {
     setSessions: (sessions) => writeFileSync(stand.answerFile, JSON.stringify(sessions)),
     setNotifier: stand.setNotifier,
     setSource: stand.setSource,
+    release: stand.release,
     calls: () => lines(stand.claudeLog).length,
     notifyLog: () => lines(stand.notifyLog).map((l) => JSON.parse(l) as string[]),
     stdout: () => stdout,

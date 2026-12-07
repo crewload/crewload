@@ -110,6 +110,18 @@ switch (cfg.mode ?? 'print') {
     setTimeout(() => process.exit(0), 30000);
     break;
   }
+  case 'gate': {
+    // Holds the answer until the file `cfg.gate` exists (the test lets it go), then prints it; limits its own life like `hang`.
+    const limit = setTimeout(() => process.exit(0), 30000);
+    const wait = () => {
+      if (!fs.existsSync(cfg.gate)) return void setTimeout(wait, 20);
+      clearTimeout(limit);
+      process.stdout.write(body());
+      finish(0);
+    };
+    wait();
+    break;
+  }
   case 'leak-fetch': {
     process.stdout.write(body());
     leakGuardOrExit(() => globalThis.fetch.name === 'guardedFetch');

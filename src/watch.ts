@@ -22,6 +22,7 @@ export interface Snapshot {
   waiting: Row[]; // those that wait, the one that waits longest first
   source?: SourceReason; // the source failed at the last poll: the rows above are the last good answer
   notifyError?: string; // the last attempt to notify failed
+  loading?: true; // no poll has ended yet: the empty rows are not an answer, the page says it is reading
 }
 
 export interface Memory {
@@ -64,6 +65,7 @@ function snapshotOf(memory: Memory): Snapshot {
   const snapshot: Snapshot = { sessions, waiting };
   if (memory.source !== undefined) snapshot.source = memory.source;
   if (memory.notifyError !== undefined) snapshot.notifyError = memory.notifyError;
+  if (!memory.seen && memory.source === undefined) snapshot.loading = true;
   return snapshot;
 }
 

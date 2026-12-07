@@ -25,6 +25,7 @@ export const STATES = [
   'map-branch-window',
   'map-many',
   'map-empty',
+  'map-loading',
   'map-compact',
   'map-reduced-motion',
   'map-depth-5',

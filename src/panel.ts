@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { badge, banner, btn, esc, page, siteHeader } from '#kit';
 import { BASE_CSS, FONTS_CSS, RESET_CSS, THEME_JS, TOKENS_CSS } from '#kit/sheets';
-import { icon, renderMap } from '#map';
+import { bloomCore, icon, renderMap } from '#map';
 import type { SessionState } from './model.js';
 import { STRINGS } from './strings.js';
 import { buildLegend, buildModel, NODE_STATE } from './view.js';
@@ -119,17 +119,36 @@ export function renderSummary(snapshot: Snapshot): string {
 
 const mapOf = (snapshot: Snapshot): ReturnType<typeof renderMap> => renderMap(buildModel(snapshot), { theme: 'light', legend: buildLegend(snapshot) });
 
-// The card of the mock: the line of sums, the map with its legend inside; the banner of the source stands above the card. The key is made from
-// the markup: the page writes it on the card it draws and every frame of `/events` carries it, so the page redraws the map only when it changed.
+// The card of the mock, the whole section with its attributes (decision Q-4 of the director, 07.12): the map with its line of sums and its legend;
+// the machine with no session (the core and the words of the mock `n1-agent-map--empty.html`); the page before the first poll ended (the breathing
+// core of `--loading.html`, busy). The `style` attributes are the mock's markup byte for byte, no rule of CSS. The banner of the source stands above
+// the card. The key is made from the markup: the page writes it on the place of the card and every frame of `/events` carries it, so the page puts
+// the card in place only when it changed, and a card that leaves takes its `aria-busy` with it.
+const CENTERED = `<section class="portal-card portal-card--centered" aria-label="${STRINGS.mapAria}"`;
+const CHEVRON = '<svg class="ai-help__chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+function cardOf(snapshot: Snapshot, map: ReturnType<typeof renderMap>): string {
+  if (snapshot.loading) {
+    return `${CENTERED} aria-busy="true" style="padding:32px 20px">${bloomCore({ t: STRINGS.loadingTitle, s: '', breathe: true, aria: STRINGS.loadingTitle, theme: 'light' })}`
+      + `<ul class="cl-list" style="max-width:420px;margin:8px auto 0;text-align:left"><li class="row">${icon('idle')}<span>${STRINGS.loadingClaude}</span></li></ul></section>`;
+  }
+  if (snapshot.sessions.length === 0) {
+    return `${CENTERED} style="padding:32px 20px">${map.html}<h2 style="margin-top:8px">${STRINGS.emptyTitle}</h2><p class="t2" style="margin:6px auto 14px;max-width:460px">${STRINGS.emptyLine}</p>`
+      + `<details class="ai-help__box" style="max-width:560px;margin:0 auto"><summary class="ai-help__summary"><span class="ai-help__heads"><span class="ai-help__title">${STRINGS.emptyHow}</span></span>${CHEVRON}</summary>`
+      + `<div class="ai-help__body"><ul class="sm" style="padding-left:18px;margin:0"><li>${STRINGS.emptyHowClaude}</li></ul></div></details></section>`;
+  }
+  return `<section class="portal-card" aria-label="${STRINGS.mapAria}">${renderSummary(snapshot)}${map.html}</section>`;
+}
+
 export function renderCard(snapshot: Snapshot, map = mapOf(snapshot)): { html: string; key: string } {
-  const html = `${renderSummary(snapshot)}${map.html}`;
+  const html = cardOf(snapshot, map);
   return { html, key: createHash('sha256').update(html).digest('hex').slice(0, 16) };
 }
 
 export function renderPage(snapshot: Snapshot, port: number): string {
   const map = mapOf(snapshot);
   const card = renderCard(snapshot, map);
-  const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><section id="card" class="portal-card" data-key="${card.key}" aria-label="${STRINGS.mapAria}">${card.html}</section></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
+  const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><div id="card" data-key="${card.key}">${card.html}</div></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
     + `<script>${MAP_THEME}</script><script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
   return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS });
 }

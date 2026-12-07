@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { ART_CSS } from '../src/art.js';
 import { bloomCore } from '../src/core.js';
+import * as door from '../src/index.js';
 import { MAP_CSS } from '../src/map-css.js';
 import { renderMap } from '../src/render.js';
 import { ModelError } from '../src/validate.js';
@@ -80,5 +81,11 @@ describe('what the picture carries and does not carry (S1)', () => {
     const broken: TreeModel = { tiers: one('x').tiers, nodes: [{ id: 'a', tier: 'core', label: 'A' }, { id: 'b', tier: 'core', label: 'B' }] };
     expect(() => renderMap(broken, { theme: 'dark' })).toThrow(ModelError);
     expect(() => renderMap(broken, { theme: 'dark' })).toThrow('node "b" is a second root');
+  });
+});
+
+describe('the door of the module hands out the core (C9, N3 decision Q-4)', () => {
+  it('a page draws the core alone in its own words through the index, the same function', () => {
+    expect(door.bloomCore).toBe(bloomCore);
   });
 });

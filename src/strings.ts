@@ -41,6 +41,14 @@ export const STRINGS = {
   // states are for the tip and the reading aloud of a leaf; `Idle` and `Unknown` are not in the mock (it draws no such session), see HANDOFF.
   machine: 'This machine',
   noSessions: 'no sessions yet',
+  // The card with no session and the card before the first poll ended (the mock `n1-agent-map--empty.html` and `--loading.html`), less the words
+  // the founder struck: Codex and spend (F2-A), "Sessions you sent to the background appear first." (06.12).
+  emptyTitle: 'No agents in sight',
+  emptyLine: 'Start <code>claude</code> in any terminal — Crewload finds them on its own.',
+  emptyHow: 'How Crewload finds them',
+  emptyHowClaude: 'Claude Code: reads <code>claude agents --json</code> every few seconds.',
+  loadingTitle: 'Reading sessions…',
+  loadingClaude: 'Claude Code — reading <code>claude agents --json</code>',
   tierFolder: 'Work folder',
   tierSession: 'Claude Code session',
   provider: 'Claude Code',
