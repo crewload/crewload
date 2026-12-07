@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { connect } from 'node:net';
 import { sendNotification } from './notify.js';
-import { renderPage, renderPanel, renderSource } from './panel.js';
+import { renderCard, renderPage, renderPanel, renderSource } from './panel.js';
 import { readClaudeSessions } from './sources/claude.js';
 import { startWatching, type Snapshot, type Watch } from './watch.js';
 
@@ -48,7 +48,11 @@ function events(response: ServerResponse, clients: Set<ServerResponse>, watch: W
 }
 
 // The snapshot and, in `panel` and `banner`, the markup of the panel and of the place above the map for it: the page puts each in place of the old one.
-const frame = (snapshot: Snapshot): string => `data: ${JSON.stringify({ ...snapshot, panel: renderPanel(snapshot), banner: renderSource(snapshot) })}\n\n`;
+// `card` is the markup of the card of the map and `cardKey` its key: the page redraws the map only when the key is not the one it shows (D9).
+function frame(snapshot: Snapshot): string {
+  const card = renderCard(snapshot);
+  return `data: ${JSON.stringify({ ...snapshot, panel: renderPanel(snapshot), banner: renderSource(snapshot), card: card.html, cardKey: card.key })}\n\n`;
+}
 
 function handler(port: number, clients: Set<ServerResponse>, watch: Watch) {
   return (request: IncomingMessage, response: ServerResponse): void => {

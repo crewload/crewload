@@ -2,7 +2,7 @@ import { basename } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { icon, renderMap } from '#map';
 import { FONT_FILES } from '../scripts/check-pack.mjs';
-import { renderPage, renderSource, renderSummary } from '../src/panel.js';
+import { renderCard, renderPage, renderSource, renderSummary } from '../src/panel.js';
 import { ASSETS } from '../src/server.js';
 import type { SourceReason } from '../src/sources/claude.js';
 import { STRINGS } from '../src/strings.js';
@@ -168,7 +168,7 @@ describe('S the banner of a source that failed: its own words for each reason, a
     for (const shown of [snapshot, { sessions: [], waiting: [] }]) {
       const html = renderPage(failed('not-found', shown), 4760);
       const map = renderMap(buildModel(shown), { theme: 'light', legend: buildLegend(shown) });
-      expect(html).toContain(`<main class="cl-shell"><div><div id="src">${renderSource(failed('not-found', shown))}</div><section class="portal-card" aria-label="Agent map">${renderSummary(shown)}${map.html}</section></div>`);
+      expect(html).toContain(`<main class="cl-shell"><div><div id="src">${renderSource(failed('not-found', shown))}</div><section id="card" class="portal-card" data-key="${renderCard(shown).key}" aria-label="Agent map">${renderSummary(shown)}${map.html}</section></div>`);
       expect(place(html)).toContain(ERROR);
       expect(html.indexOf(ERROR)).toBeLessThan(html.indexOf(map.html));
     }
@@ -243,7 +243,7 @@ describe('LG the legend of the page: the states of this version and the one kind
   });
   it('the card of the mock: the banner above it, then the line of sums, then the map with the legend last inside it', () => {
     const at = (text: string): number => page.indexOf(text);
-    const order = [at('<div id="src">'), at('<section class="portal-card" aria-label="Agent map">'), at('<div class="cl-sumline"'), at('<div class="cl-map cl-artmap'), at('<div class="cl-legend"'), at('</section>')];
+    const order = [at('<div id="src">'), at('<section id="card" class="portal-card" data-key="'), at('<div class="cl-sumline"'), at('<div class="cl-map cl-artmap'), at('<div class="cl-legend"'), at('</section>')];
     expect(order.every((n) => n > -1)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(page.slice(at('<div class="cl-legend"'), at('</section>')).endsWith('</div></div>')).toBe(true);

@@ -1,0 +1,11 @@
+--- a/src/panel.ts
++++ b/src/panel.ts
+@@ -71,7 +71,7 @@
+       const details = part.target.querySelector('details');
+       if (opened && details) details.open = true;
+     }
+-    if (typeof data.card !== 'string' || data.cardKey === cardKey) return;
++    if (typeof data.card !== 'string') return;
+     cardKey = data.cardKey;
+     card.innerHTML = data.card;
+     const theme = document.documentElement.getAttribute('data-theme');

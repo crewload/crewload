@@ -1,0 +1,10 @@
+--- a/src/panel.ts
++++ b/src/panel.ts
+@@ -75,7 +75,6 @@
+     cardKey = data.cardKey;
+     card.innerHTML = data.card;
+     const theme = document.documentElement.getAttribute('data-theme');
+-    card.querySelectorAll('.cl-artmap').forEach((map) => map.setAttribute('data-theme', theme));
+     window.crewloadMap.window(card);
+     window.crewloadMap.picture(card);
+   };

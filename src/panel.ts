@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { badge, banner, btn, esc, page, siteHeader } from '#kit';
 import { BASE_CSS, FONTS_CSS, RESET_CSS, THEME_JS, TOKENS_CSS } from '#kit/sheets';
@@ -50,8 +51,12 @@ export function renderPanel(snapshot: Snapshot): string {
 // already shows (each on its own: when the source fails the panel stays the same and the banner comes), and a `<details>` the person opened
 // stays open through the redraw. "Reload" is caught once, on the place that holds it. The stream reconnects by itself; the first frame after
 // it tells the truth.
+// The card of the map is put in place only when the frame brings another key than the one it shows (D9): the first frame of a page drawn from
+// the same data leaves the map alone. The new map takes the theme of <html> before it is shown, then the scripts of the map start on it (E8).
 const SCRIPT = `(() => {
   const parts = [['wf', 'panel'], ['src', 'banner']].map(([id, field]) => ({ target: document.getElementById(id), field, shown: undefined }));
+  const card = document.getElementById('card');
+  let cardKey = card.dataset.key;
   document.getElementById('src').addEventListener('click', (event) => {
     if (event.target.closest('[data-reload]')) location.reload();
   });
@@ -66,6 +71,13 @@ const SCRIPT = `(() => {
       const details = part.target.querySelector('details');
       if (opened && details) details.open = true;
     }
+    if (typeof data.card !== 'string' || data.cardKey === cardKey) return;
+    cardKey = data.cardKey;
+    card.innerHTML = data.card;
+    const theme = document.documentElement.getAttribute('data-theme');
+    card.querySelectorAll('.cl-artmap').forEach((map) => map.setAttribute('data-theme', theme));
+    window.crewloadMap.window(card);
+    window.crewloadMap.picture(card);
   };
 })();`;
 
@@ -105,10 +117,19 @@ export function renderSummary(snapshot: Snapshot): string {
   return `<div class="cl-sumline" aria-label="${STRINGS.summaryAria}">${items.join('')}</div>`;
 }
 
+const mapOf = (snapshot: Snapshot): ReturnType<typeof renderMap> => renderMap(buildModel(snapshot), { theme: 'light', legend: buildLegend(snapshot) });
+
+// The card of the mock: the line of sums, the map with its legend inside; the banner of the source stands above the card. The key is made from
+// the markup: the page writes it on the card it draws and every frame of `/events` carries it, so the page redraws the map only when it changed.
+export function renderCard(snapshot: Snapshot, map = mapOf(snapshot)): { html: string; key: string } {
+  const html = `${renderSummary(snapshot)}${map.html}`;
+  return { html, key: createHash('sha256').update(html).digest('hex').slice(0, 16) };
+}
+
 export function renderPage(snapshot: Snapshot, port: number): string {
-  const map = renderMap(buildModel(snapshot), { theme: 'light', legend: buildLegend(snapshot) });
-  // The card of the mock: the line of sums, the map with its legend inside; the banner of the source stands above the card.
-  const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><section class="portal-card" aria-label="${STRINGS.mapAria}">${renderSummary(snapshot)}${map.html}</section></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
+  const map = mapOf(snapshot);
+  const card = renderCard(snapshot, map);
+  const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><section id="card" class="portal-card" data-key="${card.key}" aria-label="${STRINGS.mapAria}">${card.html}</section></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
     + `<script>${MAP_THEME}</script><script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
   return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS });
 }

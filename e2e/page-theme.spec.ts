@@ -1,11 +1,12 @@
+import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { agent, startStand, type Stand } from './server.js';
 
 // The theme of the page and of the map (card N3, slice c, part 2V; design L5, decision D8: a change of the theme changes `data-theme` on
 // `.cl-artmap` too). The theme script of the kit sets `data-theme` on <html> only, from the system, from `?theme=` or from a click on the
 // switch of the header; the map draws its colours from its own `data-theme`, so the page must carry the value over to every `.cl-artmap`.
-// What is checked here is the state once the page is loaded: a paint before the page's script runs is not measured. "Still dark after a
-// redraw" belongs with the redraw on SSE (part 2V-3): the map is not redrawn yet. Linux only: the container of scripts/e2e-linux.sh.
+// What is checked here is the state once the page is loaded, and after a redraw of the map on new data: a paint before the page's script runs
+// is not measured. Linux only: the container of scripts/e2e-linux.sh.
 
 const MAP = '.cl-artmap';
 const SWITCH = '[data-theme-switch]';
@@ -57,6 +58,20 @@ test('L5 @path:page-theme: before a choice the page and the map follow the syste
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(page.locator(MAP)).toHaveAttribute('data-theme', 'light');
   expect(await themes(page)).toEqual({ html: 'light', maps: ['light'] });
+});
+
+// The server draws every map light, the frame of a redraw too: the page gives the new map the theme of <html> before it is shown (part 2V-3).
+test('L5 @path:page-theme: after the switch made the page dark, a redraw of the map on new data keeps the map dark', async ({ page }) => {
+  test.setTimeout(60_000);
+  stand = await startStand({ env: { CREWLOAD_NOTIFY: '0' }, sessions: [...SESSIONS.busy] });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto(stand.url);
+  await page.locator(SWITCH).click();
+  await expect(page.locator(MAP)).toHaveAttribute('data-theme', 'dark');
+  stand.setSessions([...SESSIONS.busy, agent('docs', 'busy', 3)]);
+  const docs = `f-${createHash('sha256').update('docs').digest('hex').slice(0, 16)}`; // the id of the node of a folder (D11)
+  await expect(page.locator(`svg.cl-art.wide [data-node-id="${docs}"]`), 'the map was redrawn with the new folder').toHaveCount(1, { timeout: 15_000 });
+  expect(await themes(page)).toEqual({ html: 'dark', maps: ['dark'] });
 });
 
 // A guard, green before the change: the server draws the map light, so only a page that took the system instead of <html> would fail here.

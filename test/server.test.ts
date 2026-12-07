@@ -149,6 +149,8 @@ interface Frame {
   waiting: Record<string, unknown>[];
   panel?: string; // the markup of the panel "Waiting for you" for this snapshot (src/panel.ts)
   banner?: string; // the markup of the place above the map: the banner of a source that failed, or nothing (src/panel.ts)
+  card?: string; // the markup of the card of the map: the line of sums and the map (src/panel.ts)
+  cardKey?: string; // the key of that markup, the one the page puts on the card it draws
   source?: string;
   notifyError?: string;
 }
@@ -206,6 +208,19 @@ describe('the stream of the page', () => {
     // A subscriber that comes later is told what is true now with its first frame.
     const later = await frameWhere(polled.url, () => true);
     expect(later.frames[0]!.waiting.map((r) => r.project)).toEqual(['third']);
+  });
+
+  // The seam of the redraw (D9, part 2V-3): the page keeps the card it drew while a frame brings the key it shows, so the key of a frame and the
+  // key on the card of the page must be made the same way from the same markup; else the first frame redraws the map the page has just drawn.
+  it('W5c the frame carries the card of the map and its key, the same the page drew for the same snapshot', async () => {
+    const { frames } = await frameWhere(polled.url, (f) => f.waiting.length === 1);
+    const last = frames.at(-1)!;
+    const page = await (await fetch(polled.url)).text();
+    const card = /<section id="card" class="portal-card" data-key="([0-9a-f]{16})"[^>]*>([\s\S]*?)<\/section><\/div><div class="cl-side/.exec(page);
+    expect(card, 'the page draws the card of the map with its key').not.toBeNull();
+    expect(last.cardKey).toBe(card![1]);
+    expect(last.card).toBe(card![2]);
+    expect(last.card).toMatch(/class="[^"]*\bcl-artmap\b/);
   });
 
   it('V7 the frames hold the names of the folders and the states, and no id, pid or path of the machine', async () => {

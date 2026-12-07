@@ -867,7 +867,7 @@
   },
   {
     "id": "page-theme",
-    "path": "Developer opens the page and changes the theme: the page and the map take the theme of the system from the load, `?theme=` overrides it, a click on the switch of the header turns both together and the system no longer moves them; before a choice both follow the system as it changes",
+    "path": "Developer opens the page and changes the theme: the page and the map take the theme of the system from the load, `?theme=` overrides it, a click on the switch of the header turns both together and the system no longer moves them; before a choice both follow the system as it changes; a redraw of the map on new data keeps the theme the page has",
     "input": "pointer",
     "state": "claude-ok",
     "tag": "@path:page-theme",
@@ -875,8 +875,41 @@
     "paid": false,
     "touches": [
       "src/panel.ts",
+      "src/server.ts",
       "packages/kit/theme.js",
       "e2e/page-theme.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
+    "id": "page-live",
+    "path": "Developer keeps the page open while the agents work: the page draws the map anew without a reload when the data change, with one tip and one button «Whole map» and the listeners of the document and the window of the load; the same answer, in any order, leaves the map the page drew and brings no frame after the first",
+    "input": "data",
+    "state": "claude-ok",
+    "tag": "@path:page-live",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "packages/map/src/interact.ts",
+      "e2e/page-live.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
+    "id": "page-keys-after-redraw",
+    "path": "Developer reads the map with the keyboard while the data change: the focus on the node of a branch or on a leaf comes back to the same node of the picture that is shown (1440 and 390) after the redraw; a folder that is gone leaves the page without an error, and the focus on the switch of the theme stays there",
+    "input": "keyboard",
+    "state": "claude-ok",
+    "tag": "@path:page-keys-after-redraw",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "packages/map/src/interact.ts",
+      "e2e/page-live.spec.ts",
       "e2e/server.ts"
     ]
   }
