@@ -203,6 +203,8 @@ export interface Server {
   stdout(): string;
   stderr(): string;
   guardLog(): string;
+  /** The calls of the stand-in `claude` so far; read them before `stop`, which removes the directory of the log. */
+  stubCalls(): StubCall[];
   /** Sends the signal, waits for the exit (SIGKILL after 5 s), hands back the guard log and removes the temporary directory. */
   stop(signal?: NodeJS.Signals): Promise<{ status: number | null; signal: NodeJS.Signals | null; guardLog: string }>;
 }
@@ -225,7 +227,7 @@ export async function startServer(cli: string, options: ServerOptions = {}): Pro
   const binDir = join(dir, 'bin');
   if (options.home === undefined) mkdirSync(home);
   mkdirSync(binDir);
-  if (options.stub) writeStub(dir, binDir, options.stub);
+  const stubLog = options.stub ? writeStub(dir, binDir, options.stub) : undefined;
   const child = spawn(process.execPath, [...imports(options.preload), cli, ...(options.args ?? [])], {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: {
@@ -290,6 +292,7 @@ export async function startServer(cli: string, options: ServerOptions = {}): Pro
     stdout: () => stdout,
     stderr: () => stderr,
     guardLog,
+    stubCalls: () => (stubLog === undefined ? [] : readStubCalls(stubLog)),
     stop: async (signal) => {
       try {
         const result = await stop(signal);

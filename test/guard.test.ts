@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import * as server from '../src/server.js';
 import { STRINGS } from '../src/strings.js';
 import { ROUTE } from './fixtures/serve-write.mjs';
-import { binPath, describeRun, root, runCli, startServer, tempDir, URL_LINE, type Server } from './helpers.js';
+import { agentsFixture, binPath, describeRun, root, runCli, startServer, tempDir, URL_LINE, type Server } from './helpers.js';
 
 // The write guard of the local server (card N3b, design §5.3, slice 1: blocks A and E). The real `serve` of `dist/` runs in a
 // fixture process with one stand-in write route (D10); every request is raw HTTP, so each row changes exactly one field
@@ -510,5 +510,124 @@ describe('a second crewload of the same user prints the address of the first and
     } finally {
       await first.stop();
     }
+  });
+});
+
+// Block D (design §5.3): the launch token reaches nobody but the page. One whole life of a server on real surfaces (a home
+// owned by the test, the stand-in `claude` with sessions to show, every refusal, a second instance, SIGTERM), then the token
+// is looked for, as hex and as both base64 forms of its bytes, in everything that life left behind.
+const forms = (t: string): string[] => {
+  const bytes = Buffer.from(t, 'hex');
+  return [t, bytes.toString('base64'), bytes.toString('base64url')];
+};
+// The places of `texts` that hold any form of the token: one entry per place, however many forms it holds.
+const leaks = (t: string, texts: Record<string, string>): string[] =>
+  Object.entries(texts).filter(([, text]) => forms(t).some((form) => text.includes(form))).map(([where]) => where);
+const filesOf = (dir: string): Record<string, string> =>
+  Object.fromEntries(
+    readdirSync(dir, { recursive: true, encoding: 'utf8' })
+      .map((name) => join(dir, name))
+      .filter((path) => statSync(path).isFile())
+      .map((path) => [path, readFileSync(path, 'latin1')]),
+  );
+const wire = (answer: Answer): string => `${Object.entries(answer.headers).map(([name, value]) => `${name}: ${value}`).join('\n')}\n\n${answer.body}`;
+// A whole frame of `/events` is one `data:` line and a blank line (the JSON of a frame holds no raw newline).
+const framesIn = (text: string): number => (text.match(/^data: .*\n\n/gm) ?? []).length;
+// The headers and the decoded stream of `/events`, read until `enough` says so or 8 s pass.
+async function eventsText(url: string, enough: (text: string) => boolean): Promise<string> {
+  const control = new AbortController();
+  const limit = setTimeout(() => control.abort(), 8000);
+  let head = '';
+  let text = '';
+  try {
+    const response = await fetch(`${url}events`, { signal: control.signal });
+    head = [...response.headers].map(([name, value]) => `${name}: ${value}`).join('\n');
+    const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+    while (!enough(text)) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      text += value;
+    }
+  } catch {
+    // Aborted after 8 s: what was read is handed back, and the count of frames below says what is missing.
+  } finally {
+    clearTimeout(limit);
+    control.abort();
+  }
+  return `${head}\n\n${text}`;
+}
+
+describe('the launch token leaks nowhere (card N3b, block D)', () => {
+  it('U-L no output, answer, frame, home file, guard log or claude call of a whole life of the server holds the token; planted ones are found (control)', { timeout: 30_000 }, async () => {
+    const home = join(tempDir(), 'home');
+    mkdirSync(home);
+    const aim = join(tempDir(), 'target.json');
+    writeFileSync(aim, '{"n":0}');
+    const life = await startServer(FIXTURE, { home, stub: { fixture: agentsFixture('privacy') }, args: ['--target', aim] });
+    const texts: Record<string, string> = {};
+    let t: string;
+    let stopped = false;
+    try {
+      const at = life.port;
+      const host = `127.0.0.1:${at}`;
+      const get = (path: string) => send(at, 'GET', path, { Host: host });
+      const page = (await get('/')).body;
+      t = tokenOf(page) ?? '';
+      expect(t).toMatch(/^[0-9a-f]{64}$/);
+      expect(page.split(t).length - 1, '/').toBe(1);
+      expect((await get('/waiting')).body.split(t).length - 1, '/waiting').toBe(1);
+
+      const good: Record<string, string | undefined> = { Host: host, Origin: `http://${host}`, 'X-Crewload-Token': t, 'Content-Type': 'application/json' };
+      const write = (change: Record<string, string | undefined>, body = '{"n":1}', method = 'POST') => send(at, method, ROUTE, { ...good, ...change }, body);
+      const head = `POST ${ROUTE} HTTP/1.1\r\n${Object.entries({ ...good, 'Content-Length': '5000' }).map(([name, value]) => `${name}: ${String(value)}\r\n`).join('')}\r\n`;
+      const answers: [string, Answer, number][] = [
+        ['403 Host', await write({ Host: `dev.example:${at}` }), 403],
+        ['403 Origin', await write({ Origin: 'https://evil.example' }), 403],
+        ['403 no token', await write({ 'X-Crewload-Token': undefined }), 403],
+        ['403 other token', await write({ 'X-Crewload-Token': 'a'.repeat(64) }), 403],
+        ['405', await write({}, '', 'GET'), 405],
+        ['413', await stream(at, head, () => undefined), 413],
+        ['415', await write({ 'Content-Type': 'text/plain' }), 415],
+        ['400', await write({}, '{'), 400],
+        ['404', await get('/nope'), 404],
+        ['whoami', await get('/api/whoami'), 200],
+      ];
+      for (const [what, answer, status] of answers) {
+        expect(answer.status, what).toBe(status);
+        texts[`answer ${what}`] = wire(answer);
+      }
+
+      // The first stream is read until a frame shows the sessions of the stand-in; a later subscriber gets a frame at once.
+      const shown = await eventsText(life.url, (text) => /^data: .*<b>third<\/b>.*\n\n/m.test(text));
+      const later = await eventsText(life.url, (text) => framesIn(text) >= 1);
+      expect(/^data: .*<b>third<\/b>.*\n\n/m.test(shown), 'a frame shows the sessions of the stand-in').toBe(true);
+      expect(framesIn(shown) + framesIn(later)).toBeGreaterThanOrEqual(2);
+      texts['events 1'] = shown;
+      texts['events 2'] = later;
+
+      const second = runCli(binPath(), [], { home, timeoutMs: 5000 });
+      expect([second.status, second.stdout.includes(life.url)], describeRun(second)).toEqual([0, true]);
+      texts['second stdout'] = second.stdout;
+      texts['second stderr'] = second.stderr;
+
+      const calls = life.stubCalls();
+      expect(calls.length, 'the stand-in claude was called').toBeGreaterThan(0);
+      texts['claude calls'] = JSON.stringify(calls);
+
+      const end = await life.stop('SIGTERM');
+      stopped = true;
+      texts['guard log'] = end.guardLog;
+    } finally {
+      if (!stopped) await life.stop();
+    }
+    texts['server stdout'] = life.stdout();
+    texts['server stderr'] = life.stderr();
+    Object.assign(texts, filesOf(home));
+    expect(leaks(t, texts)).toEqual([]);
+
+    const planted = join(tempDir(), 'planted');
+    mkdirSync(join(planted, '.crewload'), { recursive: true });
+    writeFileSync(join(planted, '.crewload', 'control'), t);
+    expect(leaks(t, { ...filesOf(planted), line: `token=${Buffer.from(t, 'hex').toString('base64')}` })).toHaveLength(2);
   });
 });
