@@ -26,6 +26,7 @@ export interface StandOptions {
   entry?: string; // the file node runs; default: the CLI of the package (card N3b: the stand-in write route test/fixtures/serve-write.mjs)
   home?: string; // HOME of the process; given, it is neither made nor removed here: the spec owns it (card N3b, two runs on one HOME)
   preload?: string[]; // files loaded with `--import` before the entry (the witness of listen); the e2e stand has no network guard
+  cwd?: string; // the working directory of the process; default: the one of the spec (card N3c: the spec owns it and lists it after)
 }
 
 // The arguments of node for one run of the stand: the preloaded files, the entry, the arguments of the spec.
@@ -140,7 +141,7 @@ export interface Stand {
 
 export async function startStand(options: StandOptions = {}): Promise<Stand> {
   const stand = prepare(options);
-  const child: ChildProcess = spawn(process.execPath, argv(options), { stdio: ['ignore', 'pipe', 'pipe'], env: stand.env });
+  const child: ChildProcess = spawn(process.execPath, argv(options), { stdio: ['ignore', 'pipe', 'pipe'], env: stand.env, ...(options.cwd === undefined ? {} : { cwd: options.cwd }) });
   let stdout = '';
   let stderr = '';
   child.stdout!.on('data', (c) => (stdout += String(c)));

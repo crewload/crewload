@@ -713,7 +713,7 @@
   },
   {
     "id": "notify-off",
-    "path": "Developer starts `crewload --no-notify` or with CREWLOAD_NOTIFY=0 and an agent begins to wait: the page shows it and no notification program is started",
+    "path": "Developer starts `crewload --no-notify` or with CREWLOAD_NOTIFY=0: the switch «Sound and notification» is off when the page opens, an agent that begins to wait is shown and no notification program is started; turning the switch on notifies the next one",
     "input": "cli",
     "state": "waiting-some",
     "tag": "@path:notify-off",
@@ -723,12 +723,14 @@
       "src/cli.ts",
       "src/server.ts",
       "e2e/notify.spec.ts",
-      "e2e/server.ts"
+      "e2e/server.ts",
+      "src/panel.ts",
+      "e2e/notify-switch.spec.ts"
     ]
   },
   {
     "id": "notify-error",
-    "path": "The system refuses the notification (no program, or it fails): the page shows the banner \"Your system blocked notifications\" without a reload, keeps it open through a redraw, and the server stays alive",
+    "path": "The system refuses the notification (no program, or it fails): the page shows the banner \"Your system blocked notifications\" and the switch «Sound and notification» off without a reload, keeps it open through a redraw, and the server stays alive",
     "input": "data",
     "state": "notify-error",
     "tag": "@path:notify-error",
@@ -739,7 +741,8 @@
       "src/notify.ts",
       "src/watch.ts",
       "e2e/notify.spec.ts",
-      "e2e/server.ts"
+      "e2e/server.ts",
+      "e2e/notify-switch.spec.ts"
     ]
   },
   {
@@ -1077,6 +1080,70 @@
       "test/fixtures/listen-witness.mjs",
       "test/guard.test.ts",
       "e2e/second-instance.spec.ts"
+    ]
+  },
+  {
+    "id": "notify-switch",
+    "path": "Developer clicks the switch «Sound and notification» at the bottom of the panel «Waiting for you»: the switch changes only when the server answered (POST /api/notify behind the write guard, body {\"on\": true|false}, the answer {\"on\": …}), every open page shows the new state at once, and the next session that begins to wait is notified or not as the switch says; sessions that already waited when it was turned on are not notified; the state lives in the process only (after a restart it is on again, no file of the home, the working folder or the temporary folder changes) and stays while the panel is gone for want of sessions; any other body is refused with 400 and changes nothing",
+    "input": "pointer",
+    "state": "waiting-some",
+    "tag": "@path:notify-switch",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/server.ts",
+      "src/watch.ts",
+      "src/panel.ts",
+      "src/strings.ts",
+      "src/cli.ts",
+      "e2e/notify-switch.spec.ts",
+      "e2e/server.ts",
+      "test/watch.test.ts",
+      "test/panel.test.ts"
+    ]
+  },
+  {
+    "id": "notify-switch-keyboard",
+    "path": "Developer focuses the switch «Sound and notification» and presses Space or Enter: it turns off and on as with a click; the focus stays on the switch when a frame of /events draws the panel anew, and a redraw of the panel does not take the focus from another control",
+    "input": "keyboard",
+    "state": "waiting-some",
+    "tag": "@path:notify-switch-keyboard",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "e2e/notify-switch.spec.ts"
+    ]
+  },
+  {
+    "id": "notify-switch-touch",
+    "path": "On a phone-wide page (390 px) with sessions and nobody waiting, a tap on the switch «Sound and notification» turns it off and on; the line «Nobody is waiting…» stays",
+    "input": "touch",
+    "state": "waiting-none",
+    "tag": "@path:notify-switch-touch",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "e2e/notify-switch.spec.ts"
+    ]
+  },
+  {
+    "id": "notify-switch-retry",
+    "path": "The notification program fails: the switch goes off and the banner «Your system blocked notifications» shows; the next sessions are not tried; the developer turns the switch on: the banner stays until a notification is sent, the next session that begins to wait is tried again (and the switch goes off again if it fails); a notification that is sent takes the banner away",
+    "input": "pointer",
+    "state": "notify-error",
+    "tag": "@path:notify-switch-retry",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/watch.ts",
+      "src/panel.ts",
+      "src/server.ts",
+      "e2e/notify-switch.spec.ts",
+      "e2e/notify.spec.ts",
+      "e2e/server.ts",
+      "test/watch.test.ts"
     ]
   }
 ]

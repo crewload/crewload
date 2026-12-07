@@ -60,7 +60,7 @@ async function testNotification(): Promise<number> {
   return reason === undefined ? 0 : 1;
 }
 
-// Only the string `0` switches the notifications off.
+// Only the string `0` starts the switch of the notifications off (the switch of the panel turns it on again, card N3c).
 async function page(notify: boolean): Promise<number> {
   const result = await serve({ notify: notify && process.env.CREWLOAD_NOTIFY !== '0' });
   if (result === undefined) {

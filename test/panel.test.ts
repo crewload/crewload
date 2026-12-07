@@ -42,6 +42,32 @@ describe('the panel (N3)', () => {
     expect(html).not.toContain('notify-send is not installed');
     expect(renderPanel(snap([row('api')]))).not.toContain('portal-banner');
   });
+  // U-P (card N3c): the line of the switch is the line of the accepted mock N-2, byte for byte: `pending-review/2026-11-25/team-radar-mocks-show-v5/build/npm.mjs:115`
+  // (sha256 ced1c056…), with `aria-checked` of the state; the last line of the section. The name stays the same in both states (APG Switch).
+  const words = STRINGS as unknown as Record<string, string | undefined>;
+  const ROW = (checked: 'true' | 'false'): string =>
+    '<div class="row" style="justify-content:space-between;border-top:1px solid var(--border-primary);padding-top:12px;margin-top:4px"><span class="sm">Sound and notification</span><button type="button" class="cl-switch" role="switch" aria-checked="'
+    + checked + '" aria-label="Sound and notification"></button></div></section>';
+  it('U-P1: a waiting session, the switch on: the panel ends with the line of the mock, once', () => {
+    const html = renderPanel(snap([row('api')]));
+    expect(html.endsWith(ROW('true'))).toBe(true);
+    expect(html.split('role="switch"')).toHaveLength(2);
+  });
+  it('U-P2: the switch off: the same line with aria-checked false and the same name', () => {
+    expect(renderPanel(snap([row('api')], { notifyOff: true })).endsWith(ROW('false'))).toBe(true);
+  });
+  it('U-P3: nobody waits: the line is there; no session: no panel and no line', () => {
+    expect(renderPanel(snap([row('a', 'working')])).endsWith(ROW('true'))).toBe(true);
+    expect(renderPanel(snap([]))).toBe('');
+  });
+  it('U-P4: a failed notification turned the switch off: the banner and the line off (the mock notify-error)', () => {
+    const html = renderPanel(snap([row('api')], { notifyError: 'failed', notifyOff: true }));
+    expect(html).toContain('portal-banner--warning');
+    expect(html.endsWith(ROW('false'))).toBe(true);
+  });
+  it('U-P5: the word of the switch is the word of the mock', () => {
+    expect(words.notifySwitch).toBe('Sound and notification');
+  });
   it('is the same panel inside the page, which has one script and no address of another site', () => {
     const page = renderPage(snap([row('api')]), 4760);
     expect(page).toContain(`<div id="wf">${renderPanel(snap([row('api')]))}</div>`);

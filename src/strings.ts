@@ -21,6 +21,7 @@ export const STRINGS = {
   // of the product itself: no name of a folder and no other data is ever put through this table.
   panelTitle: 'Waiting for you',
   panelNobody: 'Nobody is waiting. You’ll hear a chime when an agent asks something.',
+  notifySwitch: 'Sound and notification',
   unknownFolder: 'unknown folder',
   blockedTitle: 'Your system blocked notifications',
   blockedBody: 'Crewload can’t alert you when an agent asks. The list below still updates.',

@@ -6,16 +6,27 @@ import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import { sendNotification } from './notify.js';
 import { renderCard, renderPage, renderPanel, renderSource } from './panel.js';
-import { guardWrite, hostAllowed, newToken, readJsonBody, type Refusal } from './server/guard.js';
+import { guardWrite, hostAllowed, newToken, NOTIFY_PATH, readJsonBody, type Refusal } from './server/guard.js';
 import { readClaudeSessions } from './sources/claude.js';
 import { STRINGS } from './strings.js';
 import { startWatching, type Snapshot, type Watch } from './watch.js';
 
-export { MAX_BODY, TOKEN_HEADER, TOKEN_META } from './server/guard.js';
+export { MAX_BODY, NOTIFY_PATH, TOKEN_HEADER, TOKEN_META } from './server/guard.js';
 
 // A write route (card N3b): the parsed JSON body in, the status and the JSON body of the answer out. Every one stands behind
-// the guard of server/guard.ts; the table of the product is empty in 0.1.0 until the first write (card N3c).
+// the guard of server/guard.ts; the table of the product holds one, the switch of the panel (card N3c).
 export type WriteRoute = (body: unknown) => Promise<{ status: number; body?: unknown }>;
+
+// The switch «Sound and notification» (card N3c): the body is exactly `{"on": boolean}`, any other value or key is 400 (Q-3, OWASP:
+// additional properties are refused). It sets the flag, it does not toggle it, and answers the state it set.
+function notifyRoute(watch: Watch): WriteRoute {
+  return async (body) => {
+    const on = (body as { on?: unknown } | null)?.on;
+    if (typeof body !== 'object' || body === null || Array.isArray(body) || Object.keys(body).length !== 1 || typeof on !== 'boolean') return { status: 400 };
+    watch.setNotify(on);
+    return { status: 200, body: { on } };
+  };
+}
 
 // The local page of this machine (card N3). The address table is fixed: a request is looked up in it by the text
 // before `?`, so nothing of a request is parsed as a URL or becomes a path on the disk.
@@ -204,8 +215,9 @@ export async function listenFirstFree(
 }
 
 // Starts the page of this machine and the polling of its source; the process stays alive with them until a signal stops it.
-// `notify: false` polls and shows, and tells nobody (`--no-notify`, CREWLOAD_NOTIFY=0).
-// `writes`: the write routes, each behind the guard; the token of the launch lives only in this process and its page.
+// `notify`: the switch of the panel at the start; false (`--no-notify`, CREWLOAD_NOTIFY=0) polls and shows, and tells nobody until the
+// switch is turned on. The notifier is always attached; the flag lives only in the memory of this process (card N3c).
+// `writes`: the write routes, each behind the guard, besides the switch; the token of the launch lives only in this process and its page.
 // `{ running }`: the same user's crewload already serves there, and nothing was started.
 export async function serve({ notify, writes = {} }: { notify: boolean; writes?: Readonly<Record<string, WriteRoute>> } = { notify: true }): Promise<{ serving: number } | { running: number } | undefined> {
   const server = createServer();
@@ -219,9 +231,10 @@ export async function serve({ notify, writes = {} }: { notify: boolean; writes?:
       const text = frame(snapshot);
       for (const client of clients) client.write(text);
     },
-    ...(notify ? { notify: (row) => sendNotification({ platform: process.platform, project: row.project }) } : {}),
+    notify: (row) => sendNotification({ platform: process.platform, project: row.project }),
+    on: notify,
   });
   // Attached in the same turn as the bind resolved: no request can arrive in between.
-  server.on('request', handler(port, clients, watch, newToken(), writes, id));
+  server.on('request', handler(port, clients, watch, newToken(), { [NOTIFY_PATH]: notifyRoute(watch), ...writes }, id));
   return { serving: port };
 }

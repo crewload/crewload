@@ -21,7 +21,6 @@ import { agent, startStand, type Stand } from './server.js';
 // the header moves from run to run, so it is masked. The state `loading` is not shot (decision Q-4). Linux only: the container.
 
 const POLL = 15_000; // the poll of 10 s and the time to read the answer
-const NO_NOTIFY = { CREWLOAD_NOTIFY: '0' };
 // The data of PG-1: three folders, four sessions, one waiting.
 const SESSIONS = { default: [agent('worker', 'busy', 1), agent('worker', 'busy', 2), agent('api', 'waiting', 3), agent('docs', 'idle', 4)], empty: [] };
 
@@ -51,7 +50,8 @@ for (const state of PRODUCT_STATES) {
       test.setTimeout(60_000);
       await page.setViewportSize({ width: PRODUCT_WIDTH, height: 900 });
       await page.emulateMedia({ colorScheme: theme });
-      stand = await startStand({ env: NO_NOTIFY, sessions: SESSIONS[state] });
+      // The notifier is on, as the accepted mock N-2 draws the switch (decision Q-2 of N3c); the first poll notifies nobody, so the log stays empty.
+      stand = await startStand({ sessions: SESSIONS[state] });
       await page.goto(stand.url);
       await ready(page, state);
       await expect(page).toHaveScreenshot(['product', `${name}.png`], {
@@ -61,6 +61,7 @@ for (const state of PRODUCT_STATES) {
         maxDiffPixelRatio: 0.02,
         mask: [page.locator('.cl-where')],
       });
+      expect(stand.notifyLog(), 'nobody was notified for the first poll').toEqual([]);
       const file = `${name}-linux.png`;
       if (test.info().config.updateSnapshots === 'all') {
         written.push({ name, file, sha256: createHash('sha256').update(readFileSync(join(PRODUCT_BASELINES_DIR, file))).digest('hex') });

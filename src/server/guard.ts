@@ -10,6 +10,9 @@ import { STRINGS } from '../strings.js';
 export const TOKEN_HEADER = 'x-crewload-token';
 export const TOKEN_META = 'crewload-token';
 export const MAX_BODY = 4096;
+// The one write of the product (card N3c): the switch «Sound and notification» of the panel. Here, in the module of the guard, so the page
+// (panel.ts) takes it without importing server.ts, which imports the page.
+export const NOTIFY_PATH = '/api/notify';
 
 export type Refusal = { status: 400 | 403 | 405 | 413 | 415; body: string; headers?: Record<string, string> };
 

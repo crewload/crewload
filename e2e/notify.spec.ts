@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { STRINGS } from '../src/strings.js';
 import { agent, runOnce, startStand, type Stand } from './server.js';
 
 // `crewload --test-notification` and the notification of the page against the stand-in of `notify-send` (card N3, slice b, design §5.3 NT-1..NT-5). Linux only: the
@@ -133,10 +134,17 @@ test.describe('the notification of the page', () => {
     await expect(page.locator(`${PANEL} > ul > li`)).toHaveCount(2, { timeout: SLOW });
     await expect(page.locator(BANNER)).toHaveCount(1);
     await expect(page.locator(`${BANNER} details`)).toHaveJSProperty('open', true);
-    // The program works again; the next transition is notified, and a notification that was sent takes the banner away (B7).
+    // NT-4′ (card N3c): the failure turned the switch off; the person turns it on, and the banner stays until a notification is sent (B7).
+    const toggle = page.getByRole('switch', { name: (STRINGS as unknown as Record<string, string>).notifySwitch });
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    // The program works again; the switch is turned on, the next transition is notified, and a notification that was sent takes the banner away (B7).
     s.setNotifier('ok');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator(BANNER)).toHaveCount(1);
     s.setSessions([agent('api', 'waiting', 1), agent('worker', 'waiting', 2), agent('third', 'waiting', 3)]);
     await expect(page.locator(`${PANEL} > ul > li`)).toHaveCount(3, { timeout: SLOW });
     await expect(page.locator(BANNER)).toHaveCount(0, { timeout: SLOW });
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
   });
 });

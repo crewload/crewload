@@ -1,10 +1,8 @@
-diff --git a/src/panel.ts b/src/panel.ts
-index 9ea0bd4..2196bc4 100644
 --- a/src/panel.ts
 +++ b/src/panel.ts
-@@ -58,7 +58,6 @@ const SCRIPT = `(() => {
-   const card = document.getElementById('card');
-   let cardKey = card.dataset.key;
+@@ -84,7 +84,6 @@
+       .catch(() => {});
+   }, true);
    document.getElementById('src').addEventListener('click', (event) => {
 -    if (event.target.closest('[data-reload]')) location.reload();
    });

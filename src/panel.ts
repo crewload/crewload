@@ -4,7 +4,7 @@ import { badge, banner, btn, esc, page, siteHeader } from '#kit';
 import { BASE_CSS, FONTS_CSS, RESET_CSS, THEME_JS, TOKENS_CSS } from '#kit/sheets';
 import { bloomCore, icon, renderMap } from '#map';
 import type { SessionState } from './model.js';
-import { TOKEN_META } from './server/guard.js';
+import { NOTIFY_PATH, TOKEN_HEADER, TOKEN_META } from './server/guard.js';
 import { STRINGS } from './strings.js';
 import { buildLegend, buildModel, NODE_STATE } from './view.js';
 import type { Snapshot } from './watch.js';
@@ -37,6 +37,12 @@ export function renderSource(snapshot: Snapshot): string {
   return snapshot.sessions.some((row) => row.state === 'unknown') ? report() : '';
 }
 
+// The switch «Sound and notification» (card N3c): the line of the accepted mock N-2 (`npm.mjs:115`) byte for byte, the last of the section;
+// checked unless the flag is off. A <button>, so Space and Enter work (WAI-ARIA APG Switch); the name is the visible word.
+const toggle = (off: boolean): string =>
+  `<div class="row" style="justify-content:space-between;border-top:1px solid var(--border-primary);padding-top:12px;margin-top:4px"><span class="sm">${STRINGS.notifySwitch}</span>`
+  + `<button type="button" class="cl-switch" role="switch" aria-checked="${off ? 'false' : 'true'}" aria-label="${STRINGS.notifySwitch}"></button></div>`;
+
 // No session at all: no panel (the page of the mock N-1 empty). Sessions and nobody waits: the one line of the mock.
 export function renderPanel(snapshot: Snapshot): string {
   if (snapshot.sessions.length === 0) return '';
@@ -45,19 +51,38 @@ export function renderPanel(snapshot: Snapshot): string {
       ? `<li>${esc(STRINGS.panelNobody)}</li>`
       : snapshot.waiting.map((row) => `<li>${ICON}<b>${esc(row.project ?? STRINGS.unknownFolder)}</b></li>`).join('');
   const notice = snapshot.notifyError === undefined ? '' : blocked();
-  return `<section aria-labelledby="wf-h"><h2 id="wf-h">${STRINGS.panelTitle}</h2><span class="nav-badge">${snapshot.waiting.length}</span>${notice}<ul>${rows}</ul></section>`;
+  return `<section aria-labelledby="wf-h"><h2 id="wf-h">${STRINGS.panelTitle}</h2><span class="nav-badge">${snapshot.waiting.length}</span>${notice}<ul>${rows}</ul>${toggle(snapshot.notifyOff === true)}</section>`;
 }
 
 // The same script on every page, with no data in it. A frame replaces the panel and the place above the map, each unless it is the one the page
 // already shows (each on its own: when the source fails the panel stays the same and the banner comes), and a `<details>` the person opened
 // stays open through the redraw. "Reload" is caught once, on the place that holds it. The stream reconnects by itself; the first frame after
 // it tells the truth.
+// The switch of the sound (card N3c, decision Q-1 of the director): one listener on the panel, in the capture phase, stops the click before the
+// switch of the kit (theme.js) flips the button, and does the whole work of the click: the write with the token of the <meta>, and the state
+// only from the body of a 200 (or from a frame), never from the click itself. A frame that replaces the panel while the focus sits on the switch
+// puts the focus on the new switch.
 // The card of the map is put in place only when the frame brings another key than the one it shows (D9): the first frame of a page drawn from
 // the same data leaves the map alone. The new map takes the theme of <html> before it is shown, then the scripts of the map start on it (E8).
 const SCRIPT = `(() => {
   const parts = [['wf', 'panel'], ['src', 'banner']].map(([id, field]) => ({ target: document.getElementById(id), field, shown: undefined }));
   const card = document.getElementById('card');
   let cardKey = card.dataset.key;
+  const wf = document.getElementById('wf');
+  const SWITCH = '.cl-switch[role=switch]';
+  wf.addEventListener('click', (event) => {
+    if (!event.target.closest(SWITCH)) return;
+    event.stopPropagation();
+    const on = event.target.closest(SWITCH).getAttribute('aria-checked') !== 'true';
+    const token = document.querySelector('meta[name="${TOKEN_META}"]')?.content ?? '';
+    fetch('${NOTIFY_PATH}', { method: 'POST', headers: { 'content-type': 'application/json', '${TOKEN_HEADER}': token }, body: JSON.stringify({ on }) })
+      .then((answer) => (answer.status === 200 ? answer.json() : undefined))
+      .then((body) => {
+        const now = wf.querySelector(SWITCH);
+        if (now && typeof body?.on === 'boolean') now.setAttribute('aria-checked', String(body.on));
+      })
+      .catch(() => {});
+  }, true);
   document.getElementById('src').addEventListener('click', (event) => {
     if (event.target.closest('[data-reload]')) location.reload();
   });
@@ -67,10 +92,12 @@ const SCRIPT = `(() => {
       const html = data[part.field];
       if (typeof html !== 'string' || html === part.shown) continue;
       const opened = part.target.querySelector('details')?.open === true;
+      const focused = part.target.contains(document.activeElement) && document.activeElement.matches(SWITCH);
       part.target.innerHTML = html;
       part.shown = html;
       const details = part.target.querySelector('details');
       if (opened && details) details.open = true;
+      if (focused) part.target.querySelector(SWITCH)?.focus();
     }
     if (typeof data.card !== 'string' || data.cardKey === cardKey) return;
     cardKey = data.cardKey;

@@ -249,7 +249,11 @@ for (const state of STATES) {
     expect(said, 'the page said something').not.toBe('');
     expect(FORBIDDEN.filter((word) => said.includes(word)), 'no word of the list').toEqual([]);
     expect(said, 'no Codex').not.toMatch(/codex/i);
-    await expect(page.locator('.cl-switch'), 'no switch of the sound: it is card N3b').toHaveCount(0);
+    // PG-8′ (card N3c): the one switch of the sound is the one of the panel, and only when the panel is drawn; none in the header.
+    const panel = await page.locator('#wf section').count();
+    await expect(page.locator('#wf .cl-switch[role=switch]'), 'the switch of the sound sits in the panel, when there is one').toHaveCount(panel === 0 ? 0 : 1);
+    await expect(page.locator('.cl-switch'), 'no other switch of the sound on the page').toHaveCount(panel === 0 ? 0 : 1);
+    await expect(page.locator('header .cl-switch'), 'none in the header').toHaveCount(0);
     await expect(page.locator('[data-theme-switch]'), 'the switch of the theme is there').toHaveCount(1);
   });
 }

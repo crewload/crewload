@@ -1,8 +1,8 @@
 --- a/src/panel.ts
 +++ b/src/panel.ts
-@@ -71,7 +71,7 @@
-       const details = part.target.querySelector('details');
+@@ -99,7 +99,7 @@
        if (opened && details) details.open = true;
+       if (focused) part.target.querySelector(SWITCH)?.focus();
      }
 -    if (typeof data.card !== 'string' || data.cardKey === cardKey) return;
 +    if (typeof data.card !== 'string') return;
