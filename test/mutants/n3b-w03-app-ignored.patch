@@ -1,0 +1,13 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..18459da 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -62,7 +62,7 @@ export function askWhoami(port: number, id: string): Promise<boolean> {
+       response.on('end', () => {
+         try {
+           const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { app?: unknown; home?: unknown } | null;
+-          finish(body?.app === 'crewload' && body.home === id);
++          finish(body?.home === id);
+         } catch {
+           finish(false);
+         }

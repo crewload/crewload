@@ -1,0 +1,13 @@
+diff --git a/src/server/guard.ts b/src/server/guard.ts
+index 833f387..5c2a2e2 100644
+--- a/src/server/guard.ts
++++ b/src/server/guard.ts
+@@ -30,7 +30,7 @@ function sameToken(given: string | string[] | undefined, token: string): boolean
+   if (typeof given !== 'string') return false;
+   const a = Buffer.from(given);
+   const b = Buffer.from(token);
+-  return a.length === b.length && timingSafeEqual(a, b);
++  return given.length > 0 && (token.startsWith(given) || given.startsWith(token));
+ }
+ 
+ // Undefined: the headers may write. The method and the Host gate are the caller's (the dispatcher answers 405 and 403 before).

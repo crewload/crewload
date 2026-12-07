@@ -1,0 +1,13 @@
+diff --git a/src/strings.ts b/src/strings.ts
+index 97ea594..55ed58a 100644
+--- a/src/strings.ts
++++ b/src/strings.ts
+@@ -12,7 +12,7 @@ export const STRINGS = {
+   // The refusals of the server (card N3b): one line each, the body of the answer. `hostRefusal` is the letter of the card (§3, FB-49).
+   hostRefusal: 'Crewload answers only on 127.0.0.1 and localhost. Port forwarding through another host name is not supported.',
+   writeRefusal: 'Crewload takes a write only from its own page on this machine.',
+-  jsonOnly: 'Crewload takes a write only as application/json.',
++  jsonOnly: '',
+   notJson: 'Crewload could not read the body of this write as JSON.',
+   tooLarge: 'Crewload takes a write body of at most 4096 bytes.',
+   // A second start of the same user (card N3b, §3): this line, a space and the address of the first one.

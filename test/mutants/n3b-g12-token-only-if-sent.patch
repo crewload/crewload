@@ -1,0 +1,14 @@
+diff --git a/src/server/guard.ts b/src/server/guard.ts
+index 833f387..26642cd 100644
+--- a/src/server/guard.ts
++++ b/src/server/guard.ts
+@@ -37,7 +37,8 @@ function sameToken(given: string | string[] | undefined, token: string): boolean
+ export function guardWrite(request: IncomingMessage, port: number, token: string): Refusal | undefined {
+   const origin = request.headers.origin;
+   if (origin !== `http://127.0.0.1:${port}` && origin !== `http://localhost:${port}`) return refuse(403, STRINGS.writeRefusal);
+-  if (!sameToken(request.headers[TOKEN_HEADER], token)) return refuse(403, STRINGS.writeRefusal);
++  const header = request.headers[TOKEN_HEADER];
++  if (header && header !== token) return refuse(403, STRINGS.writeRefusal);
+   const type = (request.headers['content-type'] ?? '').split(';')[0]!.trim().toLowerCase();
+   if (type !== 'application/json') return refuse(415, STRINGS.jsonOnly);
+   if (Number(request.headers['content-length'] ?? 0) > MAX_BODY) return tooLarge();

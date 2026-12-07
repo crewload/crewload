@@ -1,0 +1,13 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..8a16ebe 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -196,8 +196,6 @@ export async function listenFirstFree(
+ ): Promise<number | { running: number } | undefined> {
+   for (let port = first; port <= last; port += 1) {
+     if (await isOurs(port)) return { running: port };
+-  }
+-  for (let port = first; port <= last; port += 1) {
+     if (!(await isTaken(port)) && (await bind(server, port))) return port;
+   }
+   return undefined;

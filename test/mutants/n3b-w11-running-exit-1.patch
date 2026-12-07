@@ -1,0 +1,13 @@
+diff --git a/src/cli.ts b/src/cli.ts
+index 0146699..8157d30 100644
+--- a/src/cli.ts
++++ b/src/cli.ts
+@@ -69,7 +69,7 @@ async function page(notify: boolean): Promise<number> {
+   }
+   if ('running' in result) {
+     process.stdout.write(`${STRINGS.alreadyRunningAt} http://127.0.0.1:${result.running}/\n`);
+-    return 0;
++    return 1;
+   }
+   process.stdout.write(`http://127.0.0.1:${result.serving}/\n`);
+   return 0;

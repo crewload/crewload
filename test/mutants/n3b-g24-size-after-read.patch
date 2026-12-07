@@ -1,0 +1,21 @@
+diff --git a/src/server/guard.ts b/src/server/guard.ts
+index 833f387..a096175 100644
+--- a/src/server/guard.ts
++++ b/src/server/guard.ts
+@@ -53,7 +53,7 @@ export function readJsonBody(request: IncomingMessage, limit = MAX_BODY): Promis
+     request.on('data', (chunk: Buffer) => {
+       if (over) return;
+       size += chunk.length;
+-      if (size > limit) {
++      if (false) {
+         over = true;
+         request.pause();
+         return resolve(tooLarge());
+@@ -62,6 +62,7 @@ export function readJsonBody(request: IncomingMessage, limit = MAX_BODY): Promis
+     });
+     request.on('end', () => {
+       if (over) return;
++      if (size > limit) return resolve(tooLarge());
+       try {
+         resolve({ ok: true, value: JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown });
+       } catch {

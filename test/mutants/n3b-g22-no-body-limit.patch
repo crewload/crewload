@@ -1,0 +1,25 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..7092f67 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -110,7 +110,7 @@ async function write(request: IncomingMessage, response: ServerResponse, port: n
+   if (request.method !== 'POST') return answer(response, 405, { allow: 'POST' });
+   const refusal = guardWrite(request, port, token);
+   if (refusal) return refused(response, refusal);
+-  const body = await readJsonBody(request);
++  const body = await readJsonBody(request, Number.MAX_SAFE_INTEGER);
+   if (!('ok' in body)) return refused(response, body);
+   const result = await route(body.value);
+   answer(response, result.status, { 'content-type': 'application/json', 'x-content-type-options': 'nosniff' }, JSON.stringify(result.body ?? {}));
+diff --git a/src/server/guard.ts b/src/server/guard.ts
+index 833f387..a6df50c 100644
+--- a/src/server/guard.ts
++++ b/src/server/guard.ts
+@@ -40,7 +40,6 @@ export function guardWrite(request: IncomingMessage, port: number, token: string
+   if (!sameToken(request.headers[TOKEN_HEADER], token)) return refuse(403, STRINGS.writeRefusal);
+   const type = (request.headers['content-type'] ?? '').split(';')[0]!.trim().toLowerCase();
+   if (type !== 'application/json') return refuse(415, STRINGS.jsonOnly);
+-  if (Number(request.headers['content-length'] ?? 0) > MAX_BODY) return tooLarge();
+   return undefined;
+ }
+ 

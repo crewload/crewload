@@ -1,0 +1,19 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..d206a10 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -211,7 +211,13 @@ export async function serve({ notify, writes = {} }: { notify: boolean; writes?:
+   const server = createServer();
+   const id = instanceId();
+   const port = await listenFirstFree(server, FIRST_PORT, LAST_PORT, (p) => askWhoami(p, id));
+-  if (typeof port !== 'number') return port;
++  if (typeof port !== 'number') {
++    if (port) {
++      await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
++      await new Promise((r) => server.close(r));
++    }
++    return port;
++  }
+   const clients = new Set<ServerResponse>();
+   const watch = startWatching({
+     read: readClaudeSessions,

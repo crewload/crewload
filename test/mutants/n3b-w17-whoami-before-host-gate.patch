@@ -1,0 +1,20 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..f105566 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -136,6 +136,7 @@ function handler(port: number, clients: Set<ServerResponse>, watch: Watch, token
+   return (request: IncomingMessage, response: ServerResponse): void => {
+     // A page of another site reaches 127.0.0.1 through a name it controls (DNS rebinding): only our own two
+     // names are served. No answer carries access-control-allow-origin, so another origin cannot read one.
++    if ((request.url ?? '').split('?')[0] === WHOAMI_PATH) return answer(response, 200, { 'content-type': 'application/json', 'x-content-type-options': 'nosniff' }, whoamiBody(id));
+     if (!hostAllowed(request.headers.host, port)) return refused(response, { status: 403, body: `${STRINGS.hostRefusal}\n` });
+     const target = (request.url ?? '').split('?')[0]!;
+     if (Object.hasOwn(writes, target)) return void write(request, response, port, token, writes[target]!).catch(() => answer(response, 500));
+@@ -145,7 +146,6 @@ function handler(port: number, clients: Set<ServerResponse>, watch: Watch, token
+     }
+     if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
+     if (Object.hasOwn(ASSETS, target)) return asset(response, ASSETS[target]!);
+-    if (target === WHOAMI_PATH) return answer(response, 200, { 'content-type': 'application/json', 'x-content-type-options': 'nosniff' }, whoamiBody(id));
+     if (!PAGES.has(target)) return answer(response, 404);
+     // No site may frame the page (D11, OWASP Clickjacking): in a frame it is our own origin with its token.
+     answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff', 'content-security-policy': "frame-ancestors 'none'", 'x-frame-options': 'DENY' }, renderPage(watch.snapshot(), port, token));

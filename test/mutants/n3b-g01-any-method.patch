@@ -1,0 +1,12 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..b1635fe 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -107,7 +107,6 @@ function refused(response: ServerResponse, { status, body, headers = {} }: Refus
+ 
+ // A write: the method, the guard on the headers, the body, then the route.
+ async function write(request: IncomingMessage, response: ServerResponse, port: number, token: string, route: WriteRoute): Promise<void> {
+-  if (request.method !== 'POST') return answer(response, 405, { allow: 'POST' });
+   const refusal = guardWrite(request, port, token);
+   if (refusal) return refused(response, refusal);
+   const body = await readJsonBody(request);

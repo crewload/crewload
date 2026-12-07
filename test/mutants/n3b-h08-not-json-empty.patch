@@ -1,0 +1,13 @@
+diff --git a/src/strings.ts b/src/strings.ts
+index 97ea594..58d7cb7 100644
+--- a/src/strings.ts
++++ b/src/strings.ts
+@@ -13,7 +13,7 @@ export const STRINGS = {
+   hostRefusal: 'Crewload answers only on 127.0.0.1 and localhost. Port forwarding through another host name is not supported.',
+   writeRefusal: 'Crewload takes a write only from its own page on this machine.',
+   jsonOnly: 'Crewload takes a write only as application/json.',
+-  notJson: 'Crewload could not read the body of this write as JSON.',
++  notJson: '',
+   tooLarge: 'Crewload takes a write body of at most 4096 bytes.',
+   // A second start of the same user (card N3b, §3): this line, a space and the address of the first one.
+   alreadyRunningAt: 'Crewload is already running at',

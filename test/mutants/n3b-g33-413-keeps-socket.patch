@@ -1,0 +1,13 @@
+diff --git a/src/server/guard.ts b/src/server/guard.ts
+index 833f387..af9de21 100644
+--- a/src/server/guard.ts
++++ b/src/server/guard.ts
+@@ -14,7 +14,7 @@ export const MAX_BODY = 4096;
+ export type Refusal = { status: 400 | 403 | 405 | 413 | 415; body: string; headers?: Record<string, string> };
+ 
+ const refuse = (status: Refusal['status'], text: string, headers?: Record<string, string>): Refusal => ({ status, body: `${text}\n`, ...(headers ? { headers } : {}) });
+-const tooLarge = (): Refusal => refuse(413, STRINGS.tooLarge, { connection: 'close' });
++const tooLarge = (): Refusal => refuse(413, STRINGS.tooLarge);
+ 
+ // 32 random bytes, hex; it lives in the memory of the process only and is never written to the disk.
+ export function newToken(): string {

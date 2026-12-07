@@ -1,0 +1,13 @@
+diff --git a/src/server/guard.ts b/src/server/guard.ts
+index 833f387..c7c2e05 100644
+--- a/src/server/guard.ts
++++ b/src/server/guard.ts
+@@ -9,7 +9,7 @@ import { STRINGS } from '../strings.js';
+ 
+ export const TOKEN_HEADER = 'x-crewload-token';
+ export const TOKEN_META = 'crewload-token';
+-export const MAX_BODY = 4096;
++export const MAX_BODY = 1 << 20;
+ 
+ export type Refusal = { status: 400 | 403 | 405 | 413 | 415; body: string; headers?: Record<string, string> };
+ 

@@ -1,0 +1,13 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..a06410c 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -69,7 +69,7 @@ export function askWhoami(port: number, id: string): Promise<boolean> {
+       });
+       response.on('error', () => finish(false));
+     });
+-    const limit = setTimeout(() => finish(false), PROBE_MS + WHOAMI_MS);
++    const limit = setTimeout(() => undefined, 0);
+     request.on('error', () => finish(false));
+     request.end();
+   });

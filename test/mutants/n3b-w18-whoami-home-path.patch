@@ -1,0 +1,13 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..03b68a5 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -31,7 +31,7 @@ export const WHOAMI_MS = 500;
+ const WHOAMI_MAX = 1024;
+ 
+ export function instanceId(home?: string): string {
+-  return createHash('sha256').update(resolve(home ?? homedir())).digest('hex').slice(0, 16);
++  return resolve(home ?? homedir());
+ }
+ 
+ export function whoamiBody(id: string): string {

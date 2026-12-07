@@ -1,0 +1,22 @@
+diff --git a/src/server/guard.ts b/src/server/guard.ts
+index 833f387..b929edb 100644
+--- a/src/server/guard.ts
++++ b/src/server/guard.ts
+@@ -40,7 +40,7 @@ export function guardWrite(request: IncomingMessage, port: number, token: string
+   if (!sameToken(request.headers[TOKEN_HEADER], token)) return refuse(403, STRINGS.writeRefusal);
+   const type = (request.headers['content-type'] ?? '').split(';')[0]!.trim().toLowerCase();
+   if (type !== 'application/json') return refuse(415, STRINGS.jsonOnly);
+-  if (Number(request.headers['content-length'] ?? 0) > MAX_BODY) return tooLarge();
++  if (Number(request.headers['content-length'] ?? 0) >= MAX_BODY) return tooLarge();
+   return undefined;
+ }
+ 
+@@ -53,7 +53,7 @@ export function readJsonBody(request: IncomingMessage, limit = MAX_BODY): Promis
+     request.on('data', (chunk: Buffer) => {
+       if (over) return;
+       size += chunk.length;
+-      if (size > limit) {
++      if (size >= limit) {
+         over = true;
+         request.pause();
+         return resolve(tooLarge());

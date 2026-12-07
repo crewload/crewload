@@ -1,0 +1,13 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..45df778 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -207,7 +207,7 @@ export async function listenFirstFree(
+ // `notify: false` polls and shows, and tells nobody (`--no-notify`, CREWLOAD_NOTIFY=0).
+ // `writes`: the write routes, each behind the guard; the token of the launch lives only in this process and its page.
+ // `{ running }`: the same user's crewload already serves there, and nothing was started.
+-export async function serve({ notify, writes = {} }: { notify: boolean; writes?: Readonly<Record<string, WriteRoute>> } = { notify: true }): Promise<{ serving: number } | { running: number } | undefined> {
++export async function serve({ notify, writes = { '/api/test-write': async () => ({ status: 200 }) } }: { notify: boolean; writes?: Readonly<Record<string, WriteRoute>> } = { notify: true }): Promise<{ serving: number } | { running: number } | undefined> {
+   const server = createServer();
+   const id = instanceId();
+   const port = await listenFirstFree(server, FIRST_PORT, LAST_PORT, (p) => askWhoami(p, id));

@@ -1,0 +1,13 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..a3b89ff 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -102,7 +102,7 @@ function asset(response: ServerResponse, { file, type }: { readonly file: string
+ 
+ // A refusal of the gate or of the guard: one line of text that says why (FB-49).
+ function refused(response: ServerResponse, { status, body, headers = {} }: Refusal): void {
+-  answer(response, status, { ...headers, 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff' }, body);
++  answer(response, status, { ...headers }, body);
+ }
+ 
+ // A write: the method, the guard on the headers, the body, then the route.

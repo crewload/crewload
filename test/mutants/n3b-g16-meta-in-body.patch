@@ -1,0 +1,14 @@
+diff --git a/src/panel.ts b/src/panel.ts
+index 840a004..64144c8 100644
+--- a/src/panel.ts
++++ b/src/panel.ts
+@@ -150,7 +150,7 @@ export function renderCard(snapshot: Snapshot, map = mapOf(snapshot)): { html: s
+ export function renderPage(snapshot: Snapshot, port: number, token?: string): string {
+   const map = mapOf(snapshot);
+   const card = renderCard(snapshot, map);
+-  const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><div id="card" data-key="${card.key}">${card.html}</div></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
++  const body = `${token === undefined ? '' : `<meta name="${TOKEN_META}" content="${token}">`}${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><div id="card" data-key="${card.key}">${card.html}</div></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
+     + `<script>${MAP_THEME}</script><script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
+-  return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS, head: token === undefined ? '' : `<meta name="${TOKEN_META}" content="${token}">` });
++  return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS, head: '' });
+ }

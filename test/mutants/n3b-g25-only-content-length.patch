@@ -1,0 +1,13 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..7092f67 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -110,7 +110,7 @@ async function write(request: IncomingMessage, response: ServerResponse, port: n
+   if (request.method !== 'POST') return answer(response, 405, { allow: 'POST' });
+   const refusal = guardWrite(request, port, token);
+   if (refusal) return refused(response, refusal);
+-  const body = await readJsonBody(request);
++  const body = await readJsonBody(request, Number.MAX_SAFE_INTEGER);
+   if (!('ok' in body)) return refused(response, body);
+   const result = await route(body.value);
+   answer(response, result.status, { 'content-type': 'application/json', 'x-content-type-options': 'nosniff' }, JSON.stringify(result.body ?? {}));

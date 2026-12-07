@@ -1,0 +1,17 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..8d7d56a 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -40,6 +40,12 @@ export function whoamiBody(id: string): string {
+ 
+ // true only for 200, application/json, at most 1 KB, app "crewload" and the same home; anything else, a break or a silence is someone else.
+ export function askWhoami(port: number, id: string): Promise<boolean> {
++  return fetch(`http://127.0.0.1:${port}${WHOAMI_PATH}`, { signal: AbortSignal.timeout(PROBE_MS + WHOAMI_MS) })
++    .then(async (r) => { const b = (await r.json()) as { app?: unknown; home?: unknown }; return r.status === 200 && b.app === 'crewload' && b.home === id; })
++    .catch(() => false);
++}
++
++export function askWhoamiByRequest(port: number, id: string): Promise<boolean> {
+   return new Promise((done) => {
+     let settled = false;
+     const finish = (ours: boolean) => {

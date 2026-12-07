@@ -1,0 +1,14 @@
+diff --git a/src/server/guard.ts b/src/server/guard.ts
+index 833f387..9d51947 100644
+--- a/src/server/guard.ts
++++ b/src/server/guard.ts
+@@ -38,8 +38,7 @@ export function guardWrite(request: IncomingMessage, port: number, token: string
+   const origin = request.headers.origin;
+   if (origin !== `http://127.0.0.1:${port}` && origin !== `http://localhost:${port}`) return refuse(403, STRINGS.writeRefusal);
+   if (!sameToken(request.headers[TOKEN_HEADER], token)) return refuse(403, STRINGS.writeRefusal);
+-  const type = (request.headers['content-type'] ?? '').split(';')[0]!.trim().toLowerCase();
+-  if (type !== 'application/json') return refuse(415, STRINGS.jsonOnly);
++  if (!(request.headers['content-type'] ?? '').startsWith('application/json')) return refuse(415, STRINGS.jsonOnly);
+   if (Number(request.headers['content-length'] ?? 0) > MAX_BODY) return tooLarge();
+   return undefined;
+ }

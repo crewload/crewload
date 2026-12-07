@@ -1,0 +1,22 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..72ff1fa 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -210,8 +210,6 @@ export async function listenFirstFree(
+ export async function serve({ notify, writes = {} }: { notify: boolean; writes?: Readonly<Record<string, WriteRoute>> } = { notify: true }): Promise<{ serving: number } | { running: number } | undefined> {
+   const server = createServer();
+   const id = instanceId();
+-  const port = await listenFirstFree(server, FIRST_PORT, LAST_PORT, (p) => askWhoami(p, id));
+-  if (typeof port !== 'number') return port;
+   const clients = new Set<ServerResponse>();
+   const watch = startWatching({
+     read: readClaudeSessions,
+@@ -221,6 +219,8 @@ export async function serve({ notify, writes = {} }: { notify: boolean; writes?:
+     },
+     ...(notify ? { notify: (row) => sendNotification({ platform: process.platform, project: row.project }) } : {}),
+   });
++  const port = await listenFirstFree(server, FIRST_PORT, LAST_PORT, (p) => askWhoami(p, id));
++  if (typeof port !== 'number') return port;
+   // Attached in the same turn as the bind resolved: no request can arrive in between.
+   server.on('request', handler(port, clients, watch, newToken(), writes, id));
+   return { serving: port };

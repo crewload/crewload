@@ -1,0 +1,13 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..024471d 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -51,7 +51,7 @@ export function askWhoami(port: number, id: string): Promise<boolean> {
+     };
+     const request = httpRequest({ host: '127.0.0.1', port, path: WHOAMI_PATH, agent: false }, (response) => {
+       const type = String(response.headers['content-type'] ?? '').split(';')[0]!.trim().toLowerCase();
+-      if (response.statusCode !== 200 || type !== 'application/json') return finish(false);
++      if (type !== 'application/json') return finish(false);
+       const chunks: Buffer[] = [];
+       let size = 0;
+       response.on('data', (chunk: Buffer) => {

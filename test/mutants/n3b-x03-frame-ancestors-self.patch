@@ -1,0 +1,13 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..9b20d51 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -148,7 +148,7 @@ function handler(port: number, clients: Set<ServerResponse>, watch: Watch, token
+     if (target === WHOAMI_PATH) return answer(response, 200, { 'content-type': 'application/json', 'x-content-type-options': 'nosniff' }, whoamiBody(id));
+     if (!PAGES.has(target)) return answer(response, 404);
+     // No site may frame the page (D11, OWASP Clickjacking): in a frame it is our own origin with its token.
+-    answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff', 'content-security-policy': "frame-ancestors 'none'", 'x-frame-options': 'DENY' }, renderPage(watch.snapshot(), port, token));
++    answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff', 'content-security-policy': "frame-ancestors 'self'", 'x-frame-options': 'DENY' }, renderPage(watch.snapshot(), port, token));
+   };
+ }
+ 
