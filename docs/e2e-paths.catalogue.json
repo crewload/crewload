@@ -610,7 +610,7 @@
   },
   {
     "id": "server-host-guard",
-    "path": "A request whose Host is not this server (DNS rebinding) is answered 403 with an empty body on every path",
+    "path": "A request whose Host is not this server (DNS rebinding, a forwarded port under another name, an empty or missing Host) is answered 403 with one line that names the two addresses, on every path",
     "input": "data",
     "state": "server",
     "tag": "@path:server-host-guard",
@@ -618,7 +618,8 @@
     "paid": false,
     "touches": [
       "src/server.ts",
-      "test/server.test.ts"
+      "test/server.test.ts",
+      "src/strings.ts"
     ]
   },
   {
@@ -652,7 +653,7 @@
   },
   {
     "id": "server-port-fallback",
-    "path": "Port 4760 is held by another program: crewload takes the next free port up to 4770 and never sits on top of the other program",
+    "path": "Port 4760 is held by another program (not a crewload of this home): crewload takes the next free port up to 4770 and never sits on top of the other program",
     "input": "data",
     "state": "server",
     "tag": "@path:server-port-fallback",
@@ -1040,6 +1041,42 @@
       "src/panel.ts",
       "e2e/page-map.spec.ts",
       "e2e/server.ts"
+    ]
+  },
+  {
+    "id": "local-write-guard",
+    "path": "A write to the local server (a route of the write table) is taken only from the radar's own page: POST, Host 127.0.0.1:<port> or localhost:<port>, Origin exactly http://127.0.0.1:<port> or http://localhost:<port>, the launch token of the page's <meta name=\"crewload-token\"> in X-Crewload-Token, Content-Type application/json, a body of at most 4096 bytes that is JSON; anything else is refused (403 with one line, 405 for another method, 415 for another type, 413 with one line and a closed connection for a body over 4096 bytes, 400 for a body that is not JSON) and the target file is unchanged; the page itself is never shown inside a frame of another site (Content-Security-Policy frame-ancestors 'none', X-Frame-Options DENY)",
+    "input": "data",
+    "state": "server",
+    "tag": "@path:local-write-guard",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/server/guard.ts",
+      "src/server.ts",
+      "src/panel.ts",
+      "src/strings.ts",
+      "packages/kit/src/index.ts",
+      "test/fixtures/serve-write.mjs",
+      "test/guard.test.ts",
+      "e2e/write-guard.spec.ts"
+    ]
+  },
+  {
+    "id": "second-instance",
+    "path": "Developer runs `crewload` while a crewload of the same home already serves on a port of the range: the address of the first is printed on stdout, exit 0, no second server listens; a port held by any other program (another JSON, HTML, an error status, a reset, silence) or by a crewload of another home is skipped",
+    "input": "cli",
+    "state": "server",
+    "tag": "@path:second-instance",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/server.ts",
+      "src/cli.ts",
+      "src/strings.ts",
+      "test/fixtures/listen-witness.mjs",
+      "test/guard.test.ts",
+      "e2e/second-instance.spec.ts"
     ]
   }
 ]

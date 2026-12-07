@@ -1,6 +1,7 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { binPath, root, tempDir, URL_LINE } from '../test/helpers.js';
 
 // The stand of the e2e specs of the notification (card N3, slice b). Unlike `startServer` of test/helpers.ts it does NOT
@@ -22,6 +23,14 @@ export interface StandOptions {
   env?: NodeJS.ProcessEnv;
   sessions?: unknown[]; // the answer of the stand-in of `claude agents --json --all`; default: no session
   source?: Source; // how the stand-in answers from the first poll; default: `ok`
+  entry?: string; // the file node runs; default: the CLI of the package (card N3b: the stand-in write route test/fixtures/serve-write.mjs)
+  home?: string; // HOME of the process; given, it is neither made nor removed here: the spec owns it (card N3b, two runs on one HOME)
+  preload?: string[]; // files loaded with `--import` before the entry (the witness of listen); the e2e stand has no network guard
+}
+
+// The arguments of node for one run of the stand: the preloaded files, the entry, the arguments of the spec.
+function argv(options: StandOptions): string[] {
+  return [...(options.preload ?? []).flatMap((file) => ['--import', pathToFileURL(file).href]), options.entry ?? binPath(), ...(options.args ?? [])];
 }
 
 interface Prepared {
@@ -46,12 +55,12 @@ function lines(file: string): string[] {
   }
 }
 
-function prepare({ notifier = 'ok', env = {}, sessions = [], source = 'ok' }: StandOptions): Prepared {
+function prepare({ notifier = 'ok', env = {}, sessions = [], source = 'ok', home: given }: StandOptions): Prepared {
   const dir = tempDir();
   const bin = join(dir, 'bin');
-  const home = join(dir, 'home');
+  const home = given ?? join(dir, 'home');
   mkdirSync(bin);
-  mkdirSync(home);
+  if (given === undefined) mkdirSync(home);
   const answerFile = join(dir, 'answer.json');
   const claudeLog = join(dir, 'claude-calls.jsonl');
   const notifyLog = join(dir, 'notify-calls.jsonl');
@@ -102,7 +111,7 @@ export function runOnce(options: StandOptions & { timeoutMs?: number }): { statu
   const stand = prepare(options);
   try {
     const started = Date.now();
-    const run = spawnSync(process.execPath, [binPath(), ...(options.args ?? [])], { encoding: 'utf8', env: stand.env, timeout: options.timeoutMs ?? 20_000, killSignal: 'SIGKILL' });
+    const run = spawnSync(process.execPath, argv(options), { encoding: 'utf8', env: stand.env, timeout: options.timeoutMs ?? 20_000, killSignal: 'SIGKILL' });
     return { status: run.status, stdout: run.stdout, stderr: run.stderr, notifications: lines(stand.notifyLog).map((l) => JSON.parse(l) as string[]), elapsedMs: Date.now() - started };
   } finally {
     rmSync(stand.dir, { recursive: true, force: true });
@@ -131,7 +140,7 @@ export interface Stand {
 
 export async function startStand(options: StandOptions = {}): Promise<Stand> {
   const stand = prepare(options);
-  const child: ChildProcess = spawn(process.execPath, [binPath(), ...(options.args ?? [])], { stdio: ['ignore', 'pipe', 'pipe'], env: stand.env });
+  const child: ChildProcess = spawn(process.execPath, argv(options), { stdio: ['ignore', 'pipe', 'pipe'], env: stand.env });
   let stdout = '';
   let stderr = '';
   child.stdout!.on('data', (c) => (stdout += String(c)));
@@ -154,6 +163,11 @@ export async function startStand(options: StandOptions = {}): Promise<Stand> {
         clearTimeout(limit);
         resolve(Number(found[1]));
       }
+    });
+    // A process that ended before its address line (a second instance, a crash) fails the stand at once, not after 10 s.
+    child.on('close', (status, signal) => {
+      clearTimeout(limit);
+      reject(new Error(`the process ended before it printed an address (status ${String(status)}, signal ${String(signal)})\nstdout:\n${stdout}\nstderr:\n${stderr}`));
     });
   }).catch(async (error: unknown) => {
     await stop();

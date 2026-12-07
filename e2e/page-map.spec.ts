@@ -47,7 +47,8 @@ for (const [width, height, tag] of [[1440, 900, '@path:page-default'], [390, 844
       test.setTimeout(60_000);
       // The first port of the product is taken before it starts, so the port it prints is not the first one: a header with a literal port shows the wrong one.
       // A neighbour's stand may hold the port already (two workers): the port is taken either way.
-      held = createServer();
+      // The holder answers nothing (the whoami of N3b meets silence: a foreign port) but reads what it is sent, or its close waits for the socket (decision Q-2 of N3b).
+      held = createServer((socket) => socket.resume());
       const ours = await new Promise<boolean>((resolve, reject) => {
         held!.once('error', (error: Error) => ((error as NodeJS.ErrnoException).code === 'EADDRINUSE' ? resolve(false) : reject(error)));
         held!.listen(FIRST_PORT, '127.0.0.1', () => resolve(true));
