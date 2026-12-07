@@ -82,10 +82,23 @@
   },
   {
     "id": "cli-sessions-bad-output",
-    "path": "Developer runs `crewload sessions` and `claude agents --json --all` answers with something that is not a list of sessions (or fails, or answers above the ceiling): one line `crewload: source-error-claude: bad-output` on stderr, exit 1",
+    "path": "Developer runs `crewload sessions` and `claude agents --json --all` exits 0 and answers with something that is not a list of sessions: one line `crewload: source-error-claude: bad-output` on stderr, exit 1",
     "input": "cli",
     "state": "claude-bad-output",
     "tag": "@path:cli-sessions-bad-output",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/cli.ts",
+      "src/sources/claude.ts"
+    ]
+  },
+  {
+    "id": "cli-sessions-stopped",
+    "path": "Developer runs `crewload sessions` and `claude agents --json --all` stops before it gives an answer (exits with an error other than an old version, is killed by a signal, or answers above the ceiling): one line `crewload: source-error-claude: stopped` on stderr, exit 1",
+    "input": "cli",
+    "state": "claude-stopped",
+    "tag": "@path:cli-sessions-stopped",
     "status": "covered",
     "paid": false,
     "touches": [

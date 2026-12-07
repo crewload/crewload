@@ -361,8 +361,8 @@ describe('check:paths (S13)', () => {
     });
   }
 
-  // S43: the five states of the source of Claude Code are known to the guard; a typo is refused.
-  for (const state of ['claude-ok', 'claude-not-found', 'claude-version-too-old', 'claude-bad-output', 'claude-timeout']) {
+  // S43: the six states of the source of Claude Code are known to the guard; a typo is refused.
+  for (const state of ['claude-ok', 'claude-not-found', 'claude-version-too-old', 'claude-bad-output', 'claude-timeout', 'claude-stopped']) {
     it(`S43 accepts the state ${state}`, () => {
       const result = node('check-path-coverage.mjs', pathsTree([{ ...row, state }], { 'test/a.test.ts': goodTest }));
       expect(result.status).toBe(0);

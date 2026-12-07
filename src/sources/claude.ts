@@ -2,7 +2,9 @@
 import { spawn } from 'node:child_process';
 import type { Session, SessionState, WaitReason } from '../model.js';
 
-export type SourceReason = 'not-found' | 'timeout' | 'version-too-old' | 'bad-output';
+// `stopped`: the program did not finish its answer (a signal, an error code that is not an old version, an answer above the ceiling, a start that failed).
+// `bad-output`: the program finished with code 0 and the answer is not a list of sessions.
+export type SourceReason = 'not-found' | 'timeout' | 'version-too-old' | 'bad-output' | 'stopped';
 export type SourceResult = { ok: true; sessions: Session[] } | { ok: false; reason: SourceReason };
 
 // `status` describes the live process, `state` the life cycle of a background session.
@@ -130,10 +132,10 @@ export function readClaudeSessions(): Promise<SourceResult> {
     // of the child may hold them open). `last`: no more waiting, decide on what is read.
     function judge(last: boolean): void {
       if (settled || !exited) return;
-      if (exitCode === null) return finish({ ok: false, reason: 'bad-output' });
+      if (exitCode === null) return finish({ ok: false, reason: 'stopped' });
       if (exitCode !== 0) {
         if (!last && !closed) return; // the stderr may still be on its way
-        return finish({ ok: false, reason: oldVersion ? 'version-too-old' : 'bad-output' });
+        return finish({ ok: false, reason: oldVersion ? 'version-too-old' : 'stopped' });
       }
       let parsed: unknown;
       try {
@@ -152,14 +154,14 @@ export function readClaudeSessions(): Promise<SourceResult> {
     }, TIMEOUT_MS);
 
     child.on('error', (error: NodeJS.ErrnoException) => {
-      finish({ ok: false, reason: error.code === 'ENOENT' || error.code === 'EACCES' ? 'not-found' : 'bad-output' });
+      finish({ ok: false, reason: error.code === 'ENOENT' || error.code === 'EACCES' ? 'not-found' : 'stopped' });
     });
     child.stdout.on('data', (chunk: Buffer) => {
       if (settled) return;
       size += chunk.length;
       if (size > MAX_OUTPUT_BYTES) {
         child.kill('SIGKILL');
-        return finish({ ok: false, reason: 'bad-output' });
+        return finish({ ok: false, reason: 'stopped' });
       }
       chunks.push(chunk);
       judge(false);

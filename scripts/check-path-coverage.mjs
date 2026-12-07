@@ -19,6 +19,7 @@ export const STATES = [
   'claude-version-too-old',
   'claude-bad-output',
   'claude-timeout',
+  'claude-stopped',
   'server',
   'map-default',
   'map-branch-window',

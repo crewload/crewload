@@ -8,7 +8,7 @@ import { POLL_MS, afterNotify, startMemory, startWatching, step, type Row, type 
 
 const T0 = 1_700_000_000_000;
 const ok = (...sessions: Session[]): SourceResult => ({ ok: true, sessions });
-const fail = (reason: 'not-found' | 'timeout' | 'bad-output' = 'timeout'): SourceResult => ({ ok: false, reason });
+const fail = (reason: 'not-found' | 'timeout' | 'bad-output' | 'stopped' = 'timeout'): SourceResult => ({ ok: false, reason });
 function session(id: string, state: SessionState, extra: Partial<Session> = {}): Session {
   return { provider: 'claude-code', id, state, project: id, ...extra };
 }
@@ -213,6 +213,14 @@ describe('T1 the schedule', () => {
     expect(read).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(read).toHaveBeenCalledTimes(2);
+    watch.stop();
+  });
+
+  it('a read that throws is a source that stopped, not an answer in a format nobody understands', async () => {
+    const published: Snapshot[] = [];
+    const watch = startWatching({ read: () => Promise.reject(new Error('boom')), publish: (snapshot) => published.push(snapshot) });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(published.map((snapshot) => snapshot.source)).toEqual(['stopped']);
     watch.stop();
   });
 

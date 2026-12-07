@@ -390,8 +390,8 @@ describe('sessions: a claude that does not know the command', () => {
     });
   }
 
-  it('S29 `unknown option` only in stdout (exit 1) is not a version problem -> bad-output', () => {
-    sourceError(runCli(binPath(), ['sessions'], { stub: { stdout: "error: unknown option '--all'\n", exit: 1 } }), 'bad-output');
+  it('S29 `unknown option` only in stdout (exit 1) is not a version problem -> stopped', () => {
+    sourceError(runCli(binPath(), ['sessions'], { stub: { stdout: "error: unknown option '--all'\n", exit: 1 } }), 'stopped');
   });
 
   it('S29 exit 0 with `unknown option` in stderr and a valid answer is a normal answer', () => {
@@ -410,12 +410,9 @@ describe('sessions: an answer that is not a list of sessions', () => {
     ['a number', { stdout: '42' }],
     ['an empty answer', { stdout: '' }],
     ['a banner line before the JSON', { stdout: 'Claude Code banner\n[]' }],
-    ['exit 1 without `unknown option`', { stdout: '[]', stderr: 'boom\n', exit: 1 }],
-    ['a child that kills itself', { mode: 'selfkill' }],
     ['an array of numbers', { stdout: '[1,2,3]' }],
     ['an array of nulls', { stdout: '[null]' }],
     ['an array of arrays', { stdout: '[[],[]]' }],
-    ['an answer of 24 MiB (above the ceiling)', { mode: 'flood' }],
   ];
   for (const [label, stub] of BAD) {
     it(`S30 @path:cli-sessions-bad-output: ${label} -> bad-output`, () => {
@@ -435,6 +432,20 @@ describe('sessions: an answer that is not a list of sessions', () => {
     expect(run.status, describeRun(run)).toBe(0);
     expect((JSON.parse(run.stdout) as Row[]).map((r) => r.state)).toEqual(['unknown', 'idle']);
   });
+});
+
+describe('sessions: a claude that stops before it gives an answer', () => {
+  // The words the page shows differ: "stopped before it finished" is not "answered in a format Crewload doesn't understand" (card N3, F1 and the answer of 06.12).
+  const STOPPED: [string, StubOptions][] = [
+    ['exit 1 without `unknown option`', { stdout: '[]', stderr: 'boom\n', exit: 1 }],
+    ['a child that kills itself', { mode: 'selfkill' }],
+    ['an answer of 24 MiB (above the ceiling)', { mode: 'flood' }],
+  ];
+  for (const [label, stub] of STOPPED) {
+    it(`S30b @path:cli-sessions-stopped: ${label} -> stopped`, () => {
+      sourceError(runCli(binPath(), ['sessions'], { stub }), 'stopped');
+    });
+  }
 });
 
 describe('sessions: a child that does not answer', () => {

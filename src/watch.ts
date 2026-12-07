@@ -135,7 +135,7 @@ export function startWatching(options: WatchOptions): Watch {
     try {
       answer = await read();
     } catch {
-      answer = { ok: false, reason: 'bad-output' };
+      answer = { ok: false, reason: 'stopped' };
     }
     if (stopped) return;
     const moved = step(memory, answer, clock(), notify !== undefined);
