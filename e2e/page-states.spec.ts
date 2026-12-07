@@ -76,7 +76,9 @@ test('PG-2: the page open on a machine with no session draws the map without a r
   await expect(page.locator(SELECTORS.root), 'one map on the page').toHaveCount(1);
   await expect(page.locator(SELECTORS.tip), 'one tip, on the new map').toHaveCount(1);
   await expect(page.locator('.cl-zoomout'), 'one button «Whole map», on the new map').toHaveCount(1);
-  await page.locator(SELECTORS.wideSvg).locator(SELECTORS.leaf).first().hover();
+  const leaf = page.locator(SELECTORS.wideSvg).locator(SELECTORS.leaf).first();
+  await expect(leaf.locator('.orb'), 'the leaf has no ring that circles it: its box stands still for the hover (Q-6)').toHaveCount(0);
+  await leaf.hover();
   await expect(page.locator(SELECTORS.tip), 'the pointer on a leaf shows a tip').toBeVisible();
   expect(errors, 'no error in the scripts of the page').toEqual([]);
 });

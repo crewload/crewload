@@ -108,7 +108,9 @@ test('L2: a change of the data draws the new map without a reload, with one tip 
   await expect(page.locator(SELECTORS.root), 'one map on the page').toHaveCount(1);
   await expect(page.locator(SELECTORS.tip), 'one tip, on the new map').toHaveCount(1);
   await expect(page.locator('.cl-zoomout'), 'one button «Whole map», on the new map').toHaveCount(1);
-  await page.locator(SELECTORS.wideSvg).locator(SELECTORS.leaf).first().hover();
+  const leaf = page.locator(SELECTORS.wideSvg).locator(SELECTORS.leaf).first();
+  await expect(leaf.locator('.orb'), 'the leaf has no ring that circles it: its box stands still for the hover (Q-6)').toHaveCount(0);
+  await leaf.hover();
   await expect(page.locator(SELECTORS.tip), 'the pointer on a leaf of the new map shows a tip').toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator(SELECTORS.tip), 'Escape hides the tip of the new map').toBeHidden();

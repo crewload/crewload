@@ -216,6 +216,7 @@ async function expectLeafAndItsTwigsLit(page: Page, lit: Lit, branchId: string):
 // would test the script against a pointer that never moves again, which no hand does.
 async function hoverLeafOfBranch(page: Page, branchId: string): Promise<void> {
   const leaf = page.locator(SELECTORS.wideBranch(branchId)).locator(SELECTORS.leaf).first();
+  await expect(leaf.locator('.orb'), 'the leaf has no ring that circles it: its box stands still for the hover (Q-6)').toHaveCount(0);
   await leaf.hover();
   await expect(page.locator(SELECTORS.tip), 'the branch the pointer came to shows its own tip once it has opened').toBeVisible();
   await leaf.hover();

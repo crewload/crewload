@@ -1,0 +1,11 @@
+--- a/packages/map/src/interact.ts
++++ b/packages/map/src/interact.ts
+@@ -87,7 +87,7 @@
+   function raise(br){var par=br.parentNode,after=[],n=br.nextElementSibling;while(n){after.push(n);n=n.nextElementSibling;}after.forEach(function(x){par.insertBefore(x,br);});S.raised={br:br,after:after};}
+   function unraise(){if(!S.raised)return;var r=S.raised,par=r.br.parentNode;r.after.forEach(function(x){par.appendChild(x);});S.raised=null;}
+   /* wide picture: the cluster opens around its node so neighbouring leaves are >= 24.8 px apart; kept inside the picture, a bridge keeps it on its thread */
+-  function openBr(br,byPointer){var svg=svgOf(br);if(compact(svg))return;var md=+br.getAttribute('data-md')||1e3,K=Math.max(1,Math.min(2.4,24.8/(md*ctmA(svg))));
++  function openBr(br,byPointer){var svg=svgOf(br);if(compact(svg))return;var md=+br.getAttribute('data-md')||1e3,K=Math.max(1.5,Math.min(2.4,24.8/(md*ctmA(svg))));
+     var bb=nums(br.getAttribute('data-bb')),hx=+br.getAttribute('data-hx'),hy=+br.getAttribute('data-hy'),vb=svg.viewBox.baseVal,m=6;
+     var s=function(v,c){return c+K*(v-c);},x0=s(bb[0],hx),y0=s(bb[1],hy),x1=s(bb[2],hx),y1=s(bb[3],hy),dx=0,dy=0;
+     if(x0<vb.x+m)dx=vb.x+m-x0;else if(x1>vb.x+vb.width-m)dx=vb.x+vb.width-m-x1;

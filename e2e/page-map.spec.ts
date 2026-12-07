@@ -123,13 +123,17 @@ test('PG-6 @path:page-many: eight folders, one of six sessions: its branch shows
   expect(scroll.width, 'no sideways scroll at 390').toBeLessThanOrEqual(scroll.client);
 });
 
+// The scene of PG-7 and PG-9: six folders, a working session in each, named to break a tip or a tag.
+// `x%7Cy` holds what the encoding writes for `|`, `%257C` what it writes for `%7C`: a `%` left as it is or a part decoded twice shows another name (Q-5).
+const TIP_NAMES = ['<img src=x onerror=window.__x=1>', 'a\n\nevent: x\ndata: 1', 'a"b\'c&amp;', 'a|Working|zzz', 'x%7Cy', '%257C'];
+
 test('PG-7: a name that holds the separator of a tip or a tag shows whole in the tip of its branch, and the tip of a leaf is three lines: the kind of agent, the state, the name whole', async ({ page }) => {
   test.setTimeout(90_000);
-  // The words of the tips are the subject here, not the motion: under reduce a branch is at its final size at once, so a leaf does not move
-  // from under the pointer (S2d of map-behaviour); with motion the leaf of the sixth branch never stood still for the hover.
+  // The words of the tips are the subject here, not the motion. With motion a ring circles every working leaf inside the group of the leaf
+  // (`.orb`, `cl-orbit`), so the box of the leaf changes on almost every frame and Playwright's "stable" (the same box on two frames running)
+  // is met only by chance; under reduce the ring is not drawn. The disc a hand aims at stands still: PG-9 (Q-6).
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  // `x%7Cy` holds what the encoding writes for `|`, `%257C` what it writes for `%7C`: a `%` left as it is or a part decoded twice shows another name (Q-5).
-  const names = ['<img src=x onerror=window.__x=1>', 'a\n\nevent: x\ndata: 1', 'a"b\'c&amp;', 'a|Working|zzz', 'x%7Cy', '%257C'];
+  const names = TIP_NAMES;
   await open(page, { sessions: names.map((name, i) => agent(name, 'busy', i + 1)) });
   const wide = picture(page, 1440);
   await expect(wide.locator(SELECTORS.hub)).toHaveCount(names.length, { timeout: POLL });
@@ -155,6 +159,60 @@ test('PG-7: a name that holds the separator of a tip or a tag shows whole in the
   }
   await expect(page.locator('img'), 'no name became a tag').toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { __x?: number }).__x), 'no name ran').toBeUndefined();
+});
+
+// What a frame shows of a leaf: the box of the disc a hand aims at, the `transform` of its branch, whether the tip is shown and whether the leaf is lit.
+type Frame = { hit: string; transform: string | null; tipShown: boolean; lit: boolean };
+const framesOf = (leaf: Locator, count: number): Promise<Frame[]> =>
+  leaf.evaluate(
+    (lf, [n, tipSelector]) =>
+      new Promise<Frame[]>((resolve) => {
+        const out: Frame[] = [];
+        const step = (): void => {
+          const r = lf.querySelector('.lhit')!.getBoundingClientRect();
+          const tip = document.querySelector<HTMLElement>(tipSelector);
+          out.push({ hit: `${r.x},${r.y},${r.width},${r.height}`, transform: lf.closest('[data-cl-branch]')!.getAttribute('transform'), tipShown: tip !== null && !tip.hidden, lit: lf.classList.contains('on') });
+          if (out.length === n) resolve(out);
+          else requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+    [count, SELECTORS.tip] as const,
+  );
+
+test('PG-9 @path:page-leaf-pointer-motion: with motion on, a ring circling every leaf, a person\'s pointer brought to the still disc of a leaf gets the tip of that leaf, and the leaf stays lit under the pointer', async ({ page }) => {
+  test.setTimeout(90_000);
+  // The subject is a hand, not Playwright's `hover()`: no check of "stable" and no `force`; the tip of the leaf proves the pointer hit it (Q-6).
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await open(page, { sessions: TIP_NAMES.map((name, i) => agent(name, 'busy', i + 1)) });
+  await page.mouse.move(1, 1);
+  const wide = picture(page, 1440);
+  await expect(wide.locator(SELECTORS.hub)).toHaveCount(TIP_NAMES.length, { timeout: POLL });
+  const tip = page.locator(SELECTORS.tip);
+  const head = (): Promise<string | null> => tip.locator(SELECTORS.tipHead).evaluate((b) => b.textContent);
+  const lines = (): Promise<(string | null)[]> => tip.locator(SELECTORS.tipLines).evaluateAll((els) => els.map((e) => e.textContent));
+  for (const name of TIP_NAMES) {
+    const orb = (await branch(wide, name)).locator(SELECTORS.leaf).locator('.orb');
+    await expect(orb, `a ring belongs to the leaf under ${JSON.stringify(name)}: the worst case`).toHaveCount(1);
+    expect(await orb.evaluate((el) => getComputedStyle(el).display), `the ring of the leaf under ${JSON.stringify(name)} is drawn`).toBe('inline');
+  }
+  for (const name of TIP_NAMES) {
+    await page.mouse.move(1, 1);
+    await expect(tip, 'the tip goes when the pointer leaves the map').toBeHidden();
+    // The leaf by its own id: the pointer raises its branch (the groups after it move before it), so `g.br` at an index names another branch then.
+    const id = await (await branch(wide, name)).locator(SELECTORS.leaf).getAttribute('data-lf');
+    const leaf = wide.locator(`${SELECTORS.leaf}[data-lf="${id}"]`);
+    const before = await framesOf(leaf, 30);
+    expect(new Set(before.map((f) => f.hit)).size, `the disc of the leaf under ${JSON.stringify(name)} stands still 30 frames running`).toBe(1);
+    const [x, y, w, h] = (before[0]?.hit ?? '').split(',').map(Number) as [number, number, number, number];
+    await page.mouse.move(x + w / 2, y + h / 2);
+    await expect.poll(head, `the pointer on the disc of the leaf under ${JSON.stringify(name)} shows the tip of the leaf: the kind of agent`).toBe(STRINGS.provider);
+    expect(await lines(), `then the word of its state and the name of its folder, whole`).toEqual([STRINGS.stateWord.working, name]);
+    const after = await framesOf(leaf, 60);
+    expect(after.every((f) => f.tipShown), `the tip of the leaf under ${JSON.stringify(name)} stays 60 frames`).toBe(true);
+    expect(after.every((f) => f.lit), `the leaf under ${JSON.stringify(name)} stays lit 60 frames`).toBe(true);
+    expect([...new Set(after.map((f) => f.transform))], `the branch of ${JSON.stringify(name)} keeps its place under the pointer: the one transform it had before`).toEqual([before[0]?.transform ?? null]);
+  }
 });
 
 // PG-8: each state of the page is first shown to be itself, then read whole: the text a person sees and every `aria-label`, `data-tip`, `title`.

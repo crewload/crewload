@@ -1,0 +1,10 @@
+--- a/packages/map/src/art.ts
++++ b/packages/map/src/art.ts
+@@ -219,6 +219,7 @@
+   .cl-art.breathe .sun-h{animation:cl-breathe 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+   .cl-art .pulse{animation:cl-pulse 2.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+   .cl-art .orb{display:inline;animation:cl-orbit 4.4s linear infinite;transform-box:fill-box;transform-origin:center}
++  .cl-art .lhit{animation:cl-orbit 4.4s linear infinite;transform-box:fill-box;transform-origin:center}
+   .cl-art .glint{display:inline;animation:cl-glint 4.6s cubic-bezier(.45,0,.55,1) infinite}
+   .cl-art .haze,.cl-art .pool,.cl-art .ptl,.cl-art .shd,.cl-art .glows,.cl-art .orb,.cl-art .lit-thr,.cl-art .lit-thr-g{transition:opacity .28s ease}
+   .cl-ltip{transition:opacity .14s ease}

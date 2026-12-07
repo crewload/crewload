@@ -28,6 +28,7 @@ export const STATES = [
   'map-loading',
   'map-compact',
   'map-reduced-motion',
+  'map-motion-on',
   'map-depth-5',
   'map-depth-8',
   'map-queue',

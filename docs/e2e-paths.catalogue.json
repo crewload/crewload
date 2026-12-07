@@ -1024,5 +1024,22 @@
       "e2e/page-map.spec.ts",
       "e2e/server.ts"
     ]
+  },
+  {
+    "id": "page-leaf-pointer-motion",
+    "path": "Developer with motion on (no reduced motion) brings the pointer to a leaf of the map while a ring circles every working leaf: the disc the hand aims at stands still, the pointer on it gets the tip of that leaf (the kind of agent, the word of the state, the name of the folder whole), and for the next 60 frames the tip stays, the leaf stays lit and its branch keeps its place under the pointer",
+    "input": "pointer",
+    "state": "map-motion-on",
+    "tag": "@path:page-leaf-pointer-motion",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "packages/map/src/art.ts",
+      "packages/map/src/interact.ts",
+      "packages/map/src/layers.ts",
+      "src/panel.ts",
+      "e2e/page-map.spec.ts",
+      "e2e/server.ts"
+    ]
   }
 ]
