@@ -11,6 +11,10 @@ import { binPath, root, tempDir, URL_LINE } from '../test/helpers.js';
 
 export type Notifier = 'ok' | 'fail' | 'hang' | 'none';
 
+// How the stand-in of `claude` answers: `ok` prints the answer file; every other mode is one reason of a source that failed
+// (`not-found`: the program is gone from PATH).
+export type Source = 'ok' | 'not-found' | 'timeout' | 'version-too-old' | 'bad-output' | 'stopped';
+
 export interface StandOptions {
   notifier?: Notifier;
   args?: string[];
@@ -26,6 +30,8 @@ interface Prepared {
   notifyLog: string;
   /** Rewrites the stand-in of the notification program: the next call of the product meets the new mode. */
   setNotifier(mode: Notifier): void;
+  /** Rewrites the stand-in of `claude`: the next poll of the product meets the new mode. */
+  setSource(mode: Source): void;
 }
 
 function lines(file: string): string[] {
@@ -46,12 +52,29 @@ function prepare({ notifier = 'ok', env = {}, sessions = [] }: StandOptions): Pr
   const claudeLog = join(dir, 'claude-calls.jsonl');
   const notifyLog = join(dir, 'notify-calls.jsonl');
   writeFileSync(answerFile, JSON.stringify(sessions));
-  writeFileSync(join(dir, 'stub.json'), JSON.stringify({ fixture: answerFile, argvLog: claudeLog }));
   const wrap = (name: string, file: string, exports: string): void => {
     writeFileSync(join(bin, name), `#!/bin/sh\n${exports}exec '${process.execPath}' '${join(root, 'test', 'fixtures', file)}' "$@"\n`);
     chmodSync(join(bin, name), 0o755);
   };
-  wrap('claude', 'claude-stub.mjs', `export STUB_CONFIG='${join(dir, 'stub.json')}'\n`);
+  // The modes of test/fixtures/claude-stub.mjs that make each reason (src/sources/claude.ts): `hang` outlives the 5 s of the product, an
+  // error code with `unknown option` on stderr is an old version, a valid JSON that is not a list is an answer nobody understands, a
+  // signal is a source that stopped. Only `ok` names the answer file: the stub prefers it to `stdout`.
+  const stubs: Record<Exclude<Source, 'not-found'>, Record<string, unknown>> = {
+    ok: { fixture: answerFile },
+    timeout: { mode: 'hang' },
+    'version-too-old': { stdout: '', stderr: 'error: unknown option --json\n', exit: 1 },
+    'bad-output': { stdout: '{"sessions":[]}' },
+    stopped: { mode: 'selfkill' },
+  };
+  const setSource = (mode: Source): void => {
+    if (mode === 'not-found') {
+      rmSync(join(bin, 'claude'), { force: true });
+    } else {
+      writeFileSync(join(dir, 'stub.json'), JSON.stringify({ ...stubs[mode], argvLog: claudeLog }));
+      wrap('claude', 'claude-stub.mjs', `export STUB_CONFIG='${join(dir, 'stub.json')}'\n`);
+    }
+  };
+  setSource('ok');
   const setNotifier = (mode: Notifier): void => {
     if (mode === 'none') rmSync(join(bin, 'notify-send'), { force: true });
     else wrap('notify-send', 'notify-shim.mjs', `export NOTIFY_LOG='${notifyLog}'\nexport NOTIFY_MODE='${mode}'\n`);
@@ -63,6 +86,7 @@ function prepare({ notifier = 'ok', env = {}, sessions = [] }: StandOptions): Pr
     claudeLog,
     notifyLog,
     setNotifier,
+    setSource,
     env: { ...process.env, PATH: bin, HOME: home, XDG_CONFIG_HOME: join(home, '.config'), CREWLOAD_NOTIFY: undefined, ...env },
   };
 }
@@ -86,6 +110,8 @@ export interface Stand {
   setSessions(sessions: unknown[]): void;
   /** Switches the stand-in of the notification program (`none`: the program is gone from PATH). */
   setNotifier(mode: Notifier): void;
+  /** Switches the stand-in of `claude` to the mode (`not-found`: the program is gone from PATH). */
+  setSource(mode: Source): void;
   /** How many times the product asked the source. */
   calls(): number;
   /** The argument lists the notifier was started with, in order. */
@@ -137,6 +163,7 @@ export async function startStand(options: StandOptions = {}): Promise<Stand> {
     pid: child.pid!,
     setSessions: (sessions) => writeFileSync(stand.answerFile, JSON.stringify(sessions)),
     setNotifier: stand.setNotifier,
+    setSource: stand.setSource,
     calls: () => lines(stand.claudeLog).length,
     notifyLog: () => lines(stand.notifyLog).map((l) => JSON.parse(l) as string[]),
     stdout: () => stdout,

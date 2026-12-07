@@ -721,5 +721,129 @@
       "e2e/notify.spec.ts",
       "e2e/server.ts"
     ]
+  },
+  {
+    "id": "page-source-not-found",
+    "path": "Developer has the page of this machine open and `claude` is not on PATH: without a reload the error banner comes above the map with the title and the description of `not-found` and a \"Reload\" button; the page drawn afresh shows the map of the last good answer under the banner; a good answer again takes the banner away",
+    "input": "data",
+    "state": "claude-not-found",
+    "tag": "@path:page-source-not-found",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "src/strings.ts",
+      "src/watch.ts",
+      "src/sources/claude.ts",
+      "e2e/page-source.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
+    "id": "page-source-timeout",
+    "path": "Developer has the page of this machine open and `claude agents --json --all` does not answer in 5 s: without a reload the error banner comes above the map with the title and the description of `timeout` and a \"Reload\" button; the page drawn afresh shows the map of the last good answer under the banner; a good answer again takes the banner away",
+    "input": "data",
+    "state": "claude-timeout",
+    "tag": "@path:page-source-timeout",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "src/strings.ts",
+      "src/watch.ts",
+      "src/sources/claude.ts",
+      "e2e/page-source.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
+    "id": "page-source-version-too-old",
+    "path": "Developer has the page of this machine open and `claude agents --json --all` exits with an error and `unknown option` (a Claude Code without the command): without a reload the error banner comes above the map with the title and the description of `version-too-old` and a \"Reload\" button; the page drawn afresh shows the map of the last good answer under the banner; a good answer again takes the banner away",
+    "input": "data",
+    "state": "claude-version-too-old",
+    "tag": "@path:page-source-version-too-old",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "src/strings.ts",
+      "src/watch.ts",
+      "src/sources/claude.ts",
+      "e2e/page-source.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
+    "id": "page-source-bad-output",
+    "path": "Developer has the page of this machine open and `claude agents --json --all` exits 0 with valid JSON that is not a list (the description is followed by the link \"Report this\" to `bugs.url` of package.json): without a reload the error banner comes above the map with the title and the description of `bad-output` and a \"Reload\" button; the page drawn afresh shows the map of the last good answer under the banner; a good answer again takes the banner away",
+    "input": "data",
+    "state": "claude-bad-output",
+    "tag": "@path:page-source-bad-output",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "src/strings.ts",
+      "src/watch.ts",
+      "src/sources/claude.ts",
+      "e2e/page-source.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
+    "id": "page-source-stopped",
+    "path": "Developer has the page of this machine open and `claude agents --json --all` stops before it finishes its answer (a signal, an error that is not an old version): without a reload the error banner comes above the map with the title and the description of `stopped` and a \"Reload\" button; the page drawn afresh shows the map of the last good answer under the banner; a good answer again takes the banner away",
+    "input": "data",
+    "state": "claude-stopped",
+    "tag": "@path:page-source-stopped",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "src/strings.ts",
+      "src/watch.ts",
+      "src/sources/claude.ts",
+      "e2e/page-source.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
+    "id": "page-reload-button",
+    "path": "Developer clicks \"Reload\" in the error banner of the source: the page is loaded again (the banner came and went before without a reload)",
+    "input": "pointer",
+    "state": "claude-not-found",
+    "tag": "@path:page-reload-button",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "e2e/page-source.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
+    "id": "page-unknown-format",
+    "path": "`claude agents --json --all` answers with a session in a state Crewload does not know: without a reload the one link \"Report this\" comes above the map, with no banner, and leads to `bugs.url` of the package.json next to the code (a copy of the package with another `bugs.url` links to its own)",
+    "input": "data",
+    "state": "claude-ok",
+    "tag": "@path:page-unknown-format",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "src/strings.ts",
+      "src/sources/claude.ts",
+      "package.json",
+      "e2e/page-source.spec.ts",
+      "e2e/server.ts",
+      "test/pack-run.test.ts"
+    ]
   }
 ]
