@@ -1,0 +1,30 @@
+{
+  "source": "product",
+  "approved": false,
+  "playwright": {
+    "version": "1.57.0",
+    "image": "mcr.microsoft.com/playwright:v1.57.0-noble"
+  },
+  "shots": [
+    {
+      "name": "default-dark-1440",
+      "file": "default-dark-1440-linux.png",
+      "sha256": "ad057318cf749091c5d3b203954ae7232ad954b47462d38ef2bcf97aa37c1919"
+    },
+    {
+      "name": "default-light-1440",
+      "file": "default-light-1440-linux.png",
+      "sha256": "ff724c39208c72ec6fcedd6545b508e7984af315141f899aa1a570b2430f1ad3"
+    },
+    {
+      "name": "empty-dark-1440",
+      "file": "empty-dark-1440-linux.png",
+      "sha256": "60b55cb36fad354f645b403b45f1591dd16d4c2c83c9ba2361c16e6ef0c11585"
+    },
+    {
+      "name": "empty-light-1440",
+      "file": "empty-light-1440-linux.png",
+      "sha256": "d1adbc31c8cf95c2368400ebad911adf31ecd33195aae82d8235d94dfdfdc0f8"
+    }
+  ]
+}

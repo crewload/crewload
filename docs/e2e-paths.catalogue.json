@@ -970,6 +970,24 @@
     ]
   },
   {
+    "id": "page-snapshot",
+    "path": "Developer opens the page of this machine on a wide screen, with agents in three folders and with no agent at all, in the light and the dark theme: the page looks as its baseline shot in the image of Playwright shows it, up to 2 % of the pixels, the port in the header aside",
+    "input": "data",
+    "state": "map-default",
+    "tag": "@path:page-snapshot",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "src/strings.ts",
+      "packages/map/src/index.ts",
+      "e2e/page-snapshot.spec.ts",
+      "e2e/baselines.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
     "id": "page-compact",
     "path": "Developer opens the same page on a phone (390 px): the compact picture without words named «Map of 4 agent sessions» with a branch for each folder and the list of the folders under it, one column with the panel above the map, the printed port, the faces from the page's own origin, the legend in the colours of the picture; in the light and the dark theme",
     "input": "data",

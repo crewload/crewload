@@ -4,7 +4,17 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import baselines from '../playwright.config.js';
 import mockConfig from '../playwright.mock.config.js';
-import { SNAPSHOT_DIR, SNAPSHOT_PATH_TEMPLATE } from '../e2e/baselines.js';
+import {
+  PRODUCT_BASELINES_DIR,
+  PRODUCT_PROVENANCE_FILE,
+  PRODUCT_SHOTS,
+  PRODUCT_STATES,
+  PRODUCT_WIDTH,
+  SNAPSHOT_DIR,
+  SNAPSHOT_PATH_TEMPLATE,
+  productShotName,
+  type ProductProvenance,
+} from '../e2e/baselines.js';
 import {
   MOCK_BASELINES_DIR,
   MOCK_FILE,
@@ -237,5 +247,45 @@ describe('the config of the shot of the page of the product (G1)', () => {
     expect(productConfig.updateSnapshots).toBe('none');
     expect(productConfig.workers).toBe(1);
     expect(productConfig.webServer).toBeUndefined();
+  });
+});
+
+describe('the baselines of the page of the product (G1)', () => {
+  const product = (): ProductProvenance => JSON.parse(readText(PRODUCT_PROVENANCE_FILE)) as ProductProvenance;
+
+  it('has the provenance of a shot of the product, one shot for every state and theme, and the mark of the founder as a yes or a no', () => {
+    const p = product();
+    expect(p.source).toBe('product');
+    expect(typeof p.approved).toBe('boolean');
+    expect(p.shots.map((s) => s.name)).toEqual([...PRODUCT_SHOTS].sort());
+    expect(PRODUCT_SHOTS).toHaveLength(4);
+  });
+  it('every PNG is the file the provenance names: same sha256, linux only, as wide as the window it was shot in', () => {
+    for (const shot of product().shots) {
+      expect(shot.file, shot.name).toBe(`${shot.name}-linux.png`);
+      const path = `${PRODUCT_BASELINES_DIR}/${shot.file}`;
+      expect(existsSync(join(root, path)), path).toBe(true);
+      expect(sha256(path), path).toBe(shot.sha256);
+      expect(pngSize(path).width, path).toBe(PRODUCT_WIDTH);
+      expect(statSync(join(root, path)).size, path).toBeLessThanOrEqual(MOCK_MAX_PNG_BYTES);
+    }
+  });
+  it('the folder holds exactly the provenance and the PNGs it names: no foreign file, no darwin shot, nothing missing', () => {
+    const named = ['PRODUCT-PROVENANCE.json', ...product().shots.map((s) => s.file)];
+    const found = readdirSync(join(root, PRODUCT_BASELINES_DIR));
+    expect([...found].sort()).toEqual([...named].sort());
+    expect(found.filter((f) => f.includes('-darwin'))).toEqual([]);
+  });
+  it('was shot by the Playwright of the lock, in the image of its version, and names no path of a machine', () => {
+    const lock = JSON.parse(readText('package-lock.json')) as { packages: Record<string, { version: string }> };
+    const version = lock.packages['node_modules/@playwright/test']?.version;
+    expect(product().playwright).toEqual({ version, image: `mcr.microsoft.com/playwright:v${version}-noble` });
+    expect(readText(PRODUCT_PROVENANCE_FILE)).not.toMatch(/\/Users\/|\/home\/|\/work\/|file:\/|pending-review/);
+  });
+  it('the page does not draw a state the same way in both themes: the theme was read', () => {
+    const byName = new Map(product().shots.map((s) => [s.name, s.sha256]));
+    for (const state of PRODUCT_STATES) {
+      expect(byName.get(productShotName(state, 'dark')), state).not.toBe(byName.get(productShotName(state, 'light')));
+    }
   });
 });
