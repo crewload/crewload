@@ -1,0 +1,13 @@
+diff --git a/src/panel.ts b/src/panel.ts
+index 9ea0bd4..fcb99f6 100644
+--- a/src/panel.ts
++++ b/src/panel.ts
+@@ -23,7 +23,7 @@ const blocked = (): string =>
+ 
+ // The address of the issue form, read once from the package.json next to the code (`../package.json` from `src/` and from `dist/` alike): a copy of
+ // the package with another `bugs.url` links to its own. A plain link, without `data-keep`: the theme script rewrites only those (`theme.js`).
+-const BUGS_URL: string = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { bugs: { url: string } }).bugs.url;
++const BUGS_URL: string = 'https://github.com/crewload/crewload/issues';
+ const report = (): string => `<a href="${esc(BUGS_URL)}">${STRINGS.reportThis}</a>`;
+ 
+ // The place above the map (the mock `n1-agent-map--source-error-claude.html`): the banner of a source that failed, with the words of its reason and

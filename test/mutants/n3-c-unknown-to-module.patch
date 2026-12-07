@@ -1,0 +1,13 @@
+diff --git a/src/view.ts b/src/view.ts
+index e4a367f..67de140 100644
+--- a/src/view.ts
++++ b/src/view.ts
+@@ -9,7 +9,7 @@ import type { Row, Snapshot } from './watch.js';
+ // two polls (the page puts the focus back on the node it had), and they carry no name: the name of a folder and the id of a session only go in `label`.
+ 
+ // `Record` over the whole union: a new state of a session is a compile error here, not a node the module cannot draw.
+-export const NODE_STATE: Record<SessionState, NodeState> = { working: 'working', waiting: 'waiting', idle: 'idle', done: 'done', failed: 'failed', unknown: 'idle' };
++export const NODE_STATE: Record<SessionState, NodeState> = { working: 'working', waiting: 'waiting', idle: 'idle', done: 'done', failed: 'failed', unknown: 'unknown' as NodeState };
+ 
+ export const TIERS: readonly TierDef[] = [
+   { id: 'machine', label: STRINGS.machine, kind: 'radial' },

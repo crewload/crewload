@@ -1,0 +1,13 @@
+diff --git a/src/sources/claude.ts b/src/sources/claude.ts
+index e6033d8..743029c 100644
+--- a/src/sources/claude.ts
++++ b/src/sources/claude.ts
+@@ -98,7 +98,7 @@ function isRecord(item: unknown): item is Record<string, unknown> {
+ 
+ // A list of sessions is an array; a non-empty array without one object in it is not an answer of this command.
+ function fromAnswer(parsed: unknown): SourceResult {
+-  if (!Array.isArray(parsed) || (parsed.length > 0 && !parsed.some(isRecord))) return { ok: false, reason: 'bad-output' };
++  if (!Array.isArray(parsed)) return { ok: false, reason: 'bad-output' };
+   return { ok: true, sessions: toSessions(parsed) };
+ }
+ 

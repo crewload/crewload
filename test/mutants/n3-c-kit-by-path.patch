@@ -1,0 +1,12 @@
+diff --git a/src/panel.ts b/src/panel.ts
+index 9ea0bd4..3e3af78 100644
+--- a/src/panel.ts
++++ b/src/panel.ts
+@@ -1,6 +1,6 @@
+ import { createHash } from 'node:crypto';
+ import { readFileSync } from 'node:fs';
+-import { badge, banner, btn, esc, page, siteHeader } from '#kit';
++import { badge, banner, btn, esc, page, siteHeader } from '../packages/kit/dist/index.js';
+ import { BASE_CSS, FONTS_CSS, RESET_CSS, THEME_JS, TOKENS_CSS } from '#kit/sheets';
+ import { bloomCore, icon, renderMap } from '#map';
+ import type { SessionState } from './model.js';

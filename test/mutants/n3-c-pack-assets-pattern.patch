@@ -1,0 +1,13 @@
+diff --git a/scripts/check-pack.mjs b/scripts/check-pack.mjs
+index 54af546..3b11e32 100644
+--- a/scripts/check-pack.mjs
++++ b/scripts/check-pack.mjs
+@@ -21,7 +21,7 @@ export const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall'];
+ 
+ // dist/**/*.js, except dist/test/ and dist/src/ (a wrong rootDir would put the sources there).
+ export function isAllowed(path) {
+-  if (ALLOWED_FILES.includes(path)) return true;
++  if (ALLOWED_FILES.includes(path) || path.startsWith('dist/assets/')) return true;
+   if (!path.startsWith('dist/') || !path.endsWith('.js')) return false;
+   return !path.startsWith('dist/test/') && !path.startsWith('dist/src/');
+ }
