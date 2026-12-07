@@ -8,7 +8,7 @@
 +import { dirname, join } from 'node:path';
 +import { fileURLToPath } from 'node:url';
  import { sendNotification } from './notify.js';
- import { renderPage, renderPanel } from './panel.js';
+ import { renderPage, renderPanel, renderSource } from './panel.js';
  import { readClaudeSessions } from './sources/claude.js';
 @@ -63,8 +66,16 @@
      }

@@ -1,6 +1,7 @@
 // The words of the product that a person reads, in one table (card N3, decision of the founder 03.12 and 06.12).
 // A word changes here and in no other file; the tests of the server and of the notifier check the form (the classes, the
 // arguments), and compare the words with this table.
+import type { SourceReason } from './sources/claude.js';
 
 export const STRINGS = {
   // The system notification: the title, the text after the name of the folder, and the sound (an empty one: no sound).
@@ -24,6 +25,18 @@ export const STRINGS = {
   headerWhere: 'this machine',
   headerQuiet: 'Local only · nothing is sent · no telemetry',
   headerTip: 'Crewload listens only on 127.0.0.1. It reads <code>claude agents --json</code> on this machine. Nothing leaves the machine, there is no account and no telemetry.',
+  // The banner of a source that failed (decision F1-A of the founder, `Q-1-decision.md`; `stopped`: the card, "Решения founder", 06.12): the title of
+  // the mock, one description for each reason. The words are the founder's, byte for byte; `Report this` follows the description of `bad-output` as a link.
+  sourceTitle: '<code>claude agents</code> didn’t answer',
+  sourceBody: {
+    'not-found': 'Crewload can’t find the <code>claude</code> command on this machine. Install Claude Code or add it to your PATH, then reload.',
+    timeout: '<code>claude agents --json</code> didn’t answer within 5 seconds. Crewload tries again every 10 seconds.',
+    'version-too-old': 'Crewload reads Claude Code sessions with <code>claude agents --json</code>. This Claude Code doesn’t have that command yet — update it with <code>claude update</code>, then reload.',
+    'bad-output': 'Claude Code answered in a format Crewload doesn’t understand — it may have changed.',
+    stopped: '<code>claude agents --json</code> stopped before it finished. Crewload tries again every 10 seconds.',
+  } satisfies Record<SourceReason, string>,
+  reportThis: 'Report this',
+  reload: 'Reload',
   // The map (the mock of card N3, N-1). The tiers are not drawn: a tier label is data the module asks for and never prints. The words of the
   // states are for the tip and the reading aloud of a leaf; `Idle` and `Unknown` are not in the mock (it draws no such session), see HANDOFF.
   machine: 'This machine',

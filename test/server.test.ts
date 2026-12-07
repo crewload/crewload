@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { STRINGS } from '../src/strings.js';
 import { agentsFixture, binPath, root, startServer, type Server } from './helpers.js';
 
 // The local server against the built CLI (card N3, design §4.2). Raw requests are written by hand where
@@ -147,6 +148,7 @@ interface Frame {
   sessions: Record<string, unknown>[];
   waiting: Record<string, unknown>[];
   panel?: string; // the markup of the panel "Waiting for you" for this snapshot (src/panel.ts)
+  banner?: string; // the markup of the place above the map: the banner of a source that failed, or nothing (src/panel.ts)
   source?: string;
   notifyError?: string;
 }
@@ -199,6 +201,8 @@ describe('the stream of the page', () => {
     // The frame carries the panel drawn for this snapshot: the one waiting folder, escaped, in a section the page can find.
     expect(last.panel).toContain('<section aria-labelledby="wf-h">');
     expect(last.panel).toContain('<b>third</b>');
+    // The source answered: the place above the map is empty, and the frame says so (the page removes a banner it shows, PG-4).
+    expect(last.banner).toBe('');
     // A subscriber that comes later is told what is true now with its first frame.
     const later = await frameWhere(polled.url, () => true);
     expect(later.frames[0]!.waiting.map((r) => r.project)).toEqual(['third']);
@@ -227,6 +231,9 @@ describe('the stream of the page', () => {
     try {
       const { frames } = await frameWhere(bare.url, (f) => f.source !== undefined);
       expect(frames.at(-1)!.source).toBe('not-found');
+      // The frame carries the banner for it, with the words of this reason (the words themselves: test/page.test.ts, S1).
+      expect(frames.at(-1)!.banner).toContain('portal-banner--error');
+      expect(frames.at(-1)!.banner).toContain(STRINGS.sourceBody['not-found']);
       expect((await fetch(bare.url)).status).toBe(200);
     } finally {
       await bare.stop();

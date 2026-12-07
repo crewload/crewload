@@ -2,11 +2,13 @@ import { basename } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderMap } from '#map';
 import { FONT_FILES } from '../scripts/check-pack.mjs';
-import { renderPage } from '../src/panel.js';
+import { renderPage, renderSource } from '../src/panel.js';
 import { ASSETS } from '../src/server.js';
+import type { SourceReason } from '../src/sources/claude.js';
 import { STRINGS } from '../src/strings.js';
 import { buildModel } from '../src/view.js';
 import type { Row, Snapshot } from '../src/watch.js';
+import { readPackage } from './helpers.js';
 
 // The page of this machine as the text the server gives (card N3, slice c, second part B2: C6 and C8 of the test design). What the page looks
 // like is the business of the e2e specs; here the order of its parts and the table of its addresses are read in the text, where the browser
@@ -119,5 +121,77 @@ describe('H the header names the port it is given and says that nothing leaves t
     for (const word of ['Codex', '$', 'API prices', 'bill']) expect(head, word).not.toContain(word);
     expect(STRINGS.headerTip).toContain('Nothing leaves the machine');
     expect(STRINGS.headerQuiet).toBe('Local only · nothing is sent · no telemetry');
+  });
+});
+
+// The banner of a source that failed (card N3, slice c, third part B: PG-4 and PG-5 of the test design, decision F1-A of the founder). The words
+// are the founder's, byte for byte (`Q-1-decision.md` F1-A, and the card, "Решения founder", for `stopped`), so they stand here as literals: a
+// change of `strings.ts` that this list does not repeat is a red test. The banner lives in its own place above the map, as in the mock
+// `n1-agent-map--source-error-claude.html`, not in the panel: it is there when no session is known at all.
+const TITLE = '<code>claude agents</code> didn’t answer';
+const BUGS = (readPackage() as unknown as { bugs: { url: string } }).bugs.url;
+const REPORT = `<a href="${BUGS}">Report this</a>`;
+const WORDS: Record<SourceReason, string> = {
+  'not-found': 'Crewload can’t find the <code>claude</code> command on this machine. Install Claude Code or add it to your PATH, then reload.',
+  timeout: '<code>claude agents --json</code> didn’t answer within 5 seconds. Crewload tries again every 10 seconds.',
+  'version-too-old': 'Crewload reads Claude Code sessions with <code>claude agents --json</code>. This Claude Code doesn’t have that command yet — update it with <code>claude update</code>, then reload.',
+  'bad-output': `Claude Code answered in a format Crewload doesn’t understand — it may have changed. ${REPORT}`,
+  stopped: '<code>claude agents --json</code> stopped before it finished. Crewload tries again every 10 seconds.',
+};
+// The class attribute of the banner, not the bare class: the sheets of the page name `.portal-banner--error` too.
+const ERROR = 'class="portal-banner portal-banner--error"';
+const RELOAD = '<div class="portal-banner__action"><button type="button" class="wa-btn wa-btn--wrap wa-btn--neutral-outline wa-btn--sm" data-reload><span class="wa-btn__content">Reload</span></button></div>';
+// The place of the banner: from its opening tag to the end of the first column, where the map begins.
+const place = (html: string): string => {
+  const at = html.indexOf('<div id="src">');
+  expect(at, 'the page has the place of the banner').toBeGreaterThan(-1);
+  return html.slice(at, html.indexOf('</div>', html.indexOf('<div class="cl-side')));
+};
+const failed = (source: SourceReason, shown: Snapshot = snapshot): Snapshot => ({ ...shown, source });
+
+describe('S the banner of a source that failed: its own words for each reason, above the map, with "Reload"', () => {
+  it('S1 has, for each of the five reasons, the one error banner with the title of the mock and the description of the founder', () => {
+    for (const reason of Object.keys(WORDS) as SourceReason[]) {
+      const html = renderPage(failed(reason), 4760);
+      expect(html.split(ERROR), reason).toHaveLength(2);
+      expect(html, reason).toContain(`<div class="portal-banner__message">${TITLE}</div><div class="portal-banner__description">${WORDS[reason]}</div>${RELOAD}`);
+      // Every other reason's own words are absent: the page never names a wrong cause.
+      for (const other of Object.keys(WORDS) as SourceReason[]) if (other !== reason) expect(html, `${reason} without ${other}`).not.toContain(WORDS[other]);
+    }
+  });
+  it('S2 stands in its own place in the column of the map, before the map, also when no session is known', () => {
+    for (const shown of [snapshot, { sessions: [], waiting: [] }]) {
+      const html = renderPage(failed('not-found', shown), 4760);
+      const map = renderMap(buildModel(shown), { theme: 'light' });
+      expect(html).toContain(`<main class="cl-shell"><div><div id="src">${renderSource(failed('not-found', shown))}</div>${map.html}</div>`);
+      expect(place(html)).toContain(ERROR);
+      expect(html.indexOf(ERROR)).toBeLessThan(html.indexOf(map.html));
+    }
+  });
+  it('S3 is gone, and its place is empty, when the source answered', () => {
+    const html = renderPage(snapshot, 4760);
+    expect(html).toContain('<div id="src"></div>');
+    expect(html).not.toContain(ERROR);
+    expect(renderSource(snapshot)).toBe('');
+  });
+  it('S4 links "Report this" to the issue form of package.json with a plain link the theme script does not rewrite, only for a bad output', () => {
+    expect(BUGS).toBe('https://github.com/crewload/crewload/issues');
+    expect(renderSource(failed('bad-output'))).toContain(REPORT);
+    expect(renderSource(failed('bad-output'))).not.toContain('data-keep');
+    for (const reason of ['not-found', 'timeout', 'version-too-old', 'stopped'] as const) expect(renderSource(failed(reason)), reason).not.toContain('Report this');
+  });
+  it('S5 asks "Report this" above the map for a session in a state Crewload does not know, with no banner when the source answered', () => {
+    const odd: Snapshot = { sessions: [{ id: 's9', state: 'unknown' }], waiting: [] };
+    const html = renderPage(odd, 4760);
+    expect(place(html)).toContain(REPORT);
+    expect(html).not.toContain('class="portal-banner');
+    expect(renderSource(snapshot)).not.toContain('Report this');
+  });
+  it('S6 keeps the words in the one table: the title, the five descriptions, the link and the button', () => {
+    expect(STRINGS.sourceTitle).toBe(TITLE);
+    expect(STRINGS.reportThis).toBe('Report this');
+    expect(STRINGS.reload).toBe('Reload');
+    for (const reason of ['not-found', 'timeout', 'version-too-old', 'stopped'] as const) expect(STRINGS.sourceBody[reason]).toBe(WORDS[reason]);
+    expect(`${STRINGS.sourceBody['bad-output']} ${REPORT}`).toBe(WORDS['bad-output']);
   });
 });

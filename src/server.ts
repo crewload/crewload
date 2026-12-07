@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { connect } from 'node:net';
 import { sendNotification } from './notify.js';
-import { renderPage, renderPanel } from './panel.js';
+import { renderPage, renderPanel, renderSource } from './panel.js';
 import { readClaudeSessions } from './sources/claude.js';
 import { startWatching, type Snapshot, type Watch } from './watch.js';
 
@@ -47,8 +47,8 @@ function events(response: ServerResponse, clients: Set<ServerResponse>, watch: W
   response.on('close', () => clients.delete(response));
 }
 
-// The snapshot and, in `panel`, the markup of the panel for it: the page puts it in place of the old one.
-const frame = (snapshot: Snapshot): string => `data: ${JSON.stringify({ ...snapshot, panel: renderPanel(snapshot) })}\n\n`;
+// The snapshot and, in `panel` and `banner`, the markup of the panel and of the place above the map for it: the page puts each in place of the old one.
+const frame = (snapshot: Snapshot): string => `data: ${JSON.stringify({ ...snapshot, panel: renderPanel(snapshot), banner: renderSource(snapshot) })}\n\n`;
 
 function handler(port: number, clients: Set<ServerResponse>, watch: Watch) {
   return (request: IncomingMessage, response: ServerResponse): void => {

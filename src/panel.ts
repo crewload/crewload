@@ -1,4 +1,5 @@
-import { banner, esc, page, siteHeader } from '#kit';
+import { readFileSync } from 'node:fs';
+import { banner, btn, esc, page, siteHeader } from '#kit';
 import { BASE_CSS, FONTS_CSS, RESET_CSS, THEME_JS, TOKENS_CSS } from '#kit/sheets';
 import { renderMap } from '#map';
 import { STRINGS } from './strings.js';
@@ -18,6 +19,21 @@ const blocked = (): string =>
     `${STRINGS.blockedBody}<details><summary>${STRINGS.blockedHow}</summary><ol><li>${STRINGS.blockedMac}</li><li>${STRINGS.blockedLinux}</li><li>${STRINGS.blockedCheck}</li></ol></details>`,
   );
 
+// The address of the issue form, read once from the package.json next to the code (`../package.json` from `src/` and from `dist/` alike): a copy of
+// the package with another `bugs.url` links to its own. A plain link, without `data-keep`: the theme script rewrites only those (`theme.js`).
+const BUGS_URL: string = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { bugs: { url: string } }).bugs.url;
+const report = (): string => `<a href="${esc(BUGS_URL)}">${STRINGS.reportThis}</a>`;
+
+// The place above the map (the mock `n1-agent-map--source-error-claude.html`): the banner of a source that failed, with the words of its reason and
+// "Reload"; else, when a session is in a state Crewload does not know, the one link "Report this" (decision F1-A); else nothing.
+export function renderSource(snapshot: Snapshot): string {
+  if (snapshot.source !== undefined) {
+    const body = STRINGS.sourceBody[snapshot.source] + (snapshot.source === 'bad-output' ? ` ${report()}` : '');
+    return banner('error', STRINGS.sourceTitle, body, btn(STRINGS.reload, { v: 'neutral-outline', s: 'sm', attrs: 'data-reload' }));
+  }
+  return snapshot.sessions.some((row) => row.state === 'unknown') ? report() : '';
+}
+
 // No session at all: no panel (the page of the mock N-1 empty). Sessions and nobody waits: the one line of the mock.
 export function renderPanel(snapshot: Snapshot): string {
   if (snapshot.sessions.length === 0) return '';
@@ -29,19 +45,26 @@ export function renderPanel(snapshot: Snapshot): string {
   return `<section aria-labelledby="wf-h"><h2 id="wf-h">${STRINGS.panelTitle}</h2><span class="nav-badge">${snapshot.waiting.length}</span>${notice}<ul>${rows}</ul></section>`;
 }
 
-// The same script on every page, with no data in it. A frame replaces the panel unless it is the one the page already shows, and a
-// `<details>` the person opened stays open through the redraw. The stream reconnects by itself; the first frame after it tells the truth.
+// The same script on every page, with no data in it. A frame replaces the panel and the place above the map, each unless it is the one the page
+// already shows (each on its own: when the source fails the panel stays the same and the banner comes), and a `<details>` the person opened
+// stays open through the redraw. "Reload" is caught once, on the place that holds it. The stream reconnects by itself; the first frame after
+// it tells the truth.
 const SCRIPT = `(() => {
-  const target = document.getElementById('wf');
-  let shown;
+  const parts = [['wf', 'panel'], ['src', 'banner']].map(([id, field]) => ({ target: document.getElementById(id), field, shown: undefined }));
+  document.getElementById('src').addEventListener('click', (event) => {
+    if (event.target.closest('[data-reload]')) location.reload();
+  });
   new EventSource('/events').onmessage = (event) => {
-    const html = JSON.parse(event.data).panel;
-    if (typeof html !== 'string' || html === shown) return;
-    const opened = target.querySelector('details')?.open === true;
-    target.innerHTML = html;
-    shown = html;
-    const details = target.querySelector('details');
-    if (opened && details) details.open = true;
+    const data = JSON.parse(event.data);
+    for (const part of parts) {
+      const html = data[part.field];
+      if (typeof html !== 'string' || html === part.shown) continue;
+      const opened = part.target.querySelector('details')?.open === true;
+      part.target.innerHTML = html;
+      part.shown = html;
+      const details = part.target.querySelector('details');
+      if (opened && details) details.open = true;
+    }
   };
 })();`;
 
@@ -58,7 +81,7 @@ const header = (port: number): string =>
 // its two scripts (the window first, then the picture) come as the module hands them out; the script of the panel stays the one it was.
 export function renderPage(snapshot: Snapshot, port: number): string {
   const map = renderMap(buildModel(snapshot), { theme: 'light' });
-  const body = `${header(port)}<main class="cl-shell"><div>${map.html}</div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
+  const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div>${map.html}</div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
     + `<script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
   return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS });
 }
