@@ -114,7 +114,7 @@ function stream(port: number, head: string, feed: (socket: Socket, done: () => b
 const tokenOf = (html: string): string | undefined => /<meta name="crewload-token" content="([^"]*)">/.exec(html)?.[1];
 const sha = (file: string): string => createHash('sha256').update(readFileSync(file)).digest('hex');
 
-let a: Server;
+let a: Server | undefined;
 let target: string;
 let token: string | undefined;
 let p: number;
@@ -135,18 +135,18 @@ const refused = (answer: Answer & { touched: boolean }, status: number, key: str
 };
 const pageAnswers = async () => expect((await send(p, 'GET', '/', { Host: `127.0.0.1:${p}` })).status).toBe(200);
 
-beforeAll(async () => {
-  target = join(tempDir(), 'target.json');
-  writeFileSync(target, '{"n":0}');
-  a = await startServer(FIXTURE, { args: ['--target', target] });
-  p = a.port;
-  token = tokenOf((await send(p, 'GET', '/', { Host: `127.0.0.1:${p}` })).body);
-});
-afterAll(async () => {
-  await a.stop();
-});
-
 describe('the write guard (card N3b, block A)', () => {
+  beforeAll(async () => {
+    target = join(tempDir(), 'target.json');
+    writeFileSync(target, '{"n":0}');
+    a = await startServer(FIXTURE, { args: ['--target', target] });
+    p = a.port;
+    token = tokenOf((await send(p, 'GET', '/', { Host: `127.0.0.1:${p}` })).body);
+  });
+  afterAll(async () => {
+    await a?.stop();
+  });
+
   it('U-T1 the page carries one launch token in a <meta> of its <head>; another process has another one', async () => {
     for (const path of ['/', '/waiting']) {
       const html = (await send(p, 'GET', path, { Host: `127.0.0.1:${p}` })).body;
@@ -417,6 +417,7 @@ describe('the second instance asks whoami before it listens (card N3b, block B)'
       { status: 200, type: 'application/json', body: JSON.stringify({ app: 'other', home: id }) },
       { status: 200, type: 'application/json', body: api.whoamiBody(api.instanceId('/other')) },
       { status: 200, type: 'application/json', body: '{"app":"crewload"}' },
+      { status: 200, type: 'application/json', body: 'not json' },
       { status: 200, type: 'text/html', body: `<pre>${api.whoamiBody(id)}</pre>` },
       { status: 500, type: 'application/json', body: api.whoamiBody(id) },
       { status: 403, type: 'text/plain', body: '' },

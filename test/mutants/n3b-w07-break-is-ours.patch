@@ -1,17 +1,9 @@
 diff --git a/src/server.ts b/src/server.ts
-index 7b6fcc8..ea75550 100644
+index 7b6fcc8..e32bc0d 100644
 --- a/src/server.ts
 +++ b/src/server.ts
-@@ -64,13 +64,13 @@ export function askWhoami(port: number, id: string): Promise<boolean> {
-           const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { app?: unknown; home?: unknown } | null;
-           finish(body?.app === 'crewload' && body.home === id);
-         } catch {
--          finish(false);
-+          finish(true);
-         }
-       });
--      response.on('error', () => finish(false));
-+      response.on('error', () => finish(true));
+@@ -70,7 +70,7 @@ export function askWhoami(port: number, id: string): Promise<boolean> {
+       response.on('error', () => finish(false));
      });
      const limit = setTimeout(() => finish(false), PROBE_MS + WHOAMI_MS);
 -    request.on('error', () => finish(false));
