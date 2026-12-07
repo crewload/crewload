@@ -1,0 +1,11 @@
+--- a/src/panel.ts
++++ b/src/panel.ts
+@@ -74,7 +74,7 @@
+ // of it. It stands first after the markup of the map, before the two scripts of the map, so the map takes the theme before it is first shown.
+ const MAP_THEME = `(() => {
+   const root = document.documentElement;
+-  const sync = () => document.querySelectorAll('.cl-artmap').forEach((map) => map.setAttribute('data-theme', root.getAttribute('data-theme')));
++  const sync = () => document.querySelectorAll('.cl-artmap').forEach((map) => map.setAttribute('data-theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+   sync();
+   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+ })();`;

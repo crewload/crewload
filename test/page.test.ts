@@ -55,6 +55,11 @@ describe('C6 the parts of the page stand in the order of the stand that passed t
     const art = html.indexOf(`<script>${map.js.picture}</script>`);
     expect(win).toBeGreaterThan(picture);
     expect(art).toBeGreaterThan(win);
+    // L5: the script that gives the map the theme of <html> is the first one after the map, before its two scripts.
+    const sync = html.indexOf('<script>(() => {\n  const root = document.documentElement;');
+    expect(sync).toBeGreaterThan(picture);
+    expect(html.indexOf('<script>', picture)).toBe(sync);
+    expect(html.match(/new MutationObserver\(/g)).toHaveLength(1);
     expect(html.match(/<div id="wf">/g)).toHaveLength(1);
     expect(html.match(/new EventSource\(/g)).toHaveLength(1);
   });

@@ -88,4 +88,9 @@ test('PG-5 @path:page-unknown-format: a session in a state Crewload does not kno
   expect(await inBanner.getAttribute('href')).toBe(BUGS_URL);
   await page.goto(stand.url);
   expect(await page.locator(`${BANNER} a`).getAttribute('href')).toBe(BUGS_URL);
+  // A click on the theme switch: the theme script rewrites the kept links (`data-keep`) with `?theme`; the link to the issue form is not one of them.
+  const before = await page.locator('html').getAttribute('data-theme');
+  await page.locator('[data-theme-switch]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', before === 'dark' ? 'light' : 'dark');
+  expect(await page.locator(`${BANNER} a`).getAttribute('href')).toBe(BUGS_URL);
 });

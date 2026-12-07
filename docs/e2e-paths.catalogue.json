@@ -845,5 +845,20 @@
       "e2e/server.ts",
       "test/pack-run.test.ts"
     ]
+  },
+  {
+    "id": "page-theme",
+    "path": "Developer opens the page and changes the theme: the page and the map take the theme of the system from the load, `?theme=` overrides it, a click on the switch of the header turns both together and the system no longer moves them; before a choice both follow the system as it changes",
+    "input": "pointer",
+    "state": "claude-ok",
+    "tag": "@path:page-theme",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "packages/kit/theme.js",
+      "e2e/page-theme.spec.ts",
+      "e2e/server.ts"
+    ]
   }
 ]

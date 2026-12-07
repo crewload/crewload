@@ -69,6 +69,16 @@ const SCRIPT = `(() => {
   };
 })();`;
 
+// The theme of the map (D8): the theme script of the kit sets `data-theme` on <html> only (from the system, from `?theme=`, from the switch of the
+// header), and the map draws its colours from its own `data-theme`. This script copies the value to every `.cl-artmap` at once and at each change
+// of it. It stands first after the markup of the map, before the two scripts of the map, so the map takes the theme before it is first shown.
+const MAP_THEME = `(() => {
+  const root = document.documentElement;
+  const sync = () => document.querySelectorAll('.cl-artmap').forEach((map) => map.setAttribute('data-theme', root.getAttribute('data-theme')));
+  sync();
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+})();`;
+
 // The header: the name, the address this machine answers on (the port the server was bound to, which is not always the first of the range), and
 // the quiet line that says what the product does not do, with its tip. The port is a number the server gives; no other text is put in here.
 const header = (port: number): string =>
@@ -99,6 +109,6 @@ export function renderPage(snapshot: Snapshot, port: number): string {
   const map = renderMap(buildModel(snapshot), { theme: 'light', legend: buildLegend(snapshot) });
   // The card of the mock: the line of sums, the map with its legend inside; the banner of the source stands above the card.
   const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><section class="portal-card" aria-label="${STRINGS.mapAria}">${renderSummary(snapshot)}${map.html}</section></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
-    + `<script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
+    + `<script>${MAP_THEME}</script><script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
   return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS });
 }

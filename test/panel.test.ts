@@ -45,8 +45,8 @@ describe('the panel (N3)', () => {
   it('is the same panel inside the page, which has one script and no address of another site', () => {
     const page = renderPage(snap([row('api')]), 4760);
     expect(page).toContain(`<div id="wf">${renderPanel(snap([row('api')]))}</div>`);
-    // Four scripts: the theme (head), the panel, and the two of the map (the window, then the picture).
-    expect(page.match(/<script>/g)).toHaveLength(4);
+    // Five scripts: the theme (head), the theme of the map (L5), the two of the map (the window, then the picture), and the panel.
+    expect(page.match(/<script>/g)).toHaveLength(5);
     // The one address in the text is the namespace of the SVG, which the script of the map hands to `createElementNS`: a name the browser
     // knows, not a request of the page. Any other address fails the line below.
     expect(page).toContain("createElementNS('http://www.w3.org/2000/svg'");

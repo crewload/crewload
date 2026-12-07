@@ -1,0 +1,10 @@
+--- a/src/panel.ts
++++ b/src/panel.ts
+@@ -76,7 +76,6 @@
+   const root = document.documentElement;
+   const sync = () => document.querySelectorAll('.cl-artmap').forEach((map) => map.setAttribute('data-theme', root.getAttribute('data-theme')));
+   sync();
+-  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+ })();`;
+ 
+ // The header: the name, the address this machine answers on (the port the server was bound to, which is not always the first of the range), and

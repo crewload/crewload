@@ -1,0 +1,10 @@
+--- a/src/panel.ts
++++ b/src/panel.ts
+@@ -109,6 +109,6 @@
+   const map = renderMap(buildModel(snapshot), { theme: 'light', legend: buildLegend(snapshot) });
+   // The card of the mock: the line of sums, the map with its legend inside; the banner of the source stands above the card.
+   const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><section class="portal-card" aria-label="${STRINGS.mapAria}">${renderSummary(snapshot)}${map.html}</section></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
+-    + `<script>${MAP_THEME}</script><script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
++    + `<script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
+   return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS });
+ }
