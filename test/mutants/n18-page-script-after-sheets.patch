@@ -1,8 +1,8 @@
 --- a/packages/kit/src/index.ts
 +++ b/packages/kit/src/index.ts
-@@ -64,8 +64,8 @@
+@@ -66,8 +66,8 @@
    return `<!doctype html>
- <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${head}
  <title>${esc(title)}</title>
 -<script>${themeScript}</script>
 -<style>${styles}</style></head>

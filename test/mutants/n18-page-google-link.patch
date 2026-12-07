@@ -1,7 +1,7 @@
 --- a/packages/kit/src/index.ts
 +++ b/packages/kit/src/index.ts
-@@ -65,6 +65,7 @@
- <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+@@ -67,6 +67,7 @@
+ <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${head}
  <title>${esc(title)}</title>
  <script>${themeScript}</script>
 +<link href="https://fonts.googleapis.com/css2?family=Montserrat" rel="stylesheet">

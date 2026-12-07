@@ -1,10 +1,10 @@
 --- a/src/server.ts
 +++ b/src/server.ts
-@@ -61,7 +61,6 @@
+@@ -89,7 +89,6 @@
        if (request.method !== 'GET') return answer(response, 405, { allow: 'GET' });
        return events(response, clients, watch);
      }
 -    if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
      if (Object.hasOwn(ASSETS, target)) return asset(response, ASSETS[target]!);
      if (!PAGES.has(target)) return answer(response, 404);
-     answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, renderPage(watch.snapshot(), port));
+     // No site may frame the page (D11, OWASP Clickjacking): in a frame it is our own origin with its token.

@@ -57,19 +57,26 @@ describe('the local server', () => {
     expect(await answer.text()).toContain('<!doctype html>');
   });
 
-  it('V2 @path:server-host-guard: a Host that is not this server is refused with an empty 403, on every path', async () => {
+  it('V2 @path:server-host-guard: a Host that is not this server is refused with a 403 that says why (card N3b, FB-49), on every path', async () => {
     const p = server.port;
+    const refusal = `${STRINGS.hostRefusal}\n`;
+    const refusedWith = (answer: Answer, what: string) => {
+      expect([answer.status, answer.body], what).toEqual([403, refusal]);
+      expect(answer.headers['content-type'], what).toBe('text/plain; charset=utf-8');
+      expect(answer.headers['x-content-type-options'], what).toBe('nosniff');
+      expect(answer.headers['access-control-allow-origin'], what).toBeUndefined();
+    };
     const refused = ['evil.example', `evil.example:${p}`, '127.0.0.1', `127.0.0.1:${p + 1}`, `localhost:${p + 1}`, `127.0.0.1:${p}.evil`, `127.0.0.1.evil:${p}`, `[::1]:${p}`, `LOCALHOST:${p}`, ''];
-    for (const path of ['/', '/waiting', '/nope']) {
-      for (const host of refused) {
-        const answer = await ask(p, path, { host });
-        expect([answer.status, answer.body], `${path} with Host ${JSON.stringify(host)}`).toEqual([403, '']);
-      }
-      const none = await raw(p, `GET ${path} HTTP/1.0\r\n\r\n`);
-      expect([none.status, none.body], `${path} without a Host header`).toEqual([403, '']);
+    for (const path of ['/', '/waiting', '/nope', '/api/whoami', '/montserrat-latin.woff2']) {
+      for (const host of refused) refusedWith(await ask(p, path, { host }), `${path} with Host ${JSON.stringify(host)}`);
+      refusedWith(await raw(p, `GET ${path} HTTP/1.0\r\n\r\n`), `${path} without a Host header`);
     }
-    const absolute = await ask(p, `http://127.0.0.1:${p}/`, { host: 'evil.example' });
-    expect([absolute.status, absolute.body]).toEqual([403, '']);
+    refusedWith(await ask(p, `http://127.0.0.1:${p}/`, { host: 'evil.example' }), 'absolute form');
+    // The form of the line, after the body: an empty constant would pass the comparison with the import.
+    expect(STRINGS.hostRefusal.includes('\n')).toBe(false);
+    expect(STRINGS.hostRefusal.length).toBeGreaterThan(40);
+    expect(STRINGS.hostRefusal).toContain('127.0.0.1');
+    expect(STRINGS.hostRefusal).toContain('localhost');
     for (const host of [`127.0.0.1:${p}`, `localhost:${p}`]) {
       expect((await ask(p, '/', { host })).status, host).toBe(200);
     }
@@ -230,7 +237,7 @@ describe('the stream of the page', () => {
     for (const row of frames.at(-1)!.sessions) expect(Object.keys(row).sort().every((k) => ['id', 'project', 'reason', 'since', 'startedAt', 'state'].includes(k))).toBe(true);
   });
 
-  it('V2 the host guard holds on `/events`: a Host that is not this server gets an empty 403', async () => {
+  it('V2 the host guard holds on `/events`: a Host that is not this server gets the 403 that says why', async () => {
     const wrong = await new Promise<{ status: number; body: string }>((resolve, reject) => {
       const socket = connect(polled.port, '127.0.0.1', () => socket.write('GET /events HTTP/1.1\r\nHost: evil.test\r\nConnection: close\r\n\r\n'));
       let text = '';
@@ -238,7 +245,7 @@ describe('the stream of the page', () => {
       socket.on('error', reject);
       socket.on('close', () => resolve({ status: Number(text.split(' ')[1]), body: text.split('\r\n\r\n')[1] ?? '' }));
     });
-    expect(wrong).toEqual({ status: 403, body: '' });
+    expect(wrong).toEqual({ status: 403, body: `${STRINGS.hostRefusal}\n` });
   });
 
   it('V8 the answer of the source that fails is a field of the snapshot and the page still answers', async () => {

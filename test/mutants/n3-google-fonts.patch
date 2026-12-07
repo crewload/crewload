@@ -1,9 +1,9 @@
 --- a/src/panel.ts
 +++ b/src/panel.ts
-@@ -150,5 +150,5 @@
+@@ -152,5 +152,5 @@
    const card = renderCard(snapshot, map);
    const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><div id="card" data-key="${card.key}">${card.html}</div></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
      + `<script>${MAP_THEME}</script><script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
--  return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS });
-+  return page({ title: 'Crewload', body, styles: ['@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@600&display=swap");', FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS });
+-  return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS, head: token === undefined ? '' : `<meta name="${TOKEN_META}" content="${token}">` });
++  return page({ title: 'Crewload', body, styles: ['@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@600&display=swap");', FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS, head: token === undefined ? '' : `<meta name="${TOKEN_META}" content="${token}">` });
  }

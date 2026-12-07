@@ -3,8 +3,16 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { connect } from 'node:net';
 import { sendNotification } from './notify.js';
 import { renderCard, renderPage, renderPanel, renderSource } from './panel.js';
+import { guardWrite, hostAllowed, newToken, readJsonBody, type Refusal } from './server/guard.js';
 import { readClaudeSessions } from './sources/claude.js';
+import { STRINGS } from './strings.js';
 import { startWatching, type Snapshot, type Watch } from './watch.js';
+
+export { MAX_BODY, TOKEN_HEADER, TOKEN_META } from './server/guard.js';
+
+// A write route (card N3b): the parsed JSON body in, the status and the JSON body of the answer out. Every one stands behind
+// the guard of server/guard.ts; the table of the product is empty in 0.1.0 until the first write (card N3c).
+export type WriteRoute = (body: unknown) => Promise<{ status: number; body?: unknown }>;
 
 // The local page of this machine (card N3). The address table is fixed: a request is looked up in it by the text
 // before `?`, so nothing of a request is parsed as a URL or becomes a path on the disk.
@@ -38,6 +46,22 @@ function asset(response: ServerResponse, { file, type }: { readonly file: string
   );
 }
 
+// A refusal of the gate or of the guard: one line of text that says why (FB-49).
+function refused(response: ServerResponse, { status, body, headers = {} }: Refusal): void {
+  answer(response, status, { ...headers, 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff' }, body);
+}
+
+// A write: the method, the guard on the headers, the body, then the route.
+async function write(request: IncomingMessage, response: ServerResponse, port: number, token: string, route: WriteRoute): Promise<void> {
+  if (request.method !== 'POST') return answer(response, 405, { allow: 'POST' });
+  const refusal = guardWrite(request, port, token);
+  if (refusal) return refused(response, refusal);
+  const body = await readJsonBody(request);
+  if (!('ok' in body)) return refused(response, body);
+  const result = await route(body.value);
+  answer(response, result.status, { 'content-type': 'application/json', 'x-content-type-options': 'nosniff' }, JSON.stringify(result.body ?? {}));
+}
+
 // The stream of the snapshot (`/events`): the current snapshot at once, then a frame at every change the watch publishes.
 // Only GET; the Host gate before it is the same as for the pages.
 function events(response: ServerResponse, clients: Set<ServerResponse>, watch: Watch): void {
@@ -54,13 +78,13 @@ function frame(snapshot: Snapshot): string {
   return `data: ${JSON.stringify({ ...snapshot, panel: renderPanel(snapshot), banner: renderSource(snapshot), card: card.html, cardKey: card.key })}\n\n`;
 }
 
-function handler(port: number, clients: Set<ServerResponse>, watch: Watch) {
+function handler(port: number, clients: Set<ServerResponse>, watch: Watch, token: string, writes: Readonly<Record<string, WriteRoute>>) {
   return (request: IncomingMessage, response: ServerResponse): void => {
     // A page of another site reaches 127.0.0.1 through a name it controls (DNS rebinding): only our own two
     // names are served. No answer carries access-control-allow-origin, so another origin cannot read one.
-    const host = request.headers.host;
-    if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return answer(response, 403);
+    if (!hostAllowed(request.headers.host, port)) return refused(response, { status: 403, body: `${STRINGS.hostRefusal}\n` });
     const target = (request.url ?? '').split('?')[0]!;
+    if (Object.hasOwn(writes, target)) return void write(request, response, port, token, writes[target]!).catch(() => answer(response, 500));
     if (target === '/events') {
       if (request.method !== 'GET') return answer(response, 405, { allow: 'GET' });
       return events(response, clients, watch);
@@ -68,7 +92,8 @@ function handler(port: number, clients: Set<ServerResponse>, watch: Watch) {
     if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
     if (Object.hasOwn(ASSETS, target)) return asset(response, ASSETS[target]!);
     if (!PAGES.has(target)) return answer(response, 404);
-    answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }, renderPage(watch.snapshot(), port));
+    // No site may frame the page (D11, OWASP Clickjacking): in a frame it is our own origin with its token.
+    answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff', 'content-security-policy': "frame-ancestors 'none'", 'x-frame-options': 'DENY' }, renderPage(watch.snapshot(), port, token));
   };
 }
 
@@ -116,7 +141,8 @@ export async function listenFirstFree(server: Server, first = FIRST_PORT, last =
 
 // Starts the page of this machine and the polling of its source; the process stays alive with them until a signal stops it.
 // `notify: false` polls and shows, and tells nobody (`--no-notify`, CREWLOAD_NOTIFY=0).
-export async function serve({ notify }: { notify: boolean } = { notify: true }): Promise<number | undefined> {
+// `writes`: the write routes, each behind the guard; the token of the launch lives only in this process and its page.
+export async function serve({ notify, writes = {} }: { notify: boolean; writes?: Readonly<Record<string, WriteRoute>> } = { notify: true }): Promise<number | undefined> {
   const server = createServer();
   const port = await listenFirstFree(server);
   if (port === undefined) return undefined;
@@ -130,6 +156,6 @@ export async function serve({ notify }: { notify: boolean } = { notify: true }):
     ...(notify ? { notify: (row) => sendNotification({ platform: process.platform, project: row.project }) } : {}),
   });
   // Attached in the same turn as the bind resolved: no request can arrive in between.
-  server.on('request', handler(port, clients, watch));
+  server.on('request', handler(port, clients, watch, newToken(), writes));
   return port;
 }

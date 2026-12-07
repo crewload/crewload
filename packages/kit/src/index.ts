@@ -27,6 +27,8 @@ export interface PageOptions {
   bodyAttrs?: string;
   styles: string;
   themeScript: string;
+  /** Markup for the end of <head>, after the viewport (card N3b: the <meta> of the launch token). */
+  head?: string;
 }
 
 export const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
@@ -60,9 +62,9 @@ export function tabs(items: readonly TabItem[], cur: string, label = 'Sections')
 }
 // The shell of a page. The theme script runs in the head, before the first paint; the sheets (fonts, tokens, resets,
 // base, then the host's own) come as one string in the order the caller chose, so the page asks nothing from outside.
-export function page({ title, body, bodyAttrs = '', styles, themeScript }: PageOptions): string {
+export function page({ title, body, bodyAttrs = '', styles, themeScript, head = '' }: PageOptions): string {
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${head}
 <title>${esc(title)}</title>
 <script>${themeScript}</script>
 <style>${styles}</style></head>

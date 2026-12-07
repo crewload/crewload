@@ -4,6 +4,7 @@ import { badge, banner, btn, esc, page, siteHeader } from '#kit';
 import { BASE_CSS, FONTS_CSS, RESET_CSS, THEME_JS, TOKENS_CSS } from '#kit/sheets';
 import { bloomCore, icon, renderMap } from '#map';
 import type { SessionState } from './model.js';
+import { TOKEN_META } from './server/guard.js';
 import { STRINGS } from './strings.js';
 import { buildLegend, buildModel, NODE_STATE } from './view.js';
 import type { Snapshot } from './watch.js';
@@ -145,10 +146,11 @@ export function renderCard(snapshot: Snapshot, map = mapOf(snapshot)): { html: s
   return { html, key: createHash('sha256').update(html).digest('hex').slice(0, 16) };
 }
 
-export function renderPage(snapshot: Snapshot, port: number): string {
+// `token`: the launch token of the server (card N3b), in a <meta> of the <head> for the page's own writes.
+export function renderPage(snapshot: Snapshot, port: number, token?: string): string {
   const map = mapOf(snapshot);
   const card = renderCard(snapshot, map);
   const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><div id="card" data-key="${card.key}">${card.html}</div></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
     + `<script>${MAP_THEME}</script><script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
-  return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS });
+  return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS, head: token === undefined ? '' : `<meta name="${TOKEN_META}" content="${token}">` });
 }

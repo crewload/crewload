@@ -1,6 +1,6 @@
 --- a/src/panel.ts
 +++ b/src/panel.ts
-@@ -129,7 +129,7 @@
+@@ -130,7 +130,7 @@
  
  function cardOf(snapshot: Snapshot, map: ReturnType<typeof renderMap>): string {
    if (snapshot.loading) {
@@ -9,12 +9,12 @@
        + `<ul class="cl-list" style="max-width:420px;margin:8px auto 0;text-align:left"><li class="row">${icon('idle')}<span>${STRINGS.loadingClaude}</span></li></ul></section>`;
    }
    if (snapshot.sessions.length === 0) {
-@@ -148,7 +148,7 @@
- export function renderPage(snapshot: Snapshot, port: number): string {
+@@ -150,7 +150,7 @@
+ export function renderPage(snapshot: Snapshot, port: number, token?: string): string {
    const map = mapOf(snapshot);
    const card = renderCard(snapshot, map);
 -  const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><div id="card" data-key="${card.key}">${card.html}</div></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
 +  const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><div id="card" data-key="${card.key}"${snapshot.loading ? ' aria-busy="true"' : ''}>${card.html}</div></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
      + `<script>${MAP_THEME}</script><script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
-   return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS });
+   return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS, head: token === undefined ? '' : `<meta name="${TOKEN_META}" content="${token}">` });
  }

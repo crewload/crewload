@@ -9,6 +9,12 @@ export const STRINGS = {
   notifyBody: 'Claude Code is waiting for you',
   soundMac: 'Glass',
   soundLinux: 'message-new-instant',
+  // The refusals of the server (card N3b): one line each, the body of the answer. `hostRefusal` is the letter of the card (§3, FB-49).
+  hostRefusal: 'Crewload answers only on 127.0.0.1 and localhost. Port forwarding through another host name is not supported.',
+  writeRefusal: 'Crewload takes a write only from its own page on this machine.',
+  jsonOnly: 'Crewload takes a write only as application/json.',
+  notJson: 'Crewload could not read the body of this write as JSON.',
+  tooLarge: 'Crewload takes a write body of at most 4096 bytes.',
   // The panel "Waiting for you" (the mock of card N3, F3: the steps are macOS and Linux, no Windows). A value with a tag is the markup
   // of the product itself: no name of a folder and no other data is ever put through this table.
   panelTitle: 'Waiting for you',

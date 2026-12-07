@@ -1,9 +1,9 @@
 --- a/packages/kit/src/index.ts
 +++ b/packages/kit/src/index.ts
-@@ -63,7 +63,7 @@
- export function page({ title, body, bodyAttrs = '', styles, themeScript }: PageOptions): string {
+@@ -65,7 +65,7 @@
+ export function page({ title, body, bodyAttrs = '', styles, themeScript, head = '' }: PageOptions): string {
    return `<!doctype html>
- <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${head}
 -<title>${esc(title)}</title>
 +<title>${title}</title>
  <script>${themeScript}</script>
