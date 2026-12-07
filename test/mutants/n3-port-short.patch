@@ -1,6 +1,6 @@
 --- a/src/server.ts
 +++ b/src/server.ts
-@@ -10,7 +10,7 @@
+@@ -21,7 +21,7 @@
  // before `?`, so nothing of a request is parsed as a URL or becomes a path on the disk.
  
  export const FIRST_PORT = 4760;
@@ -8,4 +8,4 @@
 +export const LAST_PORT = 4769;
  const PROBE_MS = 300;
  
- // The two addresses of one page, drawn from the snapshot at the moment of the request (panel.ts).
+ // Who listens on a port of the range (card N3b, D1-A): the same crewload is the one of the same home directory, so the test

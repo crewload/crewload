@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { connect, type Socket } from 'node:net';
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { createServer as createHttp, type Server as HttpServer } from 'node:http';
+import { connect, createServer as createNet, type Server as NetServer, type Socket } from 'node:net';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import * as server from '../src/server.js';
 import { STRINGS } from '../src/strings.js';
 import { ROUTE } from './fixtures/serve-write.mjs';
-import { root, startServer, tempDir, type Server } from './helpers.js';
+import { binPath, describeRun, root, runCli, startServer, tempDir, URL_LINE, type Server } from './helpers.js';
 
 // The write guard of the local server (card N3b, design §5.3, slice 1: blocks A and E). The real `serve` of `dist/` runs in a
 // fixture process with one stand-in write route (D10); every request is raw HTTP, so each row changes exactly one field
@@ -310,5 +312,203 @@ describe('the stand-in route is not in the package (card N3b, block E)', () => {
   it('U-D no file under dist/ names the stand-in route; the same scanner finds it in the fixture (control)', () => {
     expect(holding(files(join(root, 'dist')))).toEqual([]);
     expect(holding([FIXTURE])).toEqual([FIXTURE]);
+  });
+});
+
+// Block B (design §5.3): whoami and the two passes over the range, without a process. Ephemeral ports only, never 4760+.
+// The first assertion of each test is that the functions exist: on the HEAD before N3b that is the red (undefined).
+type Role = 'ours' | 'free' | 'silent' | 'destroy' | 'end' | { status: number; type: string; body: string };
+const api = server as unknown as Record<string, unknown> & {
+  askWhoami(port: number, id: string): Promise<boolean>;
+  instanceId(home?: string): string;
+  whoamiBody(id: string): string;
+  listenFirstFree(own: HttpServer, first: number, last: number, isOurs: (port: number) => Promise<boolean>): Promise<number | { running: number } | undefined>;
+};
+const exists = () => {
+  for (const name of ['askWhoami', 'instanceId', 'whoamiBody']) expect(typeof api[name], name).toBe('function');
+};
+const opened: (HttpServer | NetServer)[] = [];
+const held: Socket[] = [];
+const listenOn = (srv: HttpServer | NetServer, port: number) =>
+  new Promise<void>((resolve, reject) => {
+    srv.once('error', reject);
+    srv.listen(port, '127.0.0.1', () => resolve());
+  });
+// `n` consecutive ports that were free a moment ago.
+async function range(n: number): Promise<number> {
+  for (;;) {
+    const probe = createNet();
+    await listenOn(probe, 0);
+    const p = (probe.address() as { port: number }).port;
+    const rest = Array.from({ length: n - 1 }, () => createNet());
+    const ok = await Promise.all(rest.map((r, i) => listenOn(r, p + 1 + i).then(() => true, () => false)));
+    await Promise.all([probe, ...rest].map((r) => new Promise((resolve) => (r.listening ? r.close(resolve) : resolve(undefined)))));
+    if (ok.every(Boolean) && p + n < 65536) return p;
+  }
+}
+async function hold(port: number, role: Role, id: string): Promise<void> {
+  if (role === 'free') return;
+  if (role === 'silent' || role === 'destroy' || role === 'end') {
+    // `end` reads too: a socket that never reads never sees the asker close, and the close() of the holder would wait forever.
+    const srv = createNet((socket) => (role === 'silent' ? held.push(socket) : role === 'destroy' ? socket.destroy() : socket.resume().end()));
+    opened.push(srv);
+    return listenOn(srv, port);
+  }
+  const answer = role === 'ours' ? { status: 200, type: 'application/json', body: api.whoamiBody(id) } : role;
+  const srv = createHttp((_request, response) => {
+    response.writeHead(answer.status, { 'content-type': answer.type });
+    response.end(answer.body);
+  });
+  opened.push(srv);
+  return listenOn(srv, port);
+}
+async function pass(roles: Role[], last: number, id: string) {
+  const p = await range(roles.length);
+  for (const [i, role] of roles.entries()) await hold(p + i, role, id);
+  const own = createHttp();
+  opened.push(own);
+  const started = Date.now();
+  const result = await api.listenFirstFree(own, p, p + last, (port) => api.askWhoami(port, id));
+  return { p, own, result, ms: Date.now() - started };
+}
+
+describe('the second instance asks whoami before it listens (card N3b, block B)', () => {
+  const ID = '/nonexistent/a';
+  afterEach(async () => {
+    for (const socket of held.splice(0)) socket.destroy();
+    await Promise.all(opened.splice(0).map((srv) => new Promise((resolve) => (srv.listening ? srv.close(resolve) : resolve(undefined)))));
+  });
+
+  it('U-W1 our own crewload on the first port: running there, nothing listens', async () => {
+    exists();
+    const id = api.instanceId(ID);
+    const { p, own, result } = await pass(['ours', 'free', 'free'], 2, id);
+    expect(result).toEqual({ running: p });
+    expect(own.listening).toBe(false);
+  });
+
+  it('U-W1+ an extra key in the answer does not matter', async () => {
+    exists();
+    const id = api.instanceId(ID);
+    const body = JSON.stringify({ ...(JSON.parse(api.whoamiBody(id)) as object), x: 1 });
+    const { p, result } = await pass([{ status: 200, type: 'application/json', body }], 0, id);
+    expect(result).toEqual({ running: p });
+  });
+
+  it('U-W2 another program first, ours next: running on the next port', async () => {
+    exists();
+    const id = api.instanceId(ID);
+    const { p, result } = await pass([{ status: 200, type: 'application/json', body: '{"app":"other"}' }, 'ours', 'free'], 2, id);
+    expect(result).toEqual({ running: p + 1 });
+  });
+
+  it('U-W3 a free port before ours: running on ours, the free one stays free (D6, two passes)', async () => {
+    exists();
+    const id = api.instanceId(ID);
+    const { p, own, result } = await pass(['free', 'ours'], 1, id);
+    expect(result).toEqual({ running: p + 1 });
+    expect(own.listening).toBe(false);
+  });
+
+  it('U-W4 an answer that is not ours means another program: the server listens on the next port', async () => {
+    exists();
+    const id = api.instanceId(ID);
+    const foreign: Role[] = [
+      { status: 200, type: 'application/json', body: JSON.stringify({ app: 'other', home: id }) },
+      { status: 200, type: 'application/json', body: api.whoamiBody(api.instanceId('/other')) },
+      { status: 200, type: 'application/json', body: '{"app":"crewload"}' },
+      { status: 200, type: 'text/html', body: `<pre>${api.whoamiBody(id)}</pre>` },
+      { status: 500, type: 'application/json', body: api.whoamiBody(id) },
+      { status: 403, type: 'text/plain', body: '' },
+      { status: 404, type: 'text/plain', body: '' },
+      'destroy',
+      'end',
+    ];
+    for (const role of foreign) {
+      const { p, own, result } = await pass([role, 'free'], 1, id);
+      expect(result, JSON.stringify(role)).toBe(p + 1);
+      expect((own.address() as { port: number }).port, JSON.stringify(role)).toBe(p + 1);
+      for (const socket of held.splice(0)) socket.destroy();
+      await Promise.all(opened.splice(0).map((srv) => new Promise((resolve) => (srv.listening ? srv.close(resolve) : resolve(undefined)))));
+    }
+  });
+
+  it('U-W5 a port that takes the connection and stays silent is another program, decided in under 2000 ms', { timeout: 5000 }, async () => {
+    exists();
+    const id = api.instanceId(ID);
+    const { p, result, ms } = await pass(['silent', 'free'], 1, id);
+    expect(result).toBe(p + 1);
+    expect(ms).toBeLessThan(2000);
+  });
+
+  it('U-W6 the answer of whoami holds only app and a 16-hex digest of the home, never the home itself', () => {
+    exists();
+    const id = api.instanceId(ID);
+    const body = JSON.parse(api.whoamiBody(id)) as Record<string, string>;
+    expect(Object.keys(body)).toEqual(['app', 'home']);
+    expect(body.app).toBe('crewload');
+    expect(body.home).toMatch(/^[0-9a-f]{16}$/);
+    expect(api.whoamiBody(api.instanceId())).not.toContain(homedir());
+  });
+
+  it('U-W7 ours exactly on the last port of the range is found', async () => {
+    exists();
+    const id = api.instanceId(ID);
+    const other: Role = { status: 200, type: 'application/json', body: '{"app":"other"}' };
+    const { p, result } = await pass([other, other, 'ours'], 2, id);
+    expect(result).toEqual({ running: p + 2 });
+  });
+
+  it('U-W7\' ours past the last port is not looked for; no port is free', async () => {
+    exists();
+    const id = api.instanceId(ID);
+    const other: Role = { status: 200, type: 'application/json', body: '{"app":"other"}' };
+    const { result } = await pass([other, other, 'ours'], 1, id);
+    expect(result).toBeUndefined();
+  });
+
+  it('U-W8 the last port of the range is bound in the second pass', async () => {
+    exists();
+    const id = api.instanceId(ID);
+    const other: Role = { status: 200, type: 'application/json', body: '{"app":"other"}' };
+    const { p, result } = await pass([other, other, 'free'], 2, id);
+    expect(result).toBe(p + 2);
+  });
+});
+
+// Block C (design §5.3): the real CLI twice under the guard on the real range. Safe because of D1-A: each test process has its
+// own HOME, so the crewload of the person at this machine is someone else's for the test.
+const WITNESS = join(root, 'test', 'fixtures', 'listen-witness.mjs');
+const treeOf = (dir: string): string[] => readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort();
+
+describe('a second crewload of the same user prints the address of the first and exits (card N3b, block C)', () => {
+  it('U-SI-cli the second run says already running at the address of the first, listens nowhere, exits 0', { timeout: 30_000 }, async () => {
+    const home = join(tempDir(), 'home');
+    mkdirSync(home);
+    const first = await startServer(binPath(), { home });
+    try {
+      const listenLog = join(tempDir(), 'listen.log');
+      const before = treeOf(home);
+      const second = runCli(binPath(), [], { home, preload: [WITNESS], timeoutMs: 5000, env: { CREWLOAD_TEST_LISTEN_LOG: listenLog } });
+      expect(second.status, describeRun(second)).toBe(0);
+      expect(second.elapsedMs).toBeLessThanOrEqual(3000);
+      expect(second.stdout).toBe(`${String(words.alreadyRunningAt)} ${first.url}\n`);
+      expect(URL_LINE.test(second.stdout)).toBe(false);
+      expect(second.stderr).toBe('');
+      expect([second.armed, second.blocks.length, second.allows.length]).toEqual([1, 0, 0]);
+      let listens = '';
+      try {
+        listens = readFileSync(listenLog, 'utf8');
+      } catch {
+        listens = '';
+      }
+      expect(listens).toBe('');
+      expect(treeOf(home)).toEqual(before);
+      expect((await send(first.port, 'GET', '/', { Host: `127.0.0.1:${first.port}` })).status).toBe(200);
+      const text = String(words.alreadyRunningAt);
+      expect([text.includes('\n'), text.length > 20, text.includes('Crewload')]).toEqual([false, true, true]);
+    } finally {
+      await first.stop();
+    }
   });
 });

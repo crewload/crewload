@@ -1,6 +1,9 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { connect } from 'node:net';
+import { homedir } from 'node:os';
+import { resolve } from 'node:path';
 import { sendNotification } from './notify.js';
 import { renderCard, renderPage, renderPanel, renderSource } from './panel.js';
 import { guardWrite, hostAllowed, newToken, readJsonBody, type Refusal } from './server/guard.js';
@@ -20,6 +23,57 @@ export type WriteRoute = (body: unknown) => Promise<{ status: number; body?: unk
 export const FIRST_PORT = 4760;
 export const LAST_PORT = 4770;
 const PROBE_MS = 300;
+
+// Who listens on a port of the range (card N3b, D1-A): the same crewload is the one of the same home directory, so the test
+// servers of another HOME and the crewload of another user are someone else. The answer names no path, pid or version.
+export const WHOAMI_PATH = '/api/whoami';
+export const WHOAMI_MS = 500;
+const WHOAMI_MAX = 1024;
+
+export function instanceId(home?: string): string {
+  return createHash('sha256').update(resolve(home ?? homedir())).digest('hex').slice(0, 16);
+}
+
+export function whoamiBody(id: string): string {
+  return JSON.stringify({ app: 'crewload', home: id });
+}
+
+// true only for 200, application/json, at most 1 KB, app "crewload" and the same home; anything else, a break or a silence is someone else.
+export function askWhoami(port: number, id: string): Promise<boolean> {
+  return new Promise((done) => {
+    let settled = false;
+    const finish = (ours: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(limit);
+      request.destroy();
+      done(ours);
+    };
+    const request = httpRequest({ host: '127.0.0.1', port, path: WHOAMI_PATH, agent: false }, (response) => {
+      const type = String(response.headers['content-type'] ?? '').split(';')[0]!.trim().toLowerCase();
+      if (response.statusCode !== 200 || type !== 'application/json') return finish(false);
+      const chunks: Buffer[] = [];
+      let size = 0;
+      response.on('data', (chunk: Buffer) => {
+        size += chunk.length;
+        if (size > WHOAMI_MAX) finish(false);
+        else chunks.push(chunk);
+      });
+      response.on('end', () => {
+        try {
+          const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { app?: unknown; home?: unknown } | null;
+          finish(body?.app === 'crewload' && body.home === id);
+        } catch {
+          finish(false);
+        }
+      });
+      response.on('error', () => finish(false));
+    });
+    const limit = setTimeout(() => finish(false), PROBE_MS + WHOAMI_MS);
+    request.on('error', () => finish(false));
+    request.end();
+  });
+}
 
 // The two addresses of one page, drawn from the snapshot at the moment of the request (panel.ts).
 const PAGES = new Set(['/', '/waiting']);
@@ -78,7 +132,7 @@ function frame(snapshot: Snapshot): string {
   return `data: ${JSON.stringify({ ...snapshot, panel: renderPanel(snapshot), banner: renderSource(snapshot), card: card.html, cardKey: card.key })}\n\n`;
 }
 
-function handler(port: number, clients: Set<ServerResponse>, watch: Watch, token: string, writes: Readonly<Record<string, WriteRoute>>) {
+function handler(port: number, clients: Set<ServerResponse>, watch: Watch, token: string, writes: Readonly<Record<string, WriteRoute>>, id: string) {
   return (request: IncomingMessage, response: ServerResponse): void => {
     // A page of another site reaches 127.0.0.1 through a name it controls (DNS rebinding): only our own two
     // names are served. No answer carries access-control-allow-origin, so another origin cannot read one.
@@ -91,6 +145,7 @@ function handler(port: number, clients: Set<ServerResponse>, watch: Watch, token
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
     if (Object.hasOwn(ASSETS, target)) return asset(response, ASSETS[target]!);
+    if (target === WHOAMI_PATH) return answer(response, 200, { 'content-type': 'application/json', 'x-content-type-options': 'nosniff' }, whoamiBody(id));
     if (!PAGES.has(target)) return answer(response, 404);
     // No site may frame the page (D11, OWASP Clickjacking): in a frame it is our own origin with its token.
     answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff', 'content-security-policy': "frame-ancestors 'none'", 'x-frame-options': 'DENY' }, renderPage(watch.snapshot(), port, token));
@@ -131,8 +186,17 @@ function bind(server: Server, port: number): Promise<boolean> {
   });
 }
 
-// The port the server now listens on, or undefined when every port of the range is held.
-export async function listenFirstFree(server: Server, first = FIRST_PORT, last = LAST_PORT): Promise<number | undefined> {
+// Two passes (D6): first every port of the range is asked whether it is ours (a free one refuses at once), then the server
+// listens on the first free one. The port it now listens on, `{ running }` when ours already serves, or undefined when all are held.
+export async function listenFirstFree(
+  server: Server,
+  first = FIRST_PORT,
+  last = LAST_PORT,
+  isOurs: (port: number) => Promise<boolean> = async () => false,
+): Promise<number | { running: number } | undefined> {
+  for (let port = first; port <= last; port += 1) {
+    if (await isOurs(port)) return { running: port };
+  }
   for (let port = first; port <= last; port += 1) {
     if (!(await isTaken(port)) && (await bind(server, port))) return port;
   }
@@ -142,10 +206,12 @@ export async function listenFirstFree(server: Server, first = FIRST_PORT, last =
 // Starts the page of this machine and the polling of its source; the process stays alive with them until a signal stops it.
 // `notify: false` polls and shows, and tells nobody (`--no-notify`, CREWLOAD_NOTIFY=0).
 // `writes`: the write routes, each behind the guard; the token of the launch lives only in this process and its page.
-export async function serve({ notify, writes = {} }: { notify: boolean; writes?: Readonly<Record<string, WriteRoute>> } = { notify: true }): Promise<number | undefined> {
+// `{ running }`: the same user's crewload already serves there, and nothing was started.
+export async function serve({ notify, writes = {} }: { notify: boolean; writes?: Readonly<Record<string, WriteRoute>> } = { notify: true }): Promise<{ serving: number } | { running: number } | undefined> {
   const server = createServer();
-  const port = await listenFirstFree(server);
-  if (port === undefined) return undefined;
+  const id = instanceId();
+  const port = await listenFirstFree(server, FIRST_PORT, LAST_PORT, (p) => askWhoami(p, id));
+  if (typeof port !== 'number') return port;
   const clients = new Set<ServerResponse>();
   const watch = startWatching({
     read: readClaudeSessions,
@@ -156,6 +222,6 @@ export async function serve({ notify, writes = {} }: { notify: boolean; writes?:
     ...(notify ? { notify: (row) => sendNotification({ platform: process.platform, project: row.project }) } : {}),
   });
   // Attached in the same turn as the bind resolved: no request can arrive in between.
-  server.on('request', handler(port, clients, watch, newToken(), writes));
-  return port;
+  server.on('request', handler(port, clients, watch, newToken(), writes, id));
+  return { serving: port };
 }

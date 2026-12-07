@@ -5,6 +5,7 @@ import { toRecord } from './model.js';
 import { sendNotification } from './notify.js';
 import { FIRST_PORT, LAST_PORT, serve } from './server.js';
 import { readClaudeSessions } from './sources/claude.js';
+import { STRINGS } from './strings.js';
 
 const USAGE = `Usage: crewload [options]
        crewload sessions [--json]
@@ -61,12 +62,16 @@ async function testNotification(): Promise<number> {
 
 // Only the string `0` switches the notifications off.
 async function page(notify: boolean): Promise<number> {
-  const port = await serve({ notify: notify && process.env.CREWLOAD_NOTIFY !== '0' });
-  if (port === undefined) {
+  const result = await serve({ notify: notify && process.env.CREWLOAD_NOTIFY !== '0' });
+  if (result === undefined) {
     process.stderr.write(`crewload: ports ${FIRST_PORT}-${LAST_PORT} are all taken\n`);
     return 1;
   }
-  process.stdout.write(`http://127.0.0.1:${port}/\n`);
+  if ('running' in result) {
+    process.stdout.write(`${STRINGS.alreadyRunningAt} http://127.0.0.1:${result.running}/\n`);
+    return 0;
+  }
+  process.stdout.write(`http://127.0.0.1:${result.serving}/\n`);
   return 0;
 }
 

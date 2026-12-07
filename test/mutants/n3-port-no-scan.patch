@@ -1,9 +1,9 @@
 --- a/src/server.ts
 +++ b/src/server.ts
-@@ -88,7 +88,7 @@
- 
- // The port the server now listens on, or undefined when every port of the range is held.
- export async function listenFirstFree(server: Server, first = FIRST_PORT, last = LAST_PORT): Promise<number | undefined> {
+@@ -197,7 +197,7 @@
+   for (let port = first; port <= last; port += 1) {
+     if (await isOurs(port)) return { running: port };
+   }
 -  for (let port = first; port <= last; port += 1) {
 +  for (let port = first; port <= first; port += 1) {
      if (!(await isTaken(port)) && (await bind(server, port))) return port;

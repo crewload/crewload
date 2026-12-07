@@ -49,6 +49,8 @@ export interface RunOptions {
   path?: string; // PATH of the run when there is no stub; default: a fresh empty directory
   env?: NodeJS.ProcessEnv;
   timeoutMs?: number;
+  home?: string; // given: the run uses it as HOME and neither creates nor removes it (the test owns it)
+  preload?: string[]; // more `--import` files after the network guard (the witness of listen)
 }
 
 export interface StubCall {
@@ -121,14 +123,19 @@ export function readStubCalls(file: string): StubCall[] {
   }
 }
 
+// The network guard first, then the files a test preloads.
+function imports(preload: string[] = []): string[] {
+  return [guardUrl, ...preload.map((file) => pathToFileURL(file).href)].flatMap((url) => ['--import', url]);
+}
+
 // Every run of the built CLI in the tests goes through here, under the network guard.
 // PATH is a fresh empty directory (or the directory of the stub, or `options.path`): the real `claude`
 // of the machine is unreachable. HOME and XDG_* are an empty directory too, handed back as `homeEntries`.
 export function runCli(cli: string, args: string[], options: RunOptions = {}): CliRun {
   const dir = tempDir();
   const logFile = join(dir, 'guard.log');
-  const home = join(dir, 'home');
-  mkdirSync(home);
+  const home = options.home ?? join(dir, 'home');
+  if (options.home === undefined) mkdirSync(home);
   try {
     let pathDir: string;
     let stubLog = '';
@@ -142,7 +149,7 @@ export function runCli(cli: string, args: string[], options: RunOptions = {}): C
       mkdirSync(pathDir);
     }
     const started = Date.now();
-    const run = spawnSync(process.execPath, ['--import', guardUrl, cli, ...args], {
+    const run = spawnSync(process.execPath, [...imports(options.preload), cli, ...args], {
       encoding: 'utf8',
       timeout: options.timeoutMs ?? 15000,
       killSignal: 'SIGKILL',
@@ -204,19 +211,22 @@ export interface ServerOptions {
   stub?: StubOptions;
   env?: NodeJS.ProcessEnv;
   args?: string[];
+  home?: string; // as in RunOptions
+  preload?: string[]; // as in RunOptions
 }
 
-export const URL_LINE = /http:\/\/127\.0\.0\.1:(\d+)\//;
+// The address line of the product: a whole line, so the line of a second instance ("… already running at <address>") is not one (D7).
+export const URL_LINE = /^http:\/\/127\.0\.0\.1:(\d+)\/$/m;
 
 export async function startServer(cli: string, options: ServerOptions = {}): Promise<Server> {
   const dir = tempDir();
   const logFile = join(dir, 'guard.log');
-  const home = join(dir, 'home');
+  const home = options.home ?? join(dir, 'home');
   const binDir = join(dir, 'bin');
-  mkdirSync(home);
+  if (options.home === undefined) mkdirSync(home);
   mkdirSync(binDir);
   if (options.stub) writeStub(dir, binDir, options.stub);
-  const child = spawn(process.execPath, ['--import', guardUrl, cli, ...(options.args ?? [])], {
+  const child = spawn(process.execPath, [...imports(options.preload), cli, ...(options.args ?? [])], {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       ...process.env,

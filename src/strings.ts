@@ -15,6 +15,8 @@ export const STRINGS = {
   jsonOnly: 'Crewload takes a write only as application/json.',
   notJson: 'Crewload could not read the body of this write as JSON.',
   tooLarge: 'Crewload takes a write body of at most 4096 bytes.',
+  // A second start of the same user (card N3b, §3): this line, a space and the address of the first one.
+  alreadyRunningAt: 'Crewload is already running at',
   // The panel "Waiting for you" (the mock of card N3, F3: the steps are macOS and Linux, no Windows). A value with a tag is the markup
   // of the product itself: no name of a folder and no other data is ever put through this table.
   panelTitle: 'Waiting for you',

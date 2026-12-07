@@ -1,19 +1,20 @@
 --- a/src/server.ts
 +++ b/src/server.ts
-@@ -1,6 +1,9 @@
+@@ -1,7 +1,10 @@
+ import { createHash } from 'node:crypto';
  import { readFile } from 'node:fs/promises';
- import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+ import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 +import { readFileSync } from 'node:fs';
  import { connect } from 'node:net';
 +import { dirname, join } from 'node:path';
 +import { fileURLToPath } from 'node:url';
+ import { homedir } from 'node:os';
+ import { resolve } from 'node:path';
  import { sendNotification } from './notify.js';
- import { renderCard, renderPage, renderPanel, renderSource } from './panel.js';
- import { guardWrite, hostAllowed, newToken, readJsonBody, type Refusal } from './server/guard.js';
-@@ -91,9 +94,17 @@
-     }
+@@ -146,9 +149,17 @@
      if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
      if (Object.hasOwn(ASSETS, target)) return asset(response, ASSETS[target]!);
+     if (target === WHOAMI_PATH) return answer(response, 200, { 'content-type': 'application/json', 'x-content-type-options': 'nosniff' }, whoamiBody(id));
 -    if (!PAGES.has(target)) return answer(response, 404);
 +    let page = PAGES.has(target) ? renderPage(watch.snapshot(), port, token) : undefined;
 +    if (page === undefined) {

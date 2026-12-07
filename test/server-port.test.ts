@@ -20,7 +20,8 @@ const close = (server: Server) => new Promise<void>((resolve) => server.close(()
 
 describe('the port of the local server', () => {
   it('A6 @path:server-port-fallback: with 4760 taken the server takes a later port of the range and answers there', async () => {
-    const held = createServer();
+    // It reads and drops what comes (N3b: the product asks whoami first); a holder that never reads never sees the asker close, and its close() would wait forever.
+    const held = createServer((socket) => socket.resume());
     // A refusal here means somebody else holds 4760 already: for the product that is the same "taken".
     await new Promise<void>((resolve) => held.once('error', () => resolve()).listen(4760, '127.0.0.1', resolve));
     try {
