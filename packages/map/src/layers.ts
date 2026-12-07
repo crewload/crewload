@@ -15,6 +15,8 @@ export interface DrawInput extends Pick<LayoutInput, 'core' | 'aria' | 'stale' |
   readonly theme: Theme;
   // The id of the branch whose window is drawn open (without `hidden`); the others stay closed. The adapter refuses an id that opens nothing.
   readonly open?: string;
+  // The markup of the legend, ready (legend.ts): it stands last inside the root, after the stage, the list, the windows and the proxies.
+  readonly legend?: string;
 }
 
 // A small leaf drawn as a leaf of its own: it has an id made from its parent. A node below a small leaf names the `data-lf` of its parent in `up`.
@@ -338,5 +340,5 @@ export function drawMap(L: Layout, o: DrawInput): string {
     return `<div class="cl-pop" data-pop="${esc(b.id)}" role="group" aria-label="${esc(b.name)}"${b.id === o.open ? '' : ' hidden'} style="left:${f1(left)}%;top:${f1(top)}%;transform:${tf}">${b.win ? windowHtml(b.win.window, b.win.lines) : ''}</div>`;
   }).join('');
   const proxies = T.filter((b) => b.win).map((b) => `<span class="cl-proxy" data-branch="${esc(b.id)}" hidden></span>`).join('');
-  return `<div class="cl-map cl-artmap${o.stale ? ' stale' : ''}" data-theme="${o.theme}" data-minleaf="${f1(L.minD)}">${defs(gradDefs)}<div class="cl-stage">${svgFor(L, o, false)}${svgFor(L, o, true)}</div>${listHtml(o.list ?? [])}${pops}${proxies}</div>`;
+  return `<div class="cl-map cl-artmap${o.stale ? ' stale' : ''}" data-theme="${o.theme}" data-minleaf="${f1(L.minD)}">${defs(gradDefs)}<div class="cl-stage">${svgFor(L, o, false)}${svgFor(L, o, true)}</div>${listHtml(o.list ?? [])}${pops}${proxies}${o.legend ?? ''}</div>`;
 }

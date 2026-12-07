@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { NodeState, TierDef, TreeModel, TreeNode } from '#map';
+import type { MapLegend, NodeState, TierDef, TreeModel, TreeNode } from '#map';
 import type { SessionState } from './model.js';
 import { STRINGS } from './strings.js';
 import type { Row, Snapshot } from './watch.js';
@@ -57,6 +57,26 @@ function leaf(row: Row, name: string, parent: string, id: string): TreeNode {
     shape: 'c',
     tip: [STRINGS.provider, word],
     aria: `${STRINGS.provider} ${STRINGS.session} in ${name}: ${word}`,
+  };
+}
+
+// The legend under the map (the mock's `legendNpm()`, F2-A): the states a session can be drawn in, in the order of the mock with "idle" last,
+// the one kind of agent this version reads, and the sentence of the fold only when a folder of this snapshot is folded.
+const LEGEND_STATES: readonly SessionState[] = ['working', 'waiting', 'failed', 'done', 'idle'];
+
+export function buildLegend(snapshot: Snapshot): MapLegend {
+  const sizes = new Map<string, number>();
+  for (const row of snapshot.sessions) {
+    const name = row.project ?? STRINGS.unknownFolder;
+    sizes.set(name, (sizes.get(name) ?? 0) + 1);
+  }
+  const folded = [...sizes.values()].some((n) => n > FOLD_OVER);
+  return {
+    aria: STRINGS.legendAria,
+    marks: [...LEGEND_STATES.map((state) => ({ state: NODE_STATE[state], label: STRINGS.stateWord[state].toLowerCase() })), { state: NODE_STATE.working, label: STRINGS.provider }],
+    threads: STRINGS.legendThreads,
+    beads: STRINGS.legendBeads,
+    ...(folded ? { note: STRINGS.foldNote(FOLD_OVER) } : {}),
   };
 }
 

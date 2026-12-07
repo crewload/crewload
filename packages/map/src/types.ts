@@ -148,4 +148,23 @@ export interface MapOptions {
   // The `id` of the branch whose window is drawn open; the others stay closed. An id that opens nothing is refused by name: not a node of the
   // model, not a branch, a branch without a window, or any id on a model of the root alone.
   readonly open?: string;
+  // The legend under the picture, inside the root of the map (where the colours of the marks are declared). A model of the root alone has none.
+  readonly legend?: MapLegend;
+}
+
+// One mark of the legend: a state of the vocabulary (another name is refused), its shape, and the words the caller gives for it.
+export interface LegendMark {
+  readonly state: string;
+  readonly shape?: Shape;
+  readonly label: string;
+}
+
+// Every word of the legend comes from the caller: the name a screen reader gets, the marks, what a thicker thread means (the module adds the
+// steps of the bins after it), what a thread of beads means, and an optional sentence above the legend.
+export interface MapLegend {
+  readonly aria: string;
+  readonly marks: readonly LegendMark[];
+  readonly threads: string;
+  readonly beads: string;
+  readonly note?: string;
 }

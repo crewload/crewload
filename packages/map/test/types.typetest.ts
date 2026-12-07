@@ -1,7 +1,7 @@
 // Type tests of the map module (S3, S8h; the list of links S8j). Compiled by `npm run typecheck` (tsconfig.test.json) and read by
 // types.test.ts, which strips every `@ts-expect-error` line and demands that exactly the guarded line fails with TS2353
 // and names the field written after `-- field:`. The rule: a node, a tier or the queue numbers carry no field about a person.
-import type { BranchLayout, BranchWindow, ListEntry, MapOptions, QueueNumbers, Scene, TierDef, TreeModel, TreeNode, WindowCell, WindowChart } from '../src/index.js';
+import type { BranchLayout, BranchWindow, LegendMark, ListEntry, MapLegend, MapOptions, QueueNumbers, Scene, TierDef, TreeModel, TreeNode, WindowCell, WindowChart } from '../src/index.js';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 const pin = <T extends true>(): readonly T[] => [];
@@ -26,7 +26,10 @@ pin<Equal<TreeNode['list'], ListEntry | undefined>>();
 pin<Equal<keyof TreeModel, 'tiers' | 'nodes'>>();
 pin<Equal<keyof BranchLayout, 'angle' | 'bend' | 'reach' | 'label' | 'fan' | 'window'>>();
 pin<Equal<keyof Scene, 'width' | 'cx' | 'cy' | 'rx' | 'ry' | 'start' | 'dotR'>>();
-pin<Equal<keyof MapOptions, 'theme' | 'scene' | 'layout' | 'bins' | 'open'>>();
+pin<Equal<keyof MapOptions, 'theme' | 'scene' | 'layout' | 'bins' | 'open' | 'legend'>>();
+// The legend: words and states only, nothing about a person (slice c of card N3, part B2c).
+pin<Equal<keyof MapLegend, 'aria' | 'marks' | 'threads' | 'beads' | 'note'>>();
+pin<Equal<keyof LegendMark, 'state' | 'shape' | 'label'>>();
 pin<Equal<MapOptions['theme'], 'dark' | 'light'>>();
 
 // The same objects without the foreign field compile.

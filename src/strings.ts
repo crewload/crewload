@@ -51,4 +51,13 @@ export const STRINGS = {
   waitingCount: 'waiting',
   active: 'active',
   stateWord: { working: 'Working', waiting: 'Waiting for you', idle: 'Idle', done: 'Done', failed: 'Exited with an error', unknown: 'Unknown' },
+  // The card of the map, its line of sums and its legend (the mock of card N3, `sumline()` and `legendNpm()`; F2-A: no spend, no Codex, "idle" in
+  // the legend). The words of the states in both are `stateWord` in lower case; the steps after `legendThreads` are the module's, from its bins.
+  // `foldNote` is the sentence of the state `many` the founder kept (06.12, "three phrases"); the number in it is the fold of `view.ts`.
+  mapAria: 'Agent map',
+  summaryAria: 'Summary',
+  legendAria: 'Legend',
+  legendThreads: 'thicker thread — more active sessions:',
+  legendBeads: 'beaded thread — nothing running',
+  foldNote: (over: number): string => `Folders with more than ${over} sessions show only the sessions that need you; the rest is the number in the grey circle.`,
 } as const;

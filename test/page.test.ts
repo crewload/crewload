@@ -1,12 +1,12 @@
 import { basename } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { renderMap } from '#map';
+import { icon, renderMap } from '#map';
 import { FONT_FILES } from '../scripts/check-pack.mjs';
-import { renderPage, renderSource } from '../src/panel.js';
+import { renderPage, renderSource, renderSummary } from '../src/panel.js';
 import { ASSETS } from '../src/server.js';
 import type { SourceReason } from '../src/sources/claude.js';
 import { STRINGS } from '../src/strings.js';
-import { buildModel } from '../src/view.js';
+import { buildLegend, buildModel } from '../src/view.js';
 import type { Row, Snapshot } from '../src/watch.js';
 import { readPackage } from './helpers.js';
 
@@ -48,7 +48,7 @@ describe('C6 the parts of the page stand in the order of the stand that passed t
   });
   it('the map comes after the sheets, its two scripts after it (the window first, then the picture), and the panel keeps its place', () => {
     const html = renderPage(snapshot, 4760);
-    const map = renderMap(buildModel(snapshot), { theme: 'light' });
+    const map = renderMap(buildModel(snapshot), { theme: 'light', legend: buildLegend(snapshot) });
     const picture = html.indexOf(map.html);
     expect(picture).toBeGreaterThan(html.indexOf('</style>'));
     const win = html.indexOf(`<script>${map.js.window}</script>`);
@@ -162,8 +162,8 @@ describe('S the banner of a source that failed: its own words for each reason, a
   it('S2 stands in its own place in the column of the map, before the map, also when no session is known', () => {
     for (const shown of [snapshot, { sessions: [], waiting: [] }]) {
       const html = renderPage(failed('not-found', shown), 4760);
-      const map = renderMap(buildModel(shown), { theme: 'light' });
-      expect(html).toContain(`<main class="cl-shell"><div><div id="src">${renderSource(failed('not-found', shown))}</div>${map.html}</div>`);
+      const map = renderMap(buildModel(shown), { theme: 'light', legend: buildLegend(shown) });
+      expect(html).toContain(`<main class="cl-shell"><div><div id="src">${renderSource(failed('not-found', shown))}</div><section class="portal-card" aria-label="Agent map">${renderSummary(shown)}${map.html}</section></div>`);
       expect(place(html)).toContain(ERROR);
       expect(html.indexOf(ERROR)).toBeLessThan(html.indexOf(map.html));
     }
@@ -193,5 +193,59 @@ describe('S the banner of a source that failed: its own words for each reason, a
     expect(STRINGS.reload).toBe('Reload');
     for (const reason of ['not-found', 'timeout', 'version-too-old', 'stopped'] as const) expect(STRINGS.sourceBody[reason]).toBe(WORDS[reason]);
     expect(`${STRINGS.sourceBody['bad-output']} ${REPORT}`).toBe(WORDS['bad-output']);
+  });
+});
+
+// Slice c, part B2c: the card of the map with its line of sums and its legend (the mock's `sumline()` and `legendNpm()`; F2-A of the founder, 03.12:
+// no spend, no Codex, "idle" in the legend; the sentence of the fold, 06.12). The words are written out here, not read from `strings.ts`: a word that
+// changes in the table must change here too, in the sight of a reviewer.
+const many = (counts: Partial<Record<Row['state'], number>>, project = 'web'): Row[] =>
+  Object.entries(counts).flatMap(([state, n]) => Array.from({ length: n }, (_, i) => ({ id: `${state}-${project}-${i}`, state: state as Row['state'], project })));
+const snap = (list: Row[]): Snapshot => ({ sessions: list, waiting: list.filter((r) => r.state === 'waiting') });
+const badges = (html: string): string[] => [...html.matchAll(/<span class="tfu-badge" data-tone="(\w+)">(.*?)<\/span>/g)].map((m) => `${m[1]}|${m[2]}`);
+
+describe('SL the line of sums: all the sessions, then working, waiting and failed when there are any, with the mark of the map', () => {
+  it('each count is the count of the snapshot, in the order and the tones of the mock, the mark of the state before it', () => {
+    const html = renderSummary(snap([...many({ working: 3, waiting: 2, failed: 1, done: 1, idle: 1 }), { id: 'u', state: 'unknown', project: 'api' }]));
+    expect(html.startsWith('<div class="cl-sumline" aria-label="Summary">')).toBe(true);
+    expect(badges(html)).toEqual([
+      'neutral|9 sessions',
+      `ok|${icon('working')}3 working`,
+      `warn|${icon('waiting')}2 waiting for you`,
+      `fail|${icon('failed')}1 exited with an error`,
+    ]);
+  });
+  it('one session is "1 session", and a state with no session has no badge', () => {
+    expect(badges(renderSummary(snap(many({ waiting: 1 }))))).toEqual(['neutral|1 session', `warn|${icon('waiting')}1 waiting for you`]);
+  });
+  it('no session, no line: the empty page of the mock has neither the line nor the legend', () => {
+    const page = renderPage(snap([]), 4760);
+    expect(renderSummary(snap([]))).toBe('');
+    expect(page).not.toContain('class="cl-sumline');
+    expect(page).not.toContain('class="cl-legend');
+  });
+});
+
+describe('LG the legend of the page: the states of this version and the one kind of agent, inside the map', () => {
+  const page = renderPage(snap(many({ working: 2, done: 1 })), 4760);
+  const legend = page.slice(page.indexOf('<div class="cl-legend"'), page.indexOf('</section>'));
+  it('the words of the mock without spend and Codex, "idle" after "done", then the two threads', () => {
+    const spans = [...legend.matchAll(/<span>(?:<svg[^]*?<\/svg>)(.*?)<\/span>/g)].map((m) => m[1]);
+    expect(spans).toEqual(['working', 'waiting for you', 'exited with an error', 'done', 'idle', 'Claude Code', 'thicker thread — more active sessions: 1 · 2 · 3–4 · 5+', 'beaded thread — nothing running']);
+    expect(legend).toContain('aria-label="Legend"');
+    const sums = page.slice(page.indexOf('<div class="cl-sumline"'), page.indexOf('<div class="cl-map cl-artmap'));
+    for (const word of ['Codex', '$', 'spending', 'today']) expect(legend.includes(word) || sums.includes(word), word).toBe(false);
+  });
+  it('the card of the mock: the banner above it, then the line of sums, then the map with the legend last inside it', () => {
+    const at = (text: string): number => page.indexOf(text);
+    const order = [at('<div id="src">'), at('<section class="portal-card" aria-label="Agent map">'), at('<div class="cl-sumline"'), at('<div class="cl-map cl-artmap'), at('<div class="cl-legend"'), at('</section>')];
+    expect(order.every((n) => n > -1)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(page.slice(at('<div class="cl-legend"'), at('</section>')).endsWith('</div></div>')).toBe(true);
+  });
+  it('the sentence of the fold only when a folder holds more than 4 sessions', () => {
+    const note = '<p class="cl-legend">Folders with more than 4 sessions show only the sessions that need you; the rest is the number in the grey circle.</p>';
+    expect(renderPage(snap(many({ working: 4 })), 4760)).not.toContain('<p class="cl-legend">');
+    expect(renderPage(snap([...many({ working: 4, waiting: 1 }), ...many({ done: 1 }, 'api')]), 4760)).toContain(note);
   });
 });

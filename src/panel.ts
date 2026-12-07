@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
-import { banner, btn, esc, page, siteHeader } from '#kit';
+import { badge, banner, btn, esc, page, siteHeader } from '#kit';
 import { BASE_CSS, FONTS_CSS, RESET_CSS, THEME_JS, TOKENS_CSS } from '#kit/sheets';
-import { renderMap } from '#map';
+import { icon, renderMap } from '#map';
+import type { SessionState } from './model.js';
 import { STRINGS } from './strings.js';
-import { buildModel } from './view.js';
+import { buildLegend, buildModel, NODE_STATE } from './view.js';
 import type { Snapshot } from './watch.js';
 
 // The panel "Waiting for you" and the page around it (card N3, slice b). Both are drawn here from a snapshot, on the server: the
@@ -79,9 +80,25 @@ const header = (port: number): string =>
 // The page: the shell of the kit around the map and the panel. The sheets stand in the order of the stand that passed the mock (D8): fonts,
 // tokens, reset, base, then the CSS of the map; the reset holds the one `:focus-visible` rule and must come before the map's own. The map and
 // its two scripts (the window first, then the picture) come as the module hands them out; the script of the panel stays the one it was.
+// The line of sums over the map (the mock's `sumline()`, F2-A: no spend): all the sessions, then each of these states when a session is in it.
+// The mark of a state is the module's, in the classes of the map; a map with no session has no line, as the empty page of the mock.
+const SUMS: readonly (readonly [SessionState, 'ok' | 'warn' | 'fail'])[] = [['working', 'ok'], ['waiting', 'warn'], ['failed', 'fail']];
+
+export function renderSummary(snapshot: Snapshot): string {
+  const rows = snapshot.sessions;
+  if (rows.length === 0) return '';
+  const items = [badge('neutral', `${rows.length} ${rows.length === 1 ? STRINGS.session : STRINGS.sessions}`)];
+  for (const [state, tone] of SUMS) {
+    const n = rows.filter((r) => r.state === state).length;
+    if (n > 0) items.push(badge(tone, `${icon(NODE_STATE[state])}${n} ${STRINGS.stateWord[state].toLowerCase()}`));
+  }
+  return `<div class="cl-sumline" aria-label="${STRINGS.summaryAria}">${items.join('')}</div>`;
+}
+
 export function renderPage(snapshot: Snapshot, port: number): string {
-  const map = renderMap(buildModel(snapshot), { theme: 'light' });
-  const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div>${map.html}</div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
+  const map = renderMap(buildModel(snapshot), { theme: 'light', legend: buildLegend(snapshot) });
+  // The card of the mock: the line of sums, the map with its legend inside; the banner of the source stands above the card.
+  const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><section class="portal-card" aria-label="${STRINGS.mapAria}">${renderSummary(snapshot)}${map.html}</section></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
     + `<script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
   return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS });
 }

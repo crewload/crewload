@@ -2,3 +2,6 @@
 export * from './types.js';
 export * from './validate.js';
 export * from './render.js';
+// The marks a page puts next to its own text (a line of sums) and the legend under the picture.
+export { icon } from './icon.js';
+export { legBeads, legIcon, legThreads } from './legend.js';
