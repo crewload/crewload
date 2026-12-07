@@ -1,0 +1,14 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..4a0818e 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -222,6 +222,8 @@ export async function serve({ notify, writes = {} }: { notify: boolean; writes?:
+     ...(notify ? { notify: (row) => sendNotification({ platform: process.platform, project: row.project }) } : {}),
+   });
+   // Attached in the same turn as the bind resolved: no request can arrive in between.
+-  server.on('request', handler(port, clients, watch, newToken(), writes, id));
++  const token = newToken();
++  process.stdout.write(`${token}\n`);
++  server.on('request', handler(port, clients, watch, token, writes, id));
+   return { serving: port };
+ }

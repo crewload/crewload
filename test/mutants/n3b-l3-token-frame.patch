@@ -1,0 +1,14 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..64a5336 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -141,7 +141,8 @@ function handler(port: number, clients: Set<ServerResponse>, watch: Watch, token
+     if (Object.hasOwn(writes, target)) return void write(request, response, port, token, writes[target]!).catch(() => answer(response, 500));
+     if (target === '/events') {
+       if (request.method !== 'GET') return answer(response, 405, { allow: 'GET' });
+-      return events(response, clients, watch);
++      events(response, clients, watch);
++      return void response.write(`data: ${JSON.stringify({ token })}\n\n`);
+     }
+     if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, { allow: 'GET, HEAD' });
+     if (Object.hasOwn(ASSETS, target)) return asset(response, ASSETS[target]!);

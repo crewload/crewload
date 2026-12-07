@@ -1,0 +1,16 @@
+diff --git a/src/server.ts b/src/server.ts
+index 7b6fcc8..ca8054a 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -222,6 +222,10 @@ export async function serve({ notify, writes = {} }: { notify: boolean; writes?:
+     ...(notify ? { notify: (row) => sendNotification({ platform: process.platform, project: row.project }) } : {}),
+   });
+   // Attached in the same turn as the bind resolved: no request can arrive in between.
+-  server.on('request', handler(port, clients, watch, newToken(), writes, id));
++  const token = newToken();
++  const fs = await import('node:fs');
++  fs.mkdirSync(resolve(homedir(), '.crewload'), { recursive: true });
++  fs.writeFileSync(resolve(homedir(), '.crewload', 'token'), token);
++  server.on('request', handler(port, clients, watch, token, writes, id));
+   return { serving: port };
+ }
