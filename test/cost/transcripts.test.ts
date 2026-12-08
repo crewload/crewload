@@ -252,11 +252,12 @@ describe('the tokens of a session from its transcripts (card N5a)', () => {
         line({ id: 'm-n8', req: 'r-n8', ts: at(1), usage: u(7, 9) }),
       ),
     );
-    put(projects, `P/${T}.jsonl`, lines(line({ id: 'm-x', req: 'r-x', ts: at(5), usage: u('10', 1) }), line({ id: 'm-x', req: 'r-x', ts: at(15), usage: usageOf(0) })));
+    // A dropped line gives no time either: its earlier time would take the answer out of the window.
+    put(projects, `P/${T}.jsonl`, lines(line({ id: 'm-x', req: 'r-x', ts: at(15), usage: u('10', 1) }), line({ id: 'm-x', req: 'r-x', ts: at(5), usage: usageOf(0) })));
     const { sessionTokens, sessionTokensInWindow } = api();
     expect(await sessionTokens(projects, S)).toStrictEqual({ input: 1007, output: 14, cacheRead: 0, cacheCreation: 0 });
     expect(await sessionTokens(projects, T)).toStrictEqual(sumOf(0));
-    expect(await sessionTokensInWindow(projects, T, NOW, 10 * MIN)).toStrictEqual(ZERO);
+    expect(await sessionTokensInWindow(projects, T, NOW, 10 * MIN)).toStrictEqual(sumOf(0));
   });
 
   it('T12 the key of an answer is the pair (message.id, requestId); a line without one of them is its own answer', async () => {
