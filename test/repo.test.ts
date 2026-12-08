@@ -71,6 +71,33 @@ describe('ci.yml equals the local matrix (S16)', () => {
     expect(job.strategy?.matrix.node).toEqual([22, 24]);
     expect(steps.some((s) => s.run === 'npm ci')).toBe(true);
   });
+  // GitHub forces the actions built for Node 20 onto Node 24 and warns in every job. The floor of each action
+  // is the first release on Node 24 (the invariant); which release above it the file names is a choice, so
+  // the exact tag is not read here. The two keys after the floors are what make the matrix cells real: the
+  // runner installs the Node the cell names, on the image the local matrix copies.
+  it('the actions of the workflow are on a Node 24 release, and the check job follows the matrix on Ubuntu', () => {
+    const floors: Record<string, number> = { 'actions/checkout': 5, 'actions/setup-node': 5, 'actions/upload-artifact': 6 };
+    const problems: string[] = [];
+    for (const [jobName, j] of Object.entries(workflow.jobs)) {
+      for (const step of j.steps) {
+        if (typeof step.uses !== 'string') continue;
+        const [action = '', ref = ''] = step.uses.split('@');
+        const floor = floors[action];
+        if (floor === undefined) {
+          problems.push(`${jobName}: ${step.uses} is not one of ${Object.keys(floors).join(', ')}`);
+          continue;
+        }
+        const major = /^v(\d+)(?:\.\d+){0,2}$/.exec(ref)?.[1];
+        if (major === undefined) problems.push(`${jobName}: ${step.uses} is not a release tag`);
+        else if (Number(major) < floor) problems.push(`${jobName}: ${step.uses} is below v${floor}`);
+      }
+    }
+    if (!String(job['runs-on']).startsWith('ubuntu')) problems.push(`check: runs-on is ${String(job['runs-on'])}, not ubuntu`);
+    const setup = steps.find((s) => typeof s.uses === 'string' && s.uses.startsWith('actions/setup-node@'));
+    const nodeVersion = (setup?.with as { 'node-version'?: unknown } | undefined)?.['node-version'];
+    if (nodeVersion !== '${{ matrix.node }}') problems.push(`check: setup-node node-version is ${String(nodeVersion)}, not the matrix`);
+    expect(problems).toEqual([]);
+  });
   it('no step of any job can pass by being skipped or allowed to fail, and no job either', () => {
     for (const step of allSteps) expect(skippable(step), JSON.stringify(step)).toBe(false);
     for (const j of jobs) {
@@ -79,13 +106,13 @@ describe('ci.yml equals the local matrix (S16)', () => {
     }
   });
   it('the one conditional step allowed is the collection of the results of a failed run (S8b)', () => {
-    const upload = { uses: 'actions/upload-artifact@v4', if: 'failure()', with: { path: 'test-results/linux' } };
+    const upload = { uses: 'actions/upload-artifact@v7', if: 'failure()', with: { path: 'test-results/linux' } };
     expect(skippable(upload)).toBe(false);
     expect(skippable({ ...upload, if: 'always()' })).toBe(true);
     expect(skippable({ ...upload, if: 'success()' })).toBe(true);
     expect(skippable({ ...upload, 'continue-on-error': true })).toBe(true);
     expect(skippable({ ...upload, run: 'npm run test:e2e' })).toBe(true);
-    expect(skippable({ uses: 'actions/checkout@v4', if: 'failure()' })).toBe(true);
+    expect(skippable({ uses: 'actions/checkout@v7', if: 'failure()' })).toBe(true);
     expect(skippable({ run: 'npm run test:e2e', if: 'failure()' })).toBe(true);
     expect(skippable({ run: 'npm run test:e2e' })).toBe(false);
   });
