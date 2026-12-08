@@ -1,11 +1,12 @@
-import { existsSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync } from 'node:fs';
-import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config from '../vitest.config.js';
 import { RULES } from '../scripts/check-invariants.mjs';
-import { readPack } from '../scripts/check-pack.mjs';
-import { isolatedEnv, readPackage, readText, root, run, tempDir, writeTree } from './helpers.js';
+import { orphans, readPack } from '../scripts/check-pack.mjs';
+import { binPath, isolatedEnv, readPackage, readText, root, run, runCli, tempDir, writeTree } from './helpers.js';
 
 // F3: the three guard scripts and the skip/only rule, each run as a real process. Every violation is
 // planted in a temporary tree (never in the working tree), so a bad fixture cannot redden the real guard.
@@ -221,6 +222,12 @@ describe('check:pack (S12)', () => {
       LICENSE: readText('LICENSE'),
       'SECURITY.md': readText('SECURITY.md'),
       'dist/cli.js': '#!/usr/bin/env node\n',
+      'dist/build-info.js': "export const BUILT = '2031-02-03';\n",
+      // K0: every dist/**/*.js has the source it is built from (dist/kit/sheets.js is the one file the kit writes itself).
+      'src/cli.ts': 'x\n',
+      'src/build-info.ts': 'x\n',
+      'packages/kit/src/index.ts': 'x\n',
+      'packages/map/src/index.ts': 'x\n',
       'dist/kit/index.js': 'export {};\n',
       'dist/kit/sheets.js': 'export {};\n',
       'dist/map/index.js': 'export {};\n',
@@ -253,6 +260,31 @@ describe('check:pack (S12)', () => {
       expect(result.stderr).toContain(`missing from the package: ${path}`);
     });
   }
+
+  // K5: the date of the build is printed by every run of the CLI; a package without it fails on the first line.
+  it('K5 fails when dist/build-info.js is missing from the package', () => {
+    const result = node('check-pack.mjs', packTree(undefined, {}, ['dist/build-info.js']));
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).toContain('missing from the package: dist/build-info.js');
+  });
+  // K1, K2 (Р-1): a dist/**/*.js nobody builds any more (the source was renamed, the build did not clean) is refused, by name.
+  it('K1 fails on dist/**/*.js without src/<p>.ts and names every such file', () => {
+    const result = node('check-pack.mjs', packTree(undefined, { 'dist/old-name.js': 'x\n', 'dist/gone/nested.js': 'x\n' }));
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).toContain('no source for dist/old-name.js (expected src/old-name.ts)');
+    expect(result.stderr).toContain('no source for dist/gone/nested.js (expected src/gone/nested.ts)');
+  });
+  it('K2 fails on dist/kit/ and dist/map/ files without packages/<name>/src/<p>.ts', () => {
+    const result = node('check-pack.mjs', packTree(undefined, { 'dist/map/old-name.js': 'x\n', 'dist/kit/old-name.js': 'x\n' }));
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).toContain('no source for dist/map/old-name.js (expected packages/map/src/old-name.ts)');
+    expect(result.stderr).toContain('no source for dist/kit/old-name.js (expected packages/kit/src/old-name.ts)');
+  });
+  it('K0 dist/kit/sheets.js has no source and is not refused for it', () => {
+    const result = node('check-pack.mjs', packTree());
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stderr).not.toContain('sheets.js');
+  });
 
   const scripts = (name: string) => (pkg: Record<string, unknown>) => {
     pkg.scripts = { ...(pkg.scripts as object), [name]: 'node x.js' };
@@ -288,6 +320,7 @@ describe('check:pack (S12)', () => {
   it('fails on dist/test/x.js', () => {
     const result = node('check-pack.mjs', packTree(undefined, { 'dist/test/x.js': 'x\n' }));
     expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).toContain('not allowed in the package: dist/test/x.js');
   });
   it('fails on a native addon', () => {
     const result = node('check-pack.mjs', packTree(undefined, { 'dist/x.node': 'x\n' }));
@@ -366,6 +399,8 @@ describe('check:paths (S13)', () => {
       'vitest.config.ts': readText('vitest.config.ts'),
       'docs/e2e-paths.catalogue.json': `${JSON.stringify(rows, null, 2)}\n`,
       'src/cli.ts': 'x\n',
+      'src/build-info.ts': 'x\n',
+      'scripts/stamp-build.mjs': 'x\n',
       'tsconfig.build.json': '{}\n',
       ...tests,
     });
@@ -555,16 +590,12 @@ const jsFiles = (dir: string): string[] => (existsSync(dir) ? (readdirSync(dir, 
 
 // `files` are the paths the package would ship (as `npm pack` lists them), `dir` the tree they are read from.
 function publishedCodeProblems(dir: string, files: string[]): string[] {
-  const problems: string[] = [];
-  for (const path of files.filter((p) => /^dist\/.+\.js$/.test(p))) {
-    const mod = /^dist\/(kit|map)\/(.+)$/.exec(path);
-    if (mod) {
-      const [, name = '', rest = ''] = mod;
-      const build = join(dir, MODULE_BUILDS[name] ?? '', rest);
-      if (!existsSync(build) || !readFileSync(build).equals(readFileSync(join(dir, path)))) problems.push(`${path}: not the unchanged build of its module`);
-    } else if (!existsSync(join(dir, path.replace(/^dist\//, 'src/').replace(/\.js$/, '.ts')))) {
-      problems.push(`${path}: no source under src/`);
-    }
+  // The sources of src/ are asked from the guard of the package (one rule, not two copies); the modules are compared byte for byte below.
+  const problems: string[] = orphans(files.filter((p) => !/^dist\/(kit|map)\//.test(p)), dir);
+  for (const path of files.filter((p) => /^dist\/(kit|map)\/.+\.js$/.test(p))) {
+    const [, name = '', rest = ''] = /^dist\/(kit|map)\/(.+)$/.exec(path) ?? [];
+    const build = join(dir, MODULE_BUILDS[name] ?? '', rest);
+    if (!existsSync(build) || !readFileSync(build).equals(readFileSync(join(dir, path)))) problems.push(`${path}: not the unchanged build of its module`);
   }
   for (const [name, build] of Object.entries(MODULE_BUILDS)) {
     const packed = files.filter((p) => p.startsWith(`dist/${name}/`) && p.endsWith('.js')).map((p) => p.slice(`dist/${name}/`.length)).sort();
@@ -662,6 +693,66 @@ describe('copy-modules (D16)', () => {
       expect(result.stderr).toContain(`packages/${name}/dist/index.js is missing: run \`npm run build:${name}\``);
     });
   }
+});
+
+// B2 (Р-2): the build starts from nothing — dist/ and the two module builds are removed (a fresh clone has none of them).
+describe('clean (B2)', () => {
+  it('removes dist/, packages/map/dist/ and packages/kit/dist/ and nothing else', () => {
+    const dir = tree({ 'dist/old-name.js': 'x\n', 'dist/gone/nested.js': 'x\n', 'packages/map/dist/a.js': 'x\n', 'packages/kit/dist/b.js': 'x\n', 'packages/kit/src/index.ts': 'x\n', 'src/cli.ts': 'x\n' });
+    const result = node('clean.mjs', dir);
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stderr).toBe('');
+    expect(['dist', 'packages/map/dist', 'packages/kit/dist'].filter((path) => existsSync(join(dir, path)))).toEqual([]);
+    expect(existsSync(join(dir, 'packages/kit/src/index.ts')) && existsSync(join(dir, 'src/cli.ts'))).toBe(true);
+  });
+  it('exits 0 and says nothing on a tree that has no build yet', () => {
+    const result = node('clean.mjs', tree({ 'src/cli.ts': 'x\n' }));
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stderr).toBe('');
+  });
+});
+
+// B1 (Р-2): `npm run build` of a copy that holds the leftovers of renamed files leaves none of them in dist/, and the guard of the package passes.
+describe('build (B1)', () => {
+  it('B1 leaves no file nobody builds any more, in dist/ and in the copy of the modules', () => {
+    const dir = tempDir();
+    trees.push(dir);
+    const listed = spawnSync('git', ['ls-files', '-z', '-co', '--exclude-standard'], { cwd: root, encoding: 'utf8' }).stdout.split('\0').filter(Boolean);
+    for (const path of listed.filter((p) => existsSync(join(root, p)))) {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      cpSync(join(root, path), join(dir, path));
+    }
+    symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'));
+    const leftovers = ['dist/old-name.js', 'dist/gone/nested.js', 'packages/map/dist/old-name.js', 'packages/kit/dist/old-kit.js'];
+    writeTree(dir, Object.fromEntries(leftovers.map((path) => [path, 'export {};\n'])));
+    const built = run('npm', ['run', 'build'], dir, home, { HUSKY: '0' });
+    expect(built.status, built.stderr).toBe(0);
+    const left = [...leftovers, 'dist/map/old-name.js', 'dist/kit/old-kit.js'].filter((path) => existsSync(join(dir, path)));
+    expect(left).toEqual([]);
+    expect(readFileSync(join(dir, 'dist/build-info.js'), 'utf8')).toMatch(/^export const BUILT = '\d{4}-\d{2}-\d{2}';\n$/);
+    const checked = node('check-pack.mjs', dir);
+    expect(checked.status, checked.stderr).toBe(0);
+  }, 180_000);
+});
+
+// D1 (Р-6): the date of the build is the UTC day, one build one date on any machine.
+describe('stamp-build (D1)', () => {
+  it('D1 writes the UTC day of the build into dist/build-info.js, in a zone where the local day is the next one', () => {
+    const copy = tempDir();
+    trees.push(copy);
+    cpSync(join(root, 'dist'), join(copy, 'dist'), { recursive: true });
+    writeFileSync(join(copy, 'package.json'), JSON.stringify({ ...readPackage(), version: '9.9.9-sentinel' }));
+    const clock = join(root, 'test', 'fixtures', 'clock-2031.mjs');
+    const env = { TZ: 'Pacific/Kiritimati' };
+    // positive control: in that zone, at that instant, the local day is the 4th
+    const local = run(process.execPath, ['--import', clock, '-p', 'new Date().toString().slice(0, 15)'], root, home, env);
+    expect(local.stdout.trim(), local.stderr).toBe('Tue Feb 04 2031');
+    const stamped = run(process.execPath, ['--import', clock, join(root, 'scripts', 'stamp-build.mjs'), '--root', copy], root, home, env);
+    expect(stamped.status, stamped.stderr).toBe(0);
+    expect(readFileSync(join(copy, 'dist/build-info.js'), 'utf8')).toBe("export const BUILT = '2031-02-03';\n");
+    const version = runCli(binPath(copy), ['--version']);
+    expect(version.stdout, version.stderr).toBe('9.9.9-sentinel (built 2031-02-03)\n');
+  });
 });
 
 // D4: the strings of the sheets and of the theme script, made from the files of the kit by `npm run build:kit` into packages/kit/dist/sheets.js.

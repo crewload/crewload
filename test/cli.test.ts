@@ -1,26 +1,34 @@
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { binPath, describeRun, readPackage, readStubCalls, root, runCli, startServer, tempDir, writeStub } from './helpers.js';
 
 describe('crewload command line', () => {
-  it('S1 @path:cli-version: --version prints the version of package.json and exits 0', () => {
+  // D1: the date of the build rides on the line of the version (the cache of `npx` tells how old a build is only if the line says so).
+  it('S1 @path:cli-version: --version prints the version of package.json and the day of the build, and exits 0', async () => {
     const { version } = readPackage();
     const run = runCli(binPath(), ['--version']);
     expect(run.status, describeRun(run)).toBe(0);
-    expect(run.stdout, describeRun(run)).toBe(`${version}\n`);
+    expect(run.stdout, describeRun(run)).toMatch(new RegExp(`^${version.replaceAll('.', '\\.')} \\(built (\\d{4}-\\d{2}-\\d{2})\\)\\n$`));
+    const printed = /\(built (.+)\)/.exec(run.stdout)?.[1] ?? '';
+    const { BUILT } = (await import(/* @vite-ignore */ pathToFileURL(join(root, 'dist', 'build-info.js')).href)) as { BUILT: string };
+    expect(printed).toBe(BUILT);
+    expect(new Date(`${printed}T00:00:00Z`).toISOString().slice(0, 10), 'a real calendar day').toBe(printed);
     expect(run.stderr, describeRun(run)).toBe('');
   });
 
-  it('S2 the version comes from package.json at run time, not from a literal', () => {
+  it('S2 the version comes from package.json and the day from dist/build-info.js at run time, not from literals', () => {
     const dir = tempDir();
     try {
       cpSync(join(root, 'dist'), join(dir, 'dist'), { recursive: true });
       const pkg = { ...readPackage(), version: '9.9.9-sentinel' };
       writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg));
+      // the day comes from the file of the build, not from a literal and not from the clock of the run
+      writeFileSync(join(dir, 'dist', 'build-info.js'), "export const BUILT = '2030-01-02';\n");
       const run = runCli(binPath(dir), ['--version']);
       expect(run.status, describeRun(run)).toBe(0);
-      expect(run.stdout, describeRun(run)).toBe('9.9.9-sentinel\n');
+      expect(run.stdout, describeRun(run)).toBe('9.9.9-sentinel (built 2030-01-02)\n');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

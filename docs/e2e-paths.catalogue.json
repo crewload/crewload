@@ -1,7 +1,7 @@
 [
   {
     "id": "cli-version",
-    "path": "Developer runs the built CLI (the bin target): --version prints the version of package.json and exits 0",
+    "path": "Developer runs the built CLI (the bin target): --version prints `<version> (built YYYY-MM-DD)` and exits 0",
     "input": "cli",
     "state": "none",
     "tag": "@path:cli-version",
@@ -9,6 +9,8 @@
     "paid": false,
     "touches": [
       "src/cli.ts",
+      "src/build-info.ts",
+      "scripts/stamp-build.mjs",
       "package.json",
       "tsconfig.build.json"
     ]

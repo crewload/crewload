@@ -7,7 +7,7 @@
 // `pack`; `--foreground-scripts=false` keeps that output out of the JSON read here.
 // Usage: node scripts/check-pack.mjs [--root <dir>]. Exit 0 clean, 1 violation, 2 cannot read the pack.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -16,14 +16,29 @@ export const FONT_FILES = ['dist/assets/fonts/jetbrains-mono-latin.woff2', 'dist
 export const ALLOWED_FILES = ['package.json', 'README.md', 'LICENSE', 'SECURITY.md', ...FONT_FILES];
 // dist/kit/ and dist/map/ are the copy of the module builds (scripts/copy-modules.mjs); the page of the server imports them,
 // and the strings of its sheets (dist/kit/sheets.js) with them.
-export const REQUIRED_FILES = ['dist/cli.js', 'dist/kit/index.js', 'dist/kit/sheets.js', 'dist/map/index.js', ...ALLOWED_FILES];
+export const REQUIRED_FILES = ['dist/cli.js', 'dist/build-info.js', 'dist/kit/index.js', 'dist/kit/sheets.js', 'dist/map/index.js', ...ALLOWED_FILES];
 export const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall'];
+// The one file of dist/ that no source builds: scripts/build-kit-sheets.mjs writes packages/kit/dist/sheets.js itself (D4).
+export const NO_SOURCE = ['dist/kit/sheets.js'];
 
 // dist/**/*.js, except dist/test/ and dist/src/ (a wrong rootDir would put the sources there).
 export function isAllowed(path) {
   if (ALLOWED_FILES.includes(path)) return true;
   if (!path.startsWith('dist/') || !path.endsWith('.js')) return false;
   return !path.startsWith('dist/test/') && !path.startsWith('dist/src/');
+}
+
+// Every packed dist/**/*.js is the build of a source that is still there: dist/<p>.js of src/<p>.ts, dist/<name>/<p>.js (kit, map)
+// of packages/<name>/src/<p>.ts. A file whose source was renamed or deleted is a leftover of an earlier build (Р-1); the message names it.
+export function orphans(packed, root) {
+  const problems = [];
+  for (const path of packed) {
+    if (!/^dist\/.+\.js$/.test(path) || NO_SOURCE.includes(path)) continue;
+    const module = /^dist\/(kit|map)\/(.+)\.js$/.exec(path);
+    const source = module ? `packages/${module[1]}/src/${module[2]}.ts` : path.replace(/^dist\//, 'src/').replace(/\.js$/, '.ts');
+    if (!existsSync(join(root, source))) problems.push(`no source for ${path} (expected ${source})`);
+  }
+  return problems;
 }
 
 export function violations(packed, pkg) {
@@ -60,7 +75,7 @@ function main() {
     console.error(`check-pack: ${error}`);
     process.exit(2);
   }
-  const problems = violations(packed, pkg);
+  const problems = [...violations(packed, pkg), ...orphans(packed, root)];
   for (const p of problems) console.error(`check-pack: ${p}`);
   console.log(`pack: ${packed.length} files`);
   if (problems.length > 0) process.exit(1);

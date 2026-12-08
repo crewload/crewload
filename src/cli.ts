@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
+import { BUILT } from './build-info.js';
 import { humanLine } from './format.js';
 import { toRecord } from './model.js';
 import { sendNotification } from './notify.js';
@@ -87,7 +88,7 @@ async function main(args: string[]): Promise<number> {
     return 0;
   }
   if (first === '--version') {
-    process.stdout.write(`${version()}\n`);
+    process.stdout.write(`${version()} (built ${BUILT})\n`);
     return 0;
   }
   if (first === 'sessions') return sessions(rest);

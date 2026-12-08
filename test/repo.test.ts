@@ -126,6 +126,10 @@ describe('manifest (S17)', () => {
       'scripts/check-invariants.mjs',
       'scripts/check-pack.mjs',
       'scripts/check-path-coverage.mjs',
+      // N7a: the build starts from nothing and stamps the day of the build; the stub of the stamp is in src/.
+      'scripts/clean.mjs',
+      'scripts/stamp-build.mjs',
+      'src/build-info.ts',
       'scripts/e2e-linux.sh',
       'scripts/serve-stand.mjs',
       'playwright.config.ts',
@@ -171,8 +175,16 @@ describe('manifest (S17)', () => {
     expect(scripts.typecheck).toContain('packages/kit/tsconfig.json');
     // D16: the modules are built first, `src/` is built next, and the copy of the module builds comes last; a clean clone type-checks
     // only after the modules are built (their .d.ts are what `#kit` and `#map` point TypeScript at).
+    // N7a: everything built is removed before (a renamed file leaves nothing behind) and the day of the build is stamped after.
     const steps = (scripts.build ?? '').split(' && ');
-    expect(steps).toEqual(['npm run build:map', 'npm run build:kit', 'tsc -p tsconfig.build.json', 'node scripts/copy-modules.mjs']);
+    expect(steps).toEqual([
+      'node scripts/clean.mjs',
+      'npm run build:map',
+      'npm run build:kit',
+      'tsc -p tsconfig.build.json',
+      'node scripts/copy-modules.mjs',
+      'node scripts/stamp-build.mjs',
+    ]);
     expect(scripts.pretypecheck).toBe('npm run build:map && npm run build:kit');
     expect(readPackage().imports).toEqual({
       '#kit': { types: './packages/kit/dist/index.d.ts', default: './dist/kit/index.js' },
