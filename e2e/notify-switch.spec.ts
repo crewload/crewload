@@ -306,9 +306,15 @@ test('NS-6: the switch the server drew, with the stream broken: the click of the
   expect(await serverOn(s)).toBe(true);
 });
 
-test('NS-K @path:notify-switch-keyboard: Space and Enter switch; the focus stays on the switch through the frames, and is not taken from elsewhere', async ({ page }) => {
+test('NS-K @path:notify-switch-keyboard: Space and Enter switch, one key one write; the focus stays on the switch through the frames, and is not taken from elsewhere', async ({ page }) => {
   const s = await stand({ sessions: [agent('api', 'waiting', 1), agent('worker', 'busy', 2), agent('third', 'busy', 3)] });
   await open(page, s.url);
+  // Every write the page sends, counted when it leaves (decision Q-2 of the director): a native button clicks on the release of Space, so a
+  // second click on the press would send a second write before `press` returns. The `request` event counts a write that was cut off too.
+  const writes: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && new URL(r.url()).pathname === NOTIFY_PATH) writes.push(r.postData() ?? '');
+  });
   await SWITCH(page).focus();
   await mark(page);
   await page.keyboard.press('Space');
@@ -321,6 +327,7 @@ test('NS-K @path:notify-switch-keyboard: Space and Enter switch; the focus stays
   await expect(page.locator('#wf b', { hasText: /^worker$/ })).toHaveCount(1, { timeout: SLOW });
   expect(await marked(page), 'the frame of the session drew the panel again').toBe(false);
   expect(await page.evaluate(() => document.activeElement?.matches('#wf .cl-switch[role=switch]') === true && document.activeElement.isConnected)).toBe(true);
+  expect(writes, 'one Space = one write').toEqual(['{"on":false}']);
   await page.keyboard.press('Enter');
   await checked(page, 'true');
   expect(await serverOn(s)).toBe(true);
@@ -328,6 +335,7 @@ test('NS-K @path:notify-switch-keyboard: Space and Enter switch; the focus stays
   s.setSessions([agent('api', 'waiting', 1), agent('worker', 'waiting', 2), agent('third', 'waiting', 3)]);
   await expect(page.locator('#wf b', { hasText: /^third$/ })).toHaveCount(1, { timeout: SLOW });
   await expect(page.locator('[data-theme-switch]')).toBeFocused();
+  expect(writes, 'one key = one write').toEqual(['{"on":false}', '{"on":true}']);
 });
 
 test('NS-T: a switch turned in one tab shows in every open tab within 3 s, without a poll, and in a tab opened later', async ({ context }) => {
