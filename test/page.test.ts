@@ -6,7 +6,8 @@ import { renderCard, renderPage, renderSource, renderSummary } from '../src/pane
 import { ASSETS } from '../src/server.js';
 import type { SourceReason } from '../src/sources/claude.js';
 import { STRINGS } from '../src/strings.js';
-import { buildLegend, buildModel } from '../src/view.js';
+import { CARD_CSS } from '../src/session-card.js';
+import { buildLegend, buildModel, leafKeys } from '../src/view.js';
 import type { Row, Snapshot } from '../src/watch.js';
 import { readPackage } from './helpers.js';
 
@@ -24,17 +25,19 @@ const SHEETS = '#kit/sheets';
 const sheets = (): Promise<Record<'FONTS_CSS' | 'TOKENS_CSS' | 'RESET_CSS' | 'BASE_CSS' | 'THEME_JS', string>> => import(/* @vite-ignore */ SHEETS);
 
 describe('C6 the parts of the page stand in the order of the stand that passed the mock (D8)', () => {
-  it('the theme script, then the sheets: fonts, tokens, reset, base, and only then the CSS of the map', async () => {
+  it('the theme script, then the sheets: fonts, tokens, reset, base, the CSS of the map, and last the rules of the drawer (N6a, decision Q-2 D1)', async () => {
     const { FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, THEME_JS } = await sheets();
     const html = renderPage(snapshot, 4760);
     const map = renderMap(buildModel(snapshot), { theme: 'light' });
     // Each part is looked up as its whole text, taken from the file of the kit or from the module, not from a marker of ours.
     const at = (name: string, text: string): number => {
+      // An import that is not there is `undefined`, and the page holds the word "undefined" in its script: a part must be a text first.
+      expect(typeof text === 'string' && text.length > 0, `${name} is a text`).toBe(true);
       const found = html.indexOf(text);
       expect(found, `${name} is in the page`).toBeGreaterThan(-1);
       return found;
     };
-    const order = [at('THEME_JS', THEME_JS), at('FONTS_CSS', FONTS_CSS), at('TOKENS_CSS', TOKENS_CSS), at('RESET_CSS', RESET_CSS), at('BASE_CSS', BASE_CSS), at('the CSS of the map', map.css)];
+    const order = [at('THEME_JS', THEME_JS), at('FONTS_CSS', FONTS_CSS), at('TOKENS_CSS', TOKENS_CSS), at('RESET_CSS', RESET_CSS), at('BASE_CSS', BASE_CSS), at('the CSS of the map', map.css), at('the CSS of the drawer', CARD_CSS)];
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(new Set(order).size).toBe(order.length);
   });
@@ -320,5 +323,30 @@ describe('Q4 the card is the section of the mock: the map, the machine with no s
       expect(page.split('aria-busy').length - 1, 'aria-busy only on a reading card').toBe(shown.loading ? 1 : 0);
     }
     expect(new Set([snapshot, none, reading].map((shown) => renderCard(shown).key)).size, 'three faces, three keys').toBe(3);
+  });
+});
+
+// The session cards of card N6a (slice 4b, decisions Q-1 p.10 and Q-2 D5): every leaf of the map opens a drawer of its own, the drawers stand in
+// a place of their own outside the card of the map (D9, K26), and each waiting row of the panel has the button of the mock with the key of its
+// leaf, never the id of the session (P3).
+describe('D the drawers of the sessions and the buttons of the panel take the key of the leaf', () => {
+  it('one drawer per leaf in #cards, outside #card; the button of the waiting row opens the drawer of its own leaf', () => {
+    const html = renderPage(snapshot, 4760);
+    const card = /<div id="card"[^>]*>([\s\S]*?)<\/div><\/div><div class="cl-side/.exec(html)![1]!;
+    const cards = /<div id="cards">([\s\S]*?)<\/div><script>/.exec(html);
+    expect(cards, 'the drawers have a place of their own').not.toBeNull();
+    expect(card, 'no drawer inside the card of the map').not.toContain('cl-drawer');
+    const keys = leafKeys(snapshot);
+    expect(keys.size, 'one key per row').toBe(rows.length);
+    for (const key of keys.values()) expect(rows.map((r) => r.id), 'a key is never the id of the session').not.toContain(key);
+    for (const [row, key] of keys) {
+      expect(card, `the leaf of ${row.project} carries its key`).toMatch(new RegExp(`<g class="lf[^"]*"[^>]*data-card="${key}"`));
+      expect(cards![1]!.split(`data-card-id="${key}"`).length - 1, `one drawer for ${row.project}`).toBe(1);
+    }
+    const panel = /<div id="wf">([\s\S]*?)<\/div><\/main>/.exec(html)![1]!;
+    const api = keys.get(rows[0]!)!;
+    expect(panel).toContain(`data-card="${api}"`);
+    expect(panel.split(STRINGS.openCard).length - 1, 'one button: one waiting row').toBe(1);
+    expect(panel).not.toContain(`data-card="${keys.get(rows[1]!)!}"`);
   });
 });

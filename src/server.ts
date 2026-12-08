@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { sendNotification } from './notify.js';
 import { renderCard, renderPage, renderPanel, renderSource } from './panel.js';
+import { renderSessionCards } from './session-card.js';
 import { guardWrite, hostAllowed, newToken, NOTIFY_PATH, readJsonBody, type Refusal } from './server/guard.js';
 import { readClaudeSessions } from './sources/claude.js';
 import { journalsOf } from './stuck.js';
@@ -139,9 +140,10 @@ function events(response: ServerResponse, clients: Set<ServerResponse>, watch: W
 
 // The snapshot and, in `panel` and `banner`, the markup of the panel and of the place above the map for it: the page puts each in place of the old one.
 // `card` is the markup of the card of the map and `cardKey` its key: the page redraws the map only when the key is not the one it shows (D9).
+// `cards` is the markup of the drawers of the sessions, outside the card, so that tokens and minutes never change that key (card N6a, Q-1 p.10).
 function frame(snapshot: Snapshot): string {
   const card = renderCard(snapshot);
-  return `data: ${JSON.stringify({ ...snapshot, panel: renderPanel(snapshot), banner: renderSource(snapshot), card: card.html, cardKey: card.key })}\n\n`;
+  return `data: ${JSON.stringify({ ...snapshot, panel: renderPanel(snapshot), banner: renderSource(snapshot), card: card.html, cardKey: card.key, cards: renderSessionCards(snapshot) })}\n\n`;
 }
 
 function handler(port: number, clients: Set<ServerResponse>, watch: Watch, token: string, writes: Readonly<Record<string, WriteRoute>>, id: string) {

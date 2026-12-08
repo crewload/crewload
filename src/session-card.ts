@@ -2,12 +2,18 @@ import { badge, banner, btn, esc } from '#kit';
 import { icon } from '#map';
 import type { Tokens } from './cost/transcripts.js';
 import { STRINGS } from './strings.js';
-import { KIND_STATE, kindOf, wordOf, type Kind } from './view.js';
-import type { Row } from './watch.js';
+import { KIND_STATE, kindOf, leafKeys, wordOf, type Kind } from './view.js';
+import type { Row, Snapshot } from './watch.js';
 
 // The session card of card N6a (the mock `n3-session-card--default.html`, `npm.mjs:120-129`): one row of the snapshot gives one drawer, drawn on
 // the server. Only what the row knows is written (decision Q-1 p.1): the state, the folder, the provider, the start and the tokens; the label adds
 // its minutes and its banner. Every name of a folder goes through `esc`.
+
+// The three rules of the drawer, byte for byte from the accepted mock (`team-radar-mocks-show-v5/build/lib.mjs:357-359`, fileSha256 `10fdcb7c5725b3b4…`):
+// the own `cl-` rules of the screen N-3, last on the page after the CSS of the map (decision Q-2 D1; not the kit: only this screen draws it).
+export const CARD_CSS = `.cl-drawer{position:fixed;right:16px;top:96px;bottom:16px;z-index:50;width:min(380px,calc(100vw - 32px));overflow:auto;background:var(--background-secondary);border:1px solid var(--border-primary);border-radius:16px;box-shadow:var(--shadow-lift);padding:var(--spacing-xs-plus)}
+.cl-drawer[hidden]{display:none}
+.cl-drawer .portal-banner{padding:var(--spacing-xxs-plus) var(--spacing-xs);gap:var(--spacing-xxs-plus);margin:var(--spacing-xxs-plus) 0 0}`;
 
 // The tone of the badge of each kind (`npm.mjs:19`; idle and unknown: the quiet grey of F2-A, decision Q-2 D4).
 const TONE: Record<Kind, 'ok' | 'warn' | 'fail' | 'neutral'> = { working: 'ok', waiting: 'warn', stuck: 'fail', failed: 'fail', done: 'neutral', idle: 'neutral', unknown: 'neutral' };
@@ -59,4 +65,10 @@ export function renderSessionCard(row: Row, id: string): string {
     + `<p class="t2 sm" style="margin-top:2px">${folder} · ${STRINGS.provider}</p>${label}`
     + `<dl class="cl-dl" style="margin-top:14px">${started}${tokens}</dl>`
     + `<p class="t2 xs" style="margin-top:14px">${STRINGS.escCloses}</p></aside>`;
+}
+
+// The drawers of all the leaves of the map, each with the key of its leaf (decision Q-1 p.10): their own field of the frame and their own place
+// on the page, never inside the card of the map, so that tokens and minutes never change the key of the map (D9).
+export function renderSessionCards(snapshot: Snapshot): string {
+  return [...leafKeys(snapshot)].map(([row, key]) => renderSessionCard(row, key)).join('');
 }

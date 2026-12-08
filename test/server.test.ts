@@ -158,6 +158,7 @@ interface Frame {
   banner?: string; // the markup of the place above the map: the banner of a source that failed, or nothing (src/panel.ts)
   card?: string; // the markup of the card of the map: the line of sums and the map (src/panel.ts)
   cardKey?: string; // the key of that markup, the one the page puts on the card it draws
+  cards?: string; // the markup of the drawers of the sessions, one per leaf (card N6a, decision Q-1 p.10)
   source?: string;
   notifyError?: string;
 }
@@ -243,6 +244,21 @@ describe('the stream of the page', () => {
     expect(last.cardKey).toBe(card![1]);
     expect(last.card).toBe(card![2]);
     expect(last.card).toMatch(/class="[^"]*\bcl-artmap\b/);
+  });
+
+  // Card N6a (decision Q-1 p.10, K26): the drawers go in a field of their own, outside the card of the map, so that tokens and minutes never
+  // change the key of the map; each drawer has the key of a leaf of the card of the same frame.
+  it('W5d the frame carries one drawer per leaf in its own field, with the key of the leaf, and the panel the button of the waiting row', async () => {
+    const { frames } = await frameWhere(polled.url, (f) => f.waiting.length === 1);
+    const last = frames.at(-1)!;
+    // The map draws its picture twice (the wide one and the compact one): a leaf is its key, once.
+    const leaves = [...new Set([...last.card!.matchAll(/<g class="lf[^"]*"[^>]*data-card="([^"]+)"/g)].map((m) => m[1]!))];
+    const drawers = [...(last.cards ?? '').matchAll(/<aside class="cl-drawer" data-card-id="([^"]+)"/g)].map((m) => m[1]!);
+    expect(leaves).toHaveLength(3);
+    expect(drawers.sort()).toEqual(leaves.sort());
+    expect(last.card).not.toContain('cl-drawer');
+    expect([...last.panel!.matchAll(/data-card="([^"]+)"/g)].map((m) => m[1]!).every((key) => leaves.includes(key))).toBe(true);
+    expect(last.panel).toContain(STRINGS.openCard);
   });
 
   it('V7 the frames hold the names of the folders and the states, and no id, pid or path of the machine', async () => {

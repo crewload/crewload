@@ -1,10 +1,11 @@
 diff --git a/src/view.ts b/src/view.ts
+index cee5d6b..e0063c0 100644
 --- a/src/view.ts
 +++ b/src/view.ts
-@@ -63,7 +63,7 @@
-     label: word,
+@@ -64,7 +64,7 @@ function leaf(row: Row, name: string, parent: string, id: string): TreeNode {
      state: KIND_STATE[kind],
      shape: 'c',
+     card: true,
 -    tip: [STRINGS.provider, word, name],
 +    tip: [STRINGS.provider, word],
      aria: `${STRINGS.provider} ${STRINGS.session} in ${name}: ${word}. ${STRINGS.opensCard}`,

@@ -1,9 +1,11 @@
+diff --git a/src/panel.ts b/src/panel.ts
+index 4236dbd..73941a5 100644
 --- a/src/panel.ts
 +++ b/src/panel.ts
-@@ -152,5 +152,5 @@
+@@ -185,5 +185,5 @@ export function renderPage(snapshot: Snapshot, port: number, token?: string): st
    const card = renderCard(snapshot, map);
-   const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><div id="card" data-key="${card.key}">${card.html}</div></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
+   const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><div id="card" data-key="${card.key}">${card.html}</div></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main><div id="cards">${renderSessionCards(snapshot)}</div>`
      + `<script>${MAP_THEME}</script><script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
--  return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS, head: token === undefined ? '' : `<meta name="${TOKEN_META}" content="${token}">` });
-+  return page({ title: 'Crewload', body, styles: ['@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@600&display=swap");', FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS, head: token === undefined ? '' : `<meta name="${TOKEN_META}" content="${token}">` });
+-  return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css, CARD_CSS].join('\n'), themeScript: THEME_JS, head: token === undefined ? '' : `<meta name="${TOKEN_META}" content="${token}">` });
++  return page({ title: 'Crewload', body, styles: ['@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@600&display=swap");', FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css, CARD_CSS].join('\n'), themeScript: THEME_JS, head: token === undefined ? '' : `<meta name="${TOKEN_META}" content="${token}">` });
  }

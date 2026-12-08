@@ -5,7 +5,8 @@ import { BASE_CSS, FONTS_CSS, RESET_CSS, THEME_JS, TOKENS_CSS } from '#kit/sheet
 import { bloomCore, icon, renderMap } from '#map';
 import { NOTIFY_PATH, TOKEN_HEADER, TOKEN_META } from './server/guard.js';
 import { STRINGS } from './strings.js';
-import { buildLegend, buildModel, KIND_STATE, kindOf, wordOf, type Kind } from './view.js';
+import { CARD_CSS, renderSessionCards } from './session-card.js';
+import { buildLegend, buildModel, KIND_STATE, kindOf, leafKeys, wordOf, type Kind } from './view.js';
 import type { Snapshot } from './watch.js';
 
 // The panel "Waiting for you" and the page around it (card N3, slice b). Both are drawn here from a snapshot, on the server: the
@@ -45,10 +46,15 @@ const toggle = (off: boolean): string =>
 // No session at all: no panel (the page of the mock N-1 empty). Sessions and nobody waits: the one line of the mock.
 export function renderPanel(snapshot: Snapshot): string {
   if (snapshot.sessions.length === 0) return '';
+  // The button of the mock under the name (`npm.mjs:109`, without the line of the wait and the question: decision Q-1 p.1 of card N6a), with
+  // the key of the leaf of the row, never the id of the session.
+  const keys = leafKeys(snapshot);
+  const open = (key: string | undefined): string =>
+    key === undefined ? '' : `<div style="margin-top:8px">${btn(STRINGS.openCard, { v: 'neutral-outline', s: 'sm', attrs: `data-card="${key}"` })}</div>`;
   const rows =
     snapshot.waiting.length === 0
       ? `<li>${esc(STRINGS.panelNobody)}</li>`
-      : snapshot.waiting.map((row) => `<li>${ICON}<b>${esc(row.project ?? STRINGS.unknownFolder)}</b></li>`).join('');
+      : snapshot.waiting.map((row) => `<li>${ICON}<b>${esc(row.project ?? STRINGS.unknownFolder)}</b>${open(keys.get(row))}</li>`).join('');
   const notice = snapshot.notifyError === undefined ? '' : blocked();
   return `<section aria-labelledby="wf-h"><h2 id="wf-h">${STRINGS.panelTitle}</h2><span class="nav-badge">${snapshot.waiting.length}</span>${notice}<ul>${rows}</ul>${toggle(snapshot.notifyOff === true)}</section>`;
 }
@@ -177,7 +183,7 @@ export function renderCard(snapshot: Snapshot, map = mapOf(snapshot)): { html: s
 export function renderPage(snapshot: Snapshot, port: number, token?: string): string {
   const map = mapOf(snapshot);
   const card = renderCard(snapshot, map);
-  const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><div id="card" data-key="${card.key}">${card.html}</div></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main>`
+  const body = `${header(port)}<main class="cl-shell"><div><div id="src">${renderSource(snapshot)}</div><div id="card" data-key="${card.key}">${card.html}</div></div><div class="cl-side first"><div id="wf">${renderPanel(snapshot)}</div></div></main><div id="cards">${renderSessionCards(snapshot)}</div>`
     + `<script>${MAP_THEME}</script><script>${map.js.window}</script><script>${map.js.picture}</script><script>${SCRIPT}</script>`;
-  return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css].join('\n'), themeScript: THEME_JS, head: token === undefined ? '' : `<meta name="${TOKEN_META}" content="${token}">` });
+  return page({ title: 'Crewload', body, styles: [FONTS_CSS, TOKENS_CSS, RESET_CSS, BASE_CSS, map.css, CARD_CSS].join('\n'), themeScript: THEME_JS, head: token === undefined ? '' : `<meta name="${TOKEN_META}" content="${token}">` });
 }
