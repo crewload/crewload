@@ -1,11 +1,11 @@
 --- a/src/panel.ts
 +++ b/src/panel.ts
-@@ -76,8 +76,6 @@
-     card.innerHTML = data.card;
-     const theme = document.documentElement.getAttribute('data-theme');
-     card.querySelectorAll('.cl-artmap').forEach((map) => map.setAttribute('data-theme', theme));
--    window.crewloadMap.window(card);
--    window.crewloadMap.picture(card);
-   };
- })();`;
- 
+@@ -151,8 +151,6 @@
+       card.innerHTML = data.card;
+       const theme = document.documentElement.getAttribute('data-theme');
+       card.querySelectorAll('.cl-artmap').forEach((map) => map.setAttribute('data-theme', theme));
+-      window.crewloadMap.window(card);
+-      window.crewloadMap.picture(card);
+     }
+     if (typeof data.cards !== 'string' || data.cards === cardsShown) return;
+     const inside = cards.contains(document.activeElement);

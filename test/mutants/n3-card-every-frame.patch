@@ -1,11 +1,11 @@
 --- a/src/panel.ts
 +++ b/src/panel.ts
-@@ -99,7 +99,7 @@
+@@ -146,7 +146,7 @@
        if (opened && details) details.open = true;
        if (focused) part.target.querySelector(SWITCH)?.focus();
      }
--    if (typeof data.card !== 'string' || data.cardKey === cardKey) return;
-+    if (typeof data.card !== 'string') return;
-     cardKey = data.cardKey;
-     card.innerHTML = data.card;
-     const theme = document.documentElement.getAttribute('data-theme');
+-    if (typeof data.card === 'string' && data.cardKey !== cardKey) {
++    if (typeof data.card === 'string') {
+       cardKey = data.cardKey;
+       card.innerHTML = data.card;
+       const theme = document.documentElement.getAttribute('data-theme');

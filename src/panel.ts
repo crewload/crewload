@@ -69,6 +69,12 @@ export function renderPanel(snapshot: Snapshot): string {
 // puts the focus on the new switch.
 // The card of the map is put in place only when the frame brings another key than the one it shows (D9): the first frame of a page drawn from
 // the same data leaves the map alone. The new map takes the theme of <html> before it is shown, then the scripts of the map start on it (E8).
+// The session cards (card N6a, decision Q-2 D5, WAI-ARIA APG Dialog and Button): one listener on the document, so a leaf or a button drawn by a
+// later frame opens its card too. A click on a leaf with `data-card` (the map lets it through; a first touch the map keeps for its tip), Enter or
+// Space on such a leaf, a click on the button of a row of the panel open the drawer of that key and put the focus on its "×"; Esc and "×" close
+// it. The focus goes back only when it was in the drawer: to the element that opened it, else to the element of the same key in the same place
+// (a redrawn leaf, a redrawn button), else to the first stop of the map. The drawers come in their own field of the frame, after the map; a
+// frame keeps the open card open and its focus on "×", and a card whose session left the frame closes.
 const SCRIPT = `(() => {
   const parts = [['wf', 'panel'], ['src', 'banner']].map(([id, field]) => ({ target: document.getElementById(id), field, shown: undefined }));
   const card = document.getElementById('card');
@@ -91,6 +97,42 @@ const SCRIPT = `(() => {
   document.getElementById('src').addEventListener('click', (event) => {
     if (event.target.closest('[data-reload]')) location.reload();
   });
+  const cards = document.getElementById('cards');
+  let cardsShown;
+  let opened;
+  const drawerOf = (id) => [...cards.querySelectorAll('.cl-drawer')].find((drawer) => drawer.getAttribute('data-card-id') === id);
+  const seen = (el) => el.getClientRects().length > 0;
+  const openCard = (el) => {
+    const id = el.getAttribute('data-card');
+    const drawer = drawerOf(id);
+    if (!drawer) return;
+    cards.querySelectorAll('.cl-drawer').forEach((other) => { other.hidden = other !== drawer; });
+    opened = { id, opener: el, place: wf.contains(el) ? wf : card };
+    drawer.querySelector('[data-close]').focus({ preventScroll: true });
+  };
+  const close = (inside) => {
+    cards.querySelectorAll('.cl-drawer').forEach((drawer) => { drawer.hidden = true; });
+    const was = opened;
+    opened = undefined;
+    if (!was || !inside) return;
+    const back = (was.opener.isConnected ? was.opener : undefined)
+      ?? [...was.place.querySelectorAll('[data-card]')].find((el) => el.getAttribute('data-card') === was.id && seen(el))
+      ?? [...card.querySelectorAll('[tabindex="0"]')].find(seen);
+    back?.focus();
+  };
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('.cl-drawer [data-close]')) return close(true);
+    const el = event.target.closest('#card .lf[data-card], #wf [data-card]');
+    if (el) openCard(el);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') return opened ? close(cards.contains(document.activeElement)) : undefined;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const el = event.target.closest('#card .lf[data-card]');
+    if (!el) return;
+    event.preventDefault();
+    openCard(el);
+  });
   new EventSource('/events').onmessage = (event) => {
     const data = JSON.parse(event.data);
     for (const part of parts) {
@@ -104,13 +146,23 @@ const SCRIPT = `(() => {
       if (opened && details) details.open = true;
       if (focused) part.target.querySelector(SWITCH)?.focus();
     }
-    if (typeof data.card !== 'string' || data.cardKey === cardKey) return;
-    cardKey = data.cardKey;
-    card.innerHTML = data.card;
-    const theme = document.documentElement.getAttribute('data-theme');
-    card.querySelectorAll('.cl-artmap').forEach((map) => map.setAttribute('data-theme', theme));
-    window.crewloadMap.window(card);
-    window.crewloadMap.picture(card);
+    if (typeof data.card === 'string' && data.cardKey !== cardKey) {
+      cardKey = data.cardKey;
+      card.innerHTML = data.card;
+      const theme = document.documentElement.getAttribute('data-theme');
+      card.querySelectorAll('.cl-artmap').forEach((map) => map.setAttribute('data-theme', theme));
+      window.crewloadMap.window(card);
+      window.crewloadMap.picture(card);
+    }
+    if (typeof data.cards !== 'string' || data.cards === cardsShown) return;
+    const inside = cards.contains(document.activeElement);
+    cards.innerHTML = data.cards;
+    cardsShown = data.cards;
+    if (!opened) return;
+    const drawer = drawerOf(opened.id);
+    if (!drawer) return close(inside);
+    drawer.hidden = false;
+    if (inside) drawer.querySelector('[data-close]').focus({ preventScroll: true });
   };
 })();`;
 

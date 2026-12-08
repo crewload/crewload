@@ -1,10 +1,10 @@
 --- a/src/panel.ts
 +++ b/src/panel.ts
-@@ -84,7 +84,6 @@
+@@ -95,7 +95,6 @@
        .catch(() => {});
    }, true);
    document.getElementById('src').addEventListener('click', (event) => {
 -    if (event.target.closest('[data-reload]')) location.reload();
    });
-   new EventSource('/events').onmessage = (event) => {
-     const data = JSON.parse(event.data);
+   const cards = document.getElementById('cards');
+   let cardsShown;
