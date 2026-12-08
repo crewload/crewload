@@ -11,6 +11,13 @@ import type { Row, Snapshot } from './watch.js';
 // `Record` over the whole union: a new state of a session is a compile error here, not a node the module cannot draw.
 export const NODE_STATE: Record<SessionState, NodeState> = { working: 'working', waiting: 'waiting', idle: 'idle', done: 'done', failed: 'failed', unknown: 'idle' };
 
+// The label "spending, no edits" (card N6a) is a flag on a working row, not a state of a session (the CLI does not change): the page draws it as
+// one more kind, the module's `burning`, with its own word (decision Q-2 D4 of the director). A stuck row stays `working` for `active` and `going`.
+export type Kind = SessionState | 'stuck';
+export const kindOf = (row: Row): Kind => (row.stuck ? 'stuck' : row.state);
+export const KIND_STATE: Record<Kind, NodeState> = { ...NODE_STATE, stuck: 'burning' };
+export const wordOf = (kind: Kind): string => (kind === 'stuck' ? STRINGS.stuckWord : STRINGS.stateWord[kind]);
+
 export const TIERS: readonly TierDef[] = [
   { id: 'machine', label: STRINGS.machine, kind: 'radial' },
   { id: 'folder', label: STRINGS.tierFolder, kind: 'radial' },
@@ -19,8 +26,8 @@ export const TIERS: readonly TierDef[] = [
 
 // A folder of more than this many sessions shows only the ones that need a person; the rest is the number in the grey circle.
 const FOLD_OVER = 4;
-const NEEDS_YOU: ReadonlySet<SessionState> = new Set(['waiting', 'failed']);
-const ORDER: readonly SessionState[] = ['working', 'waiting', 'failed', 'done', 'idle', 'unknown'];
+const NEEDS_YOU: ReadonlySet<Kind> = new Set(['waiting', 'stuck', 'failed']);
+const ORDER: readonly Kind[] = ['working', 'waiting', 'stuck', 'failed', 'done', 'idle', 'unknown'];
 
 const hex = (text: string): string => createHash('sha256').update(text).digest('hex').slice(0, 16);
 const noun = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
@@ -29,7 +36,7 @@ const byName = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 // "7 working · 1 waiting for you": what a folder holds, in the words of its states.
 function summary(rows: readonly Row[]): string {
-  return ORDER.map((state) => [rows.filter((r) => r.state === state).length, STRINGS.stateWord[state].toLowerCase()] as const)
+  return ORDER.map((kind) => [rows.filter((r) => kindOf(r) === kind).length, wordOf(kind).toLowerCase()] as const)
     .filter(([n]) => n > 0)
     .map(([n, word]) => `${n} ${word}`)
     .join(' · ');
@@ -47,22 +54,24 @@ function keyer(prefix: string): (text: string) => string {
 }
 
 function leaf(row: Row, name: string, parent: string, id: string): TreeNode {
-  const word = STRINGS.stateWord[row.state];
+  const kind = kindOf(row);
+  const word = wordOf(kind);
   return {
     id,
     tier: 'session',
     parent,
     label: word,
-    state: NODE_STATE[row.state],
+    state: KIND_STATE[kind],
     shape: 'c',
     tip: [STRINGS.provider, word, name],
-    aria: `${STRINGS.provider} ${STRINGS.session} in ${name}: ${word}`,
+    aria: `${STRINGS.provider} ${STRINGS.session} in ${name}: ${word}. ${STRINGS.opensCard}`,
   };
 }
 
-// The legend under the map (the mock's `legendNpm()`, F2-A): the states a session can be drawn in, in the order of the mock with "idle" last,
-// the one kind of agent this version reads, and the sentence of the fold only when a folder of this snapshot is folded.
-const LEGEND_STATES: readonly SessionState[] = ['working', 'waiting', 'failed', 'done', 'idle'];
+// The legend under the map (the mock's `legendNpm()`, F2-A): the states a session can be drawn in, in the order of the mock with "idle" last
+// ("spending, no edits" always, as in the mock, card N6a), the one kind of agent this version reads, and the sentence of the fold only when a
+// folder of this snapshot is folded.
+const LEGEND_KINDS: readonly Kind[] = ['working', 'waiting', 'stuck', 'failed', 'done', 'idle'];
 
 export function buildLegend(snapshot: Snapshot): MapLegend {
   const sizes = new Map<string, number>();
@@ -73,7 +82,7 @@ export function buildLegend(snapshot: Snapshot): MapLegend {
   const folded = [...sizes.values()].some((n) => n > FOLD_OVER);
   return {
     aria: STRINGS.legendAria,
-    marks: [...LEGEND_STATES.map((state) => ({ state: NODE_STATE[state], label: STRINGS.stateWord[state].toLowerCase() })), { state: NODE_STATE.working, label: STRINGS.provider }],
+    marks: [...LEGEND_KINDS.map((kind) => ({ state: KIND_STATE[kind], label: wordOf(kind).toLowerCase() })), { state: NODE_STATE.working, label: STRINGS.provider }],
     threads: STRINGS.legendThreads,
     beads: STRINGS.legendBeads,
     ...(folded ? { note: STRINGS.foldNote(FOLD_OVER) } : {}),
@@ -98,7 +107,7 @@ export function buildModel(snapshot: Snapshot): TreeModel {
     const waiting = inside.filter((r) => r.state === 'waiting').length;
     const active = inside.filter((r) => r.state === 'working' || r.state === 'waiting').length;
     const fold = inside.length > FOLD_OVER;
-    const shown = fold ? inside.filter((r) => NEEDS_YOU.has(r.state)) : inside;
+    const shown = fold ? inside.filter((r) => NEEDS_YOU.has(kindOf(r))) : inside;
     const count = noun(inside.length, STRINGS.session, STRINGS.sessions);
     const sum = summary(inside);
     const listState: NodeState = waiting > 0 ? 'waiting' : inside.some((r) => r.state === 'failed') ? 'failed' : inside.some((r) => r.state === 'working') ? 'working' : 'done';

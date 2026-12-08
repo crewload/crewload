@@ -29,11 +29,11 @@ export const STRINGS = {
   blockedMac: 'macOS: System Settings → Notifications → your terminal app → Allow notifications.',
   blockedLinux: 'Linux: make sure a notification daemon is running (for example, <code>dunst</code>).',
   blockedCheck: 'Run <code>npx crewload --test-notification</code> to check.',
-  // The header (the mock of card N3, `header()`): the line before the printed address, the quiet line and the tip it points at. The tip is the mock's
-  // without the sentence about spend (the founder, 06.12) and without the words about Codex, which this card does not show (Н6).
+  // The header (the mock of card N3, `header()`): the line before the printed address, the quiet line and the tip it points at. The tip is variant A
+  // of the founder, 08.12 (card N6a, Q-1 p.6), byte for byte: it names the session logs the label reads and the only things read from them.
   headerWhere: 'this machine',
   headerQuiet: 'Local only · nothing is sent · no telemetry',
-  headerTip: 'Crewload listens only on 127.0.0.1. It reads <code>claude agents --json</code> on this machine. Nothing leaves the machine, there is no account and no telemetry.',
+  headerTip: 'Crewload listens only on 127.0.0.1. It reads <code>claude agents --json</code> and, from Claude Code’s session logs in <code>~/.claude/projects</code>, only token counts and the times of file edits — never the conversation. Nothing leaves the machine, there is no account and no telemetry.',
   // The banner of a source that failed (decision F1-A of the founder, `Q-1-decision.md`; `stopped`: the card, "Решения founder", 06.12): the title of
   // the mock, one description for each reason. The words are the founder's, byte for byte; `Report this` follows the description of `bad-output` as a link.
   sourceTitle: '<code>claude agents</code> didn’t answer',
@@ -68,6 +68,10 @@ export const STRINGS = {
   waitingCount: 'waiting',
   active: 'active',
   stateWord: { working: 'Working', waiting: 'Waiting for you', idle: 'Idle', done: 'Done', failed: 'Exited with an error', unknown: 'Unknown' },
+  // The label of card N6a (`npm.mjs:18`): a flag on a working session, not a state of it, so not in `stateWord`; and the end of the reading aloud of
+  // every leaf (`npm.mjs:68`), now that a leaf opens the card of its session.
+  stuckWord: 'Spending, no edits',
+  opensCard: 'Opens session card.',
   // The card of the map, its line of sums and its legend (the mock of card N3, `sumline()` and `legendNpm()`; F2-A: no spend, no Codex, "idle" in
   // the legend). The words of the states in both are `stateWord` in lower case; the steps after `legendThreads` are the module's, from its bins.
   // `foldNote` is the sentence of the state `many` the founder kept (06.12, "three phrases"); the number in it is the fold of `view.ts`.

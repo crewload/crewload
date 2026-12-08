@@ -1,4 +1,5 @@
-// Source of the sessions of Claude Code: one call of `claude agents --json --all`, nothing else is read.
+// Source of the sessions of Claude Code: one call of `claude agents --json --all`; this file reads nothing else (the tokens and the times of the
+// file edits of a session come from its logs, in `cost/transcripts.ts`, card N6a).
 import { spawn } from 'node:child_process';
 import type { Session, SessionState, WaitReason } from '../model.js';
 

@@ -3,10 +3,9 @@ import { readFileSync } from 'node:fs';
 import { badge, banner, btn, esc, page, siteHeader } from '#kit';
 import { BASE_CSS, FONTS_CSS, RESET_CSS, THEME_JS, TOKENS_CSS } from '#kit/sheets';
 import { bloomCore, icon, renderMap } from '#map';
-import type { SessionState } from './model.js';
 import { NOTIFY_PATH, TOKEN_HEADER, TOKEN_META } from './server/guard.js';
 import { STRINGS } from './strings.js';
-import { buildLegend, buildModel, NODE_STATE } from './view.js';
+import { buildLegend, buildModel, KIND_STATE, kindOf, wordOf, type Kind } from './view.js';
 import type { Snapshot } from './watch.js';
 
 // The panel "Waiting for you" and the page around it (card N3, slice b). Both are drawn here from a snapshot, on the server: the
@@ -131,16 +130,17 @@ const header = (port: number): string =>
 // tokens, reset, base, then the CSS of the map; the reset holds the one `:focus-visible` rule and must come before the map's own. The map and
 // its two scripts (the window first, then the picture) come as the module hands them out; the script of the panel stays the one it was.
 // The line of sums over the map (the mock's `sumline()`, F2-A: no spend): all the sessions, then each of these states when a session is in it.
-// The mark of a state is the module's, in the classes of the map; a map with no session has no line, as the empty page of the mock.
-const SUMS: readonly (readonly [SessionState, 'ok' | 'warn' | 'fail'])[] = [['working', 'ok'], ['waiting', 'warn'], ['failed', 'fail']];
+// The mark of a state is the module's, in the classes of the map; a map with no session has no line, as the empty page of the mock. A stuck
+// session (card N6a) is counted under its label, not under "working" (the mock: 4 working and 1 spending of 12).
+const SUMS: readonly (readonly [Kind, 'ok' | 'warn' | 'fail'])[] = [['working', 'ok'], ['waiting', 'warn'], ['stuck', 'fail'], ['failed', 'fail']];
 
 export function renderSummary(snapshot: Snapshot): string {
   const rows = snapshot.sessions;
   if (rows.length === 0) return '';
   const items = [badge('neutral', `${rows.length} ${rows.length === 1 ? STRINGS.session : STRINGS.sessions}`)];
-  for (const [state, tone] of SUMS) {
-    const n = rows.filter((r) => r.state === state).length;
-    if (n > 0) items.push(badge(tone, `${icon(NODE_STATE[state])}${n} ${STRINGS.stateWord[state].toLowerCase()}`));
+  for (const [kind, tone] of SUMS) {
+    const n = rows.filter((r) => kindOf(r) === kind).length;
+    if (n > 0) items.push(badge(tone, `${icon(KIND_STATE[kind])}${n} ${wordOf(kind).toLowerCase()}`));
   }
   return `<div class="cl-sumline" aria-label="${STRINGS.summaryAria}">${items.join('')}</div>`;
 }

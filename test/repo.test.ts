@@ -220,11 +220,27 @@ describe('public hygiene (S18)', () => {
   // The words of a private setup. Built from pieces: this file must not contain them whole.
   const forbidden = ['/Us' + 'ers/', '~/Pro' + 'jects', 'isaev' + 'ski', '@gma' + 'il.', 'webappski' + '-ops', '.cla' + 'ude/'];
   const attribution = ['co-authored' + '-by', '\u{1F916}'];
+  // The one public path the page names (founder 08.12, header tip): the vendor's folder, never a path under it.
+  const vendorFolder = '~/.cla' + 'ude/projects';
+  const scrub = (text: string): string => text.replace(new RegExp(vendorFolder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w/.-])', 'g'), '');
   const hits = (text: string, words: string[]): string[] => words.filter((w) => text.toLowerCase().includes(w.toLowerCase()));
 
   it('the finder sees each planted word (positive control)', () => {
     for (const word of [...forbidden, ...attribution]) {
       expect(hits(`a ${word} b`, [...forbidden, ...attribution]), word).toEqual([word]);
+    }
+  });
+  it('only the vendor folder itself passes (positive control)', () => {
+    expect(hits(scrub(`<code>${vendorFolder}</code>`), forbidden)).toEqual([]);
+    const claude = '.cla' + 'ude/';
+    for (const text of [
+      `${claude}agents/x.md`,
+      `~/${claude}settings.local.json`,
+      `~/${claude}settings.json`,
+      `${vendorFolder}/-home-u-repo/a.jsonl`,
+      `<code>${vendorFolder}</code> and ${claude}skills/x/SKILL.md`,
+    ]) {
+      expect(hits(scrub(text), forbidden), text).toEqual([claude]);
     }
   });
   it('no tracked file names a private path, address or workspace', () => {
@@ -233,7 +249,7 @@ describe('public hygiene (S18)', () => {
       if (file === 'test/repo.test.ts' || file === 'package-lock.json') continue;
       const path = join(root, file);
       if (!existsSync(path)) continue;
-      expect(hits(readFileSync(path, 'utf8'), forbidden), file).toEqual([]);
+      expect(hits(scrub(readFileSync(path, 'utf8')), forbidden), file).toEqual([]);
     }
   });
   it('the history has no attribution lines and only the project address (an empty history is fine)', () => {

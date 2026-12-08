@@ -1,0 +1,12 @@
+diff --git a/test/repo.test.ts b/test/repo.test.ts
+--- a/test/repo.test.ts
++++ b/test/repo.test.ts
+@@ -222,7 +222,7 @@ describe('public hygiene (S18)', () => {
+   const attribution = ['co-authored' + '-by', '\u{1F916}'];
+   // The one public path the page names (founder 08.12, header tip): the vendor's folder, never a path under it.
+   const vendorFolder = '~/.cla' + 'ude/projects';
+-  const scrub = (text: string): string => text.replace(new RegExp(vendorFolder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w/.-])', 'g'), '');
++  const scrub = (text: string): string => text.replace(new RegExp(vendorFolder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '');
+   const hits = (text: string, words: string[]): string[] => words.filter((w) => text.toLowerCase().includes(w.toLowerCase()));
+ 
+   it('the finder sees each planted word (positive control)', () => {

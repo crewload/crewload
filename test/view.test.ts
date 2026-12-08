@@ -5,6 +5,7 @@ import { renderMap, validateModel, type TreeModel, type TreeNode } from '#map';
 import type { SessionState } from '../src/model.js';
 import { STRINGS } from '../src/strings.js';
 import { root } from './helpers.js';
+import { renderCard } from '../src/panel.js';
 import { NODE_STATE, buildModel } from '../src/view.js';
 import type { Row, Snapshot } from '../src/watch.js';
 
@@ -147,6 +148,53 @@ describe('C5 a session with no folder is on the map and in the count', () => {
     const model = buildModel(snap(row('a', 'working', 'billing-api')));
     expect(rootOf(model).sub).toBe(`1 ${STRINGS.session} · 1 ${STRINGS.folder}`);
     expect(folderNamed(model, 'billing-api').sub).toBe(`1 ${STRINGS.session}`);
+  });
+});
+
+// Card N6a, slice 3: the label "spending, no edits" is a flag on a working row, not a state of a session (design §1 p.3), and the page draws it
+// as the module's `burning` with the words of the accepted mock (`npm.mjs:12,18-19,43-44,68`, less what F2-A struck: decision Q-2 D4 of the
+// director). The words stand here as literals, so a change of `strings.ts` is a red test in the sight of a reviewer.
+const STUCK = 'Spending, no edits';
+const stuck = (id: string, project: string): Row => ({ ...row(id, 'working', project), stuck: true, quiet: 14, age: 20, spent: { input: 1, output: 2, cacheRead: 3, cacheCreation: 4 } });
+
+describe('N6a the label "spending, no edits" on the map', () => {
+  it('draws a stuck session as `burning`, with its word, a tip without minutes and the aria of the mock less F2-A', () => {
+    const model = buildModel(snap(stuck('a', 'web'), row('b', 'working', 'web')));
+    const [first, second] = leavesOf(model, folderNamed(model, 'web'));
+    expect([first!.state, first!.label]).toEqual(['burning', STUCK]);
+    expect(first!.tip, 'the kind of agent, the word, the folder; no minutes (V16)').toEqual(['Claude Code', STUCK, 'web']);
+    expect(first!.aria).toBe('Claude Code session in web: Spending, no edits. Opens session card.');
+    expect(second!.aria, 'every leaf opens its card (D4)').toBe('Claude Code session in web: Working. Opens session card.');
+    expect(validateModel(model)).toEqual([]);
+    expect(renderMap(model, { theme: 'light' }).html).not.toMatch(/undefined|NaN|\[object/);
+  });
+
+  it('keeps a stuck session in a folded folder, as one that needs you, and counts it as active and going', () => {
+    const model = buildModel(snap(stuck('s', 'web'), ...many(5, 'working', 'web')));
+    const folder = folderNamed(model, 'web');
+    expect(leavesOf(model, folder).map((l) => l.state)).toEqual(['burning']);
+    expect(folder.more).toBe(5);
+    const alone = folderNamed(buildModel(snap(stuck('s', 'api'))), 'api');
+    expect([alone.active, alone.going, alone.list?.state], 'a folder of one stuck session: 1 active, going, the sign of working (V8, V9, V17)').toEqual([1, true, 'working']);
+  });
+
+  it('sums a folder in the order of the mock: working without the stuck, waiting, spending, failed, done, then idle and unknown', () => {
+    const model = buildModel(snap(stuck('a', 'web'), row('b', 'working', 'web')));
+    expect(folderNamed(model, 'web').hubAria).toBe('Folder web: 1 working · 1 spending, no edits. Arrow keys move between its sessions.');
+    const all = buildModel(snap(row('u', 'unknown', 'x'), row('i', 'idle', 'x'), row('d', 'done', 'x'), row('f', 'failed', 'x'), stuck('s', 'x'), row('q', 'waiting', 'x'), row('w', 'working', 'x')));
+    expect(folderNamed(all, 'x').tip?.[1]).toBe('1 working · 1 waiting for you · 1 spending, no edits · 1 exited with an error · 1 done · 1 idle · 1 unknown');
+  });
+});
+
+describe('U14 the key of the card of the map holds through tokens and minutes, and changes with the label', () => {
+  const plain = row('a', 'working', 'web');
+  it('is the same for two snapshots that differ only in the tokens and the minutes of a session', () => {
+    const one = renderCard(snap({ ...plain, age: 3, tokens: { input: 1, output: 1, cacheRead: 1, cacheCreation: 1 } }, stuck('b', 'web')));
+    const two = renderCard(snap({ ...plain, age: 4, tokens: { input: 9, output: 9, cacheRead: 9, cacheCreation: 9 } }, { ...stuck('b', 'web'), quiet: 15, age: 21, spent: { input: 7, output: 7, cacheRead: 7, cacheCreation: 7 } }));
+    expect(two.key).toBe(one.key);
+  });
+  it('is another when a session takes or loses the label', () => {
+    expect(renderCard(snap(plain, stuck('b', 'web'))).key).not.toBe(renderCard(snap(plain, row('b', 'working', 'web'))).key);
   });
 });
 

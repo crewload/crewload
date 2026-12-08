@@ -1,11 +1,12 @@
+diff --git a/src/view.ts b/src/view.ts
 --- a/src/view.ts
 +++ b/src/view.ts
-@@ -55,7 +55,7 @@
+@@ -63,7 +63,7 @@
      label: word,
-     state: NODE_STATE[row.state],
+     state: KIND_STATE[kind],
      shape: 'c',
 -    tip: [STRINGS.provider, word, name],
 +    tip: [STRINGS.provider, word],
-     aria: `${STRINGS.provider} ${STRINGS.session} in ${name}: ${word}`,
+     aria: `${STRINGS.provider} ${STRINGS.session} in ${name}: ${word}. ${STRINGS.opensCard}`,
    };
  }

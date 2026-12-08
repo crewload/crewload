@@ -127,6 +127,9 @@ describe('H the header names the port it is given and says that nothing leaves t
     expect(STRINGS.headerTip).toContain('Nothing leaves the machine');
     expect(STRINGS.headerQuiet).toBe('Local only · nothing is sent · no telemetry');
   });
+  it('H4 names the session logs and what is read from them: variant A of the founder, 08.12 (card N6a, Q-1 p.6), byte for byte', () => {
+    expect(STRINGS.headerTip).toBe('Crewload listens only on 127.0.0.1. It reads <code>claude agents --json</code> and, from Claude Code’s session logs in <code>~/.claude/projects</code>, only token counts and the times of file edits — never the conversation. Nothing leaves the machine, there is no account and no telemetry.');
+  });
 });
 
 // The banner of a source that failed (card N3, slice c, third part B: PG-4 and PG-5 of the test design, decision F1-A of the founder). The words
@@ -222,6 +225,17 @@ describe('SL the line of sums: all the sessions, then working, waiting and faile
       `fail|${icon('failed')}1 exited with an error`,
     ]);
   });
+  it('a stuck session is counted under "spending, no edits", with the tone fail and the mark of `burning`, after waiting and before failed, not under working (N6a)', () => {
+    const list = [...many({ working: 3, waiting: 1, failed: 1 })];
+    list[0] = { ...list[0]!, stuck: true };
+    expect(badges(renderSummary(snap(list)))).toEqual([
+      'neutral|5 sessions',
+      `ok|${icon('working')}2 working`,
+      `warn|${icon('waiting')}1 waiting for you`,
+      `fail|${icon('burning')}1 spending, no edits`,
+      `fail|${icon('failed')}1 exited with an error`,
+    ]);
+  });
   it('one session is "1 session", and a state with no session has no badge', () => {
     expect(badges(renderSummary(snap(many({ waiting: 1 }))))).toEqual(['neutral|1 session', `warn|${icon('waiting')}1 waiting for you`]);
   });
@@ -236,12 +250,24 @@ describe('SL the line of sums: all the sessions, then working, waiting and faile
 describe('LG the legend of the page: the states of this version and the one kind of agent, inside the map', () => {
   const page = renderPage(snap(many({ working: 2, done: 1 })), 4760);
   const legend = page.slice(page.indexOf('<div class="cl-legend"'), page.indexOf('</section>'));
-  it('the words of the mock without spend and Codex, "idle" after "done", then the two threads', () => {
+  it('the words of the mock without spend and Codex, "spending, no edits" always (N6a), "idle" after "done", then the two threads', () => {
     const spans = [...legend.matchAll(/<span>(?:<svg[^]*?<\/svg>)(.*?)<\/span>/g)].map((m) => m[1]);
-    expect(spans).toEqual(['working', 'waiting for you', 'exited with an error', 'done', 'idle', 'Claude Code', 'thicker thread — more active sessions: 1 · 2 · 3–4 · 5+', 'beaded thread — nothing running']);
+    expect(spans).toEqual(['working', 'waiting for you', 'spending, no edits', 'exited with an error', 'done', 'idle', 'Claude Code', 'thicker thread — more active sessions: 1 · 2 · 3–4 · 5+', 'beaded thread — nothing running']);
     expect(legend).toContain('aria-label="Legend"');
-    const sums = page.slice(page.indexOf('<div class="cl-sumline"'), page.indexOf('<div class="cl-map cl-artmap'));
-    for (const word of ['Codex', '$', 'spending', 'today']) expect(legend.includes(word) || sums.includes(word), word).toBe(false);
+  });
+  // U15 (card N6a): `$` is the glyph of the mark of the label, so it may stand only inside a picture hidden from the reader; "spending" only as the
+  // word of the label; no Codex, no money of a day, no "≈" (the KEPT mutant n3-spend-badge puts a badge of dollars in the line of sums).
+  it('U15 says no money and no Codex in the legend and the line of sums, with a stuck session on the map and without one', () => {
+    const withStuck = renderPage(snap([...many({ working: 1 }), { id: 'z', state: 'working', project: 'web', stuck: true }]), 4760);
+    for (const shown of [page, withStuck]) {
+      const legendOf = shown.slice(shown.indexOf('<div class="cl-legend"'), shown.indexOf('</section>'));
+      const sums = shown.slice(shown.indexOf('<div class="cl-sumline"'), shown.indexOf('<div class="cl-map cl-artmap'));
+      expect(legendOf.includes('$'), 'the mark of the label is in the legend (positive control)').toBe(true);
+      const read = (legendOf + sums).replace(/<svg[^>]*aria-hidden="true"[^>]*>[^]*?<\/svg>/g, '');
+      for (const word of ['Codex', '$', 'today', '≈']) expect(read.includes(word), word).toBe(false);
+      expect(read.split('spending').length - 1, '"spending" only in "spending, no edits"').toBe(read.split('spending, no edits').length - 1);
+    }
+    expect(withStuck.slice(withStuck.indexOf('<div class="cl-sumline"'), withStuck.indexOf('<div class="cl-map cl-artmap'))).toContain('1 spending, no edits');
   });
   it('the card of the mock: the banner above it, then the line of sums, then the map with the legend last inside it', () => {
     const at = (text: string): number => page.indexOf(text);

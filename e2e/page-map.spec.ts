@@ -217,7 +217,10 @@ test('PG-9 @path:page-leaf-pointer-motion: with motion on, a ring circling every
 });
 
 // PG-8: each state of the page is first shown to be itself, then read whole: the text a person sees and every `aria-label`, `data-tip`, `title`.
-const FORBIDDEN = ['$', '~/work', 'Windows', 'folder window', 'folder details', 'session card', 'undefined', 'NaN', '[object'];
+// Card N6a (decision Q-2 D4 of the director): "session card" is a word of the product now, but only in the three phrases of the mock, and `$` is
+// the glyph of the mark of the label "spending, no edits", allowed only inside a picture hidden from the reader (the legend has it always).
+const FORBIDDEN = ['~/work', 'Windows', 'folder window', 'folder details', 'undefined', 'NaN', '[object'];
+const CARD_PHRASES = /Opens session card\.|Open session card|Session card: /g;
 const BANNER = '.portal-banner--error';
 
 const STATES: { name: string; options: StandOptions; shown: (page: Page) => Promise<void> }[] = [
@@ -249,6 +252,13 @@ for (const state of STATES) {
     expect(said, 'the page said something').not.toBe('');
     expect(FORBIDDEN.filter((word) => said.includes(word)), 'no word of the list').toEqual([]);
     expect(said, 'no Codex').not.toMatch(/codex/i);
+    expect(said.replace(CARD_PHRASES, ''), '"session card" only in the three phrases of the mock').not.toMatch(/session card/i);
+    const read = await page.evaluate(() => {
+      const body = document.body.cloneNode(true) as HTMLElement;
+      body.querySelectorAll('[aria-hidden="true"], script, style').forEach((el) => el.remove());
+      return [body.textContent ?? '', ...Array.from(body.querySelectorAll('[aria-label], [data-tip], [title]'), (el) => ['aria-label', 'data-tip', 'title'].map((a) => el.getAttribute(a) ?? '').join('\n'))].join('\n');
+    });
+    expect(read, '`$` only inside a picture hidden from the reader').not.toContain('$');
     // PG-8′ (card N3c): the one switch of the sound is the one of the panel, and only when the panel is drawn; none in the header.
     const panel = await page.locator('#wf section').count();
     await expect(page.locator('#wf .cl-switch[role=switch]'), 'the switch of the sound sits in the panel, when there is one').toHaveCount(panel === 0 ? 0 : 1);
