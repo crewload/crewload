@@ -10,6 +10,7 @@ import {
   PRODUCT_SHOTS,
   PRODUCT_STATES,
   PRODUCT_WIDTH,
+  README_MAP_SHOT,
   SNAPSHOT_DIR,
   SNAPSHOT_PATH_TEMPLATE,
   productShotName,
@@ -270,9 +271,13 @@ describe('the baselines of the page of the product (G1)', () => {
       expect(statSync(join(root, path)).size, path).toBeLessThanOrEqual(MOCK_MAX_PNG_BYTES);
     }
   });
-  it('the folder holds exactly the provenance and the PNGs it names: no foreign file, no darwin shot, nothing missing', () => {
-    const named = ['PRODUCT-PROVENANCE.json', ...product().shots.map((s) => s.file)];
+  it('the folder holds exactly the provenance, the PNGs it names and the one baseline of the picture of the README: no foreign file, no darwin shot, nothing missing', () => {
+    // N7 (slice B, Q-2): the shot of the README (G1r) is no state of the page and has no line in the provenance; the folder names it by this one file, never by a prefix.
+    const named = ['PRODUCT-PROVENANCE.json', ...product().shots.map((s) => s.file), `${README_MAP_SHOT}-linux.png`];
+    const foreign = (found: string[]): string[] => found.filter((f) => !named.includes(f));
     const found = readdirSync(join(root, PRODUCT_BASELINES_DIR));
+    expect(foreign(found)).toEqual([]);
+    expect(foreign(['readme-map-light-1440-linux.png']), 'the control: a sibling of the picture of the README is foreign').toEqual(['readme-map-light-1440-linux.png']);
     expect([...found].sort()).toEqual([...named].sort());
     expect(found.filter((f) => f.includes('-darwin'))).toEqual([]);
   });

@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PRODUCT_BASELINES_DIR, README_MAP_SHOT } from '../e2e/baselines.js';
 import { RULES } from '../scripts/check-invariants.mjs';
 import { readPackage, readText, root } from './helpers.js';
 
@@ -75,5 +77,19 @@ describe('the texts of the package', () => {
     expect(lock.version).toBe(own.version);
     expect(lock.packages['']?.version).toBe(own.version);
     expect(lock.packages['']?.bin).toEqual(own.bin);
+  });
+
+  it('R18 @path:readme-map: docs/map.png is the baseline of the shot of the README (G1r), a PNG of 1440 by 300-900 and 20-600 KB', () => {
+    const picture = readFileSync(join(root, 'docs/map.png'));
+    expect([...picture.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    // the IHDR chunk follows the signature: width and height are two big-endian words at 16 and 20
+    expect(picture.readUInt32BE(16)).toBe(1440);
+    expect(picture.readUInt32BE(20)).toBeGreaterThanOrEqual(300);
+    expect(picture.readUInt32BE(20)).toBeLessThanOrEqual(900);
+    expect(picture.length).toBeGreaterThanOrEqual(20 * 1024);
+    expect(picture.length).toBeLessThanOrEqual(600 * 1024);
+    // the copy is the baseline byte for byte: a map that changed turns G1r red, and the copy is red here until it is made again
+    const baseline = readFileSync(join(root, PRODUCT_BASELINES_DIR, `${README_MAP_SHOT}-linux.png`));
+    expect(createHash('sha256').update(picture).digest('hex')).toBe(createHash('sha256').update(baseline).digest('hex'));
   });
 });

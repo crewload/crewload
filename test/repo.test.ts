@@ -157,6 +157,8 @@ describe('manifest (S17)', () => {
       'SECURITY.md',
       // N7: the history of the releases, the same text for GitHub and for a reader of the repository.
       'CHANGELOG.md',
+      // N7 (slice B): the picture of the map the README shows.
+      'docs/map.png',
     ]) {
       expect(files, must).toContain(must);
     }

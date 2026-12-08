@@ -1378,5 +1378,22 @@
       "src/cli.ts",
       "src/server.ts"
     ]
+  },
+  {
+    "id": "readme-map",
+    "path": "A reader of the README sees the map of the machine as it is drawn: three folders, the counts of four sessions, one session that waits for you and the panel beside it, with no sum of money and no second agent in the picture; the picture is the very baseline the page is compared with",
+    "input": "data",
+    "state": "map-default",
+    "tag": "@path:readme-map",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "docs/map.png",
+      "e2e/page-snapshot.spec.ts",
+      "e2e/baselines.ts",
+      "src/panel.ts",
+      "src/view.ts",
+      "packages/map/src/icon.ts"
+    ]
   }
 ]

@@ -18,6 +18,9 @@ export const PRODUCT_WIDTH = 1440;
 export const productShotName = (state: (typeof PRODUCT_STATES)[number], theme: (typeof PRODUCT_THEMES)[number]): string =>
   `${state}-${theme}-${PRODUCT_WIDTH}`;
 export const PRODUCT_SHOTS: string[] = PRODUCT_STATES.flatMap((state) => PRODUCT_THEMES.map((theme) => productShotName(state, theme)));
+// N7 (slice B): the picture of the README, `docs/map.png`, is a copy of this baseline (G1r shoots it, R18 compares the copy with it). It is not one of
+// PRODUCT_SHOTS: no state and theme pair, no line in the provenance; the folder of the baselines names it on its own.
+export const README_MAP_SHOT = 'readme-map-dark-1440';
 
 export interface ProductProvenance {
   source: 'product';

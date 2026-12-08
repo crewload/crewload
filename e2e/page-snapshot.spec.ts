@@ -9,9 +9,11 @@ import {
   PRODUCT_STATES,
   PRODUCT_THEMES,
   PRODUCT_WIDTH,
+  README_MAP_SHOT,
   productShotName,
   type ProductProvenance,
 } from './baselines.js';
+import { STRINGS } from '../src/strings.js';
 import { tempDir } from '../test/helpers.js';
 import { stuckSessions, stuckWeb } from './journals.js';
 import { SELECTORS } from './map-contract.js';
@@ -100,6 +102,60 @@ for (const state of PRODUCT_STATES) {
     });
   }
 }
+
+// G1r (card N7, slice B): the picture of the README, `docs/map.png`. The default state, dark, 1440: from the top of the card of the map to the top of its
+// legend, with the panel "Waiting for you" beside it. No header (its port moves, and its line "nothing is sent" is the README's own) and no legend (it
+// draws the glyph of money). `--shoot-product -g readme-map` writes the baseline; `docs/map.png` is a copy of it (R18 compares them). The shot is not
+// one of PRODUCT_SHOTS and writes no provenance. A map that changes makes this spec red until the picture is shot again and copied.
+test(`G1r @path:readme-map: ${README_MAP_SHOT}: the picture of the README matches its baseline`, async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: PRODUCT_WIDTH, height: 900 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  stand = await startStand({ sessions: SESSIONS.default });
+  await page.goto(stand.url);
+  await ready(page, 'default');
+  // What the picture shows, before it is shot: three folders, the sums of the four sessions, one session that waits, no label of a session that spends with no edit.
+  await expect(page.locator('.cl-sumline .tfu-badge'), 'the sums are the counts of the answer').toHaveText(['4 sessions', '2 working', '1 waiting for you']);
+  await expect(page.locator('#wf .nav-badge'), 'the panel counts one').toHaveText('1');
+  await expect(page.locator('#wf b'), 'the panel names the session that waits').toHaveText(['api']);
+  const card = page.locator(`#card section[aria-label="${STRINGS.mapAria}"]`);
+  const legend = card.locator(`[aria-label="${STRINGS.legendAria}"]`);
+  await expect(legend, 'the legend closes the card').toHaveCount(1);
+  const top = await card.boundingBox();
+  const bottom = await legend.boundingBox();
+  const where = await page.locator('.cl-where').boundingBox();
+  if (top === null || bottom === null || where === null) throw new Error('the card, its legend or the header has no box');
+  const clip = { x: 0, y: top.y, width: PRODUCT_WIDTH, height: bottom.y - top.y };
+  expect(where.y + where.height, 'the header with the port is above the picture').toBeLessThanOrEqual(clip.y);
+  // No text of the picture holds a sum of money, the second agent or the word of the label (a text node of the page or a <text> of the map, not a script or a style).
+  const forbidden = new RegExp(`\\$|codex|${STRINGS.stuckWord}`, 'i').source;
+  const seen = await page.evaluate(
+    ({ source, area }) => {
+      const re = new RegExp(source, 'i');
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const found: string[] = [];
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const text = node.textContent ?? '';
+        const host = node.parentElement?.tagName;
+        if (text.trim() === '' || host === 'SCRIPT' || host === 'STYLE' || !re.test(text)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const box = range.getBoundingClientRect();
+        if (box.width > 0 && box.height > 0 && box.bottom > area.y && box.top < area.y + area.height) found.push(text.trim());
+      }
+      return found;
+    },
+    { source: forbidden, area: clip },
+  );
+  expect(seen, 'nothing in the picture is a sum of money, the second agent or the label').toEqual([]);
+  await expect(page).toHaveScreenshot(['product', `${README_MAP_SHOT}.png`], {
+    fullPage: true,
+    clip,
+    animations: 'disabled',
+    scale: 'css',
+    maxDiffPixelRatio: 0.02,
+  });
+});
 
 // Only the mode that shoots writes the provenance, and only when every shot was written: a red shot leaves none.
 test.afterAll(() => {
