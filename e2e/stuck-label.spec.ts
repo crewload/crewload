@@ -74,7 +74,7 @@ async function openStuck(page: Page, extra = true): Promise<number> {
   return t;
 }
 
-test('L1: the session that spends with no edit has the mark burning on its leaf, the words of its tip and aria, its count in the sums after "waiting" and before "exited"', async ({ page }) => {
+test('L1 @path:stuck-label: the session that spends with no edit has the mark burning on its leaf, the words of its tip and aria, its count in the sums after "waiting" and before "exited"', async ({ page }) => {
   await openStuck(page);
   await expect(page.locator(BURNING), 'one leaf has the mark of the label').toHaveCount(1);
   await expect(leavesOf(page, 'web'), 'it is the leaf of web').toHaveAttribute('data-sw', /^burning /);
@@ -111,7 +111,7 @@ test('L1: the session that spends with no edit has the mark burning on its leaf,
   expect(signs, 'the glyph is on the leaf and in the sums').toEqual(expect.arrayContaining(['leaf', 'hidden']));
 });
 
-test('L2: the legend has the line "spending, no edits" with no such session on the map, in the order of the mock; its mark has the colour of the mark on the leaf', async ({ page }) => {
+test('L2 @path:stuck-label: the legend has the line "spending, no edits" with no such session on the map, in the order of the mock; its mark has the colour of the mark on the leaf', async ({ page }) => {
   const t = Date.now();
   home = tempDir();
   stuckWeb(home, t);
@@ -137,7 +137,7 @@ test('L2: the legend has the line "spending, no edits" with no such session on t
   expect(fills.glyph, 'the legend draws the sign of the mark').toBe('$');
 });
 
-test('L3: no label after an edit 9 minutes ago, an edit of a subagent, a young session, no transcript, no tokens in the last 10 minutes, waiting, idle; the control has it', async ({ page }) => {
+test('L3 @path:stuck-label-off: no label after an edit 9 minutes ago, an edit of a subagent, a young session, no transcript, no tokens in the last 10 minutes, waiting, idle; the control has it', async ({ page }) => {
   const t = Date.now();
   home = tempDir();
   stuckWeb(home, t);
@@ -164,7 +164,7 @@ test('L3: no label after an edit 9 minutes ago, an edit of a subagent, a young s
   await expect(leavesOf(page, 'web'), 'and it is the only one: web, the stand of L1').toHaveAttribute('data-sw', /^burning /);
 });
 
-test('L4: each name of the set of edits is an edit, MultiEdit is not; an edit with no counters and an edit in the second line of its answer count', async ({ page }) => {
+test('L4 @path:stuck-label-off: each name of the set of edits is an edit, MultiEdit is not; an edit with no counters and an edit in the second line of its answer count', async ({ page }) => {
   const { EDIT_TOOLS } = (await import('../src/stuck.js').catch(() => ({}))) as { EDIT_TOOLS?: ReadonlySet<string> };
   expect(EDIT_TOOLS, 'the set of the names of the edit tools').toBeDefined();
   const t = Date.now();
@@ -189,7 +189,7 @@ test('L4: each name of the set of edits is an edit, MultiEdit is not; an edit wi
   await expect(leavesOf(page, 'multi'), 'MultiEdit is not an edit of this version').toHaveAttribute('data-sw', /^burning /);
 });
 
-test('L5: with no edit the minutes count from the start: the label and "· 25 min" on the card', async ({ page }) => {
+test('L5 @path:stuck-label: with no edit the minutes count from the start: the label and "· 25 min" on the card', async ({ page }) => {
   const t = Date.now();
   home = tempDir();
   await open(page, { home, sessions: [busy('web', 1, t, 25.5 * MIN)] }, 1);
@@ -200,7 +200,7 @@ test('L5: with no edit the minutes count from the start: the label and "· 25 mi
   expect(await spoken(page.locator(`${DRAWER} .tfu-badge`)), 'the whole minutes since the start').toBe(`${STRINGS.stuckWord} · 25 min`);
 });
 
-test('L6: a folded folder shows the leaf with the label and "+5"; a folder of one such session is active with a moving thread; the hub says the label', async ({ page }) => {
+test('L6 @path:stuck-label: a folded folder shows the leaf with the label and "+5"; a folder of one such session is active with a moving thread; the hub says the label', async ({ page }) => {
   const t = Date.now();
   home = tempDir();
   const long = 20.5 * MIN;
@@ -226,7 +226,7 @@ test('L6: a folded folder shows the leaf with the label and "+5"; a folder of on
   await expect(branch(page, 'pair').locator(SELECTORS.hub)).toHaveAttribute('aria-label', 'Folder pair: 1 working · 1 spending, no edits. Arrow keys move between its sessions.');
 });
 
-test('L7: two sessions with one id: the label only on the one the transcript is named after; the card of the second has no tokens', async ({ page }) => {
+test('L7 @path:stuck-label-off: two sessions with one id: the label only on the one the transcript is named after; the card of the second has no tokens', async ({ page }) => {
   const t = Date.now();
   home = tempDir();
   stuckWeb(home, t);
@@ -269,7 +269,7 @@ const marks = (page: Page): Promise<{ frames: number; map: number | undefined; t
     return { frames: w.__frames, map: (document.querySelector(root) as unknown as { __mark?: number } | null)?.__mark, texts: w.__texts };
   }, SELECTORS.root);
 
-test('L8a: the clock alone lights the label: an edit 9:45 before T is not yet 10 minutes old on the first frame, it is on a later one', async ({ page }) => {
+test('L8a @path:stuck-label-live: the clock alone lights the label: an edit 9:45 before T is not yet 10 minutes old on the first frame, it is on a later one', async ({ page }) => {
   test.setTimeout(60_000);
   const t = Date.now();
   home = tempDir();
@@ -284,7 +284,7 @@ test('L8a: the clock alone lights the label: an edit 9:45 before T is not yet 10
   await expect(page.locator(BURNING), 'the clock alone makes the edit 10 minutes old').toHaveCount(1, { timeout: Math.max(1, t + 30_000 - Date.now()) });
 });
 
-test('L8b: a new answer with tokens does not redraw the map; a new edit puts the label out in the next frame', async ({ page }) => {
+test('L8b @path:stuck-label-live: a new answer with tokens does not redraw the map; a new edit puts the label out in the next frame', async ({ page }) => {
   test.setTimeout(60_000);
   await watchFrames(page);
   await openStuck(page, false);
@@ -301,7 +301,7 @@ test('L8b: a new answer with tokens does not redraw the map; a new edit puts the
   expect((await marks(page)).map, 'the map was redrawn with the leaf in its new state').toBeUndefined();
 });
 
-test('L9: no text of the transcripts and no raw id of a session in the page, in the frames or in what the process prints', async ({ page }) => {
+test('L9 @path:stuck-label: no text of the transcripts and no raw id of a session in the page, in the frames or in what the process prints', async ({ page }) => {
   await watchFrames(page);
   await openStuck(page);
   await expect(page.locator(BURNING), 'the control lights on the same stand').toHaveCount(1);
@@ -315,7 +315,7 @@ test('L9: no text of the transcripts and no raw id of a session in the page, in 
   for (const [where, text] of [['the page', html], ['the frames', frames]] as const) expect(text, `${where}: no raw id of a session`).not.toContain('e2e-1');
 });
 
-test('L10: the page with the label and its card asks nothing of any address but the one of the process', async ({ page }) => {
+test('L10 @path:stuck-label: the page with the label and its card asks nothing of any address but the one of the process', async ({ page }) => {
   const asked: string[] = [];
   page.on('request', (request) => asked.push(request.url()));
   await openStuck(page);

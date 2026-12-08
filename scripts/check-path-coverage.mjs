@@ -35,6 +35,9 @@ export const STATES = [
   'waiting-some',
   'waiting-none',
   'notify-error',
+  'stuck',
+  'session-failed',
+  'no-journal',
 ];
 export const STATUSES = ['covered', 'open', 'accepted'];
 export const FIELDS = ['id', 'path', 'input', 'state', 'tag', 'status', 'paid', 'touches'];

@@ -258,7 +258,7 @@ describe('the baselines of the page of the product (G1)', () => {
     expect(p.source).toBe('product');
     expect(typeof p.approved).toBe('boolean');
     expect(p.shots.map((s) => s.name)).toEqual([...PRODUCT_SHOTS].sort());
-    expect(PRODUCT_SHOTS).toHaveLength(4);
+    expect(PRODUCT_SHOTS).toHaveLength(6);
   });
   it('every PNG is the file the provenance names: same sha256, linux only, as wide as the window it was shot in', () => {
     for (const shot of product().shots) {

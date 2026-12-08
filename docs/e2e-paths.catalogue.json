@@ -975,7 +975,7 @@
   },
   {
     "id": "page-snapshot",
-    "path": "Developer opens the page of this machine on a wide screen, with agents in three folders and with no agent at all, in the light and the dark theme: the page looks as its baseline shot in the image of Playwright shows it, up to 2 % of the pixels, the port in the header aside",
+    "path": "Developer opens the page of this machine on a wide screen, with agents in three folders, with no agent at all and with a session that spends with no edit and its card open, in the light and the dark theme: the page looks as its baseline shot in the image of Playwright shows it, up to 2 % of the pixels, the port in the header and the start in the card aside",
     "input": "data",
     "state": "map-default",
     "tag": "@path:page-snapshot",
@@ -988,7 +988,10 @@
       "packages/map/src/index.ts",
       "e2e/page-snapshot.spec.ts",
       "e2e/baselines.ts",
-      "e2e/server.ts"
+      "e2e/server.ts",
+      "src/session-card.ts",
+      "src/stuck.ts",
+      "e2e/journals.ts"
     ]
   },
   {
@@ -1144,6 +1147,170 @@
       "e2e/notify.spec.ts",
       "e2e/server.ts",
       "test/watch.test.ts"
+    ]
+  },
+  {
+    "id": "stuck-label",
+    "path": "Developer holds a session that spends tokens and edits no file for 10 minutes: its leaf gets the sign $ and the tip, the legend and the line of sums say «spending, no edits» (the transcripts are read for counters only, nothing of their text reaches the page)",
+    "input": "data",
+    "state": "stuck",
+    "tag": "@path:stuck-label",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/stuck.ts",
+      "src/cost/transcripts.ts",
+      "src/view.ts",
+      "src/server.ts",
+      "src/watch.ts",
+      "e2e/journals.ts",
+      "e2e/stuck-label.spec.ts"
+    ]
+  },
+  {
+    "id": "stuck-label-off",
+    "path": "A session with an edit 9 minutes ago, an edit made by a subagent, a young session, no transcript, no tokens in the last 10 minutes, or one that waits or idles gets no label",
+    "input": "data",
+    "state": "stuck",
+    "tag": "@path:stuck-label-off",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/stuck.ts",
+      "src/cost/transcripts.ts",
+      "src/view.ts",
+      "src/server.ts",
+      "src/watch.ts",
+      "e2e/journals.ts",
+      "e2e/stuck-label.spec.ts"
+    ]
+  },
+  {
+    "id": "stuck-label-live",
+    "path": "The label lights from the clock alone, with no new data, and goes out on a new edit with no reload; a frame that brings only tokens does not redraw the map",
+    "input": "data",
+    "state": "stuck",
+    "tag": "@path:stuck-label-live",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/stuck.ts",
+      "src/cost/transcripts.ts",
+      "src/view.ts",
+      "src/server.ts",
+      "src/watch.ts",
+      "e2e/journals.ts",
+      "e2e/stuck-label.spec.ts",
+      "src/panel.ts"
+    ]
+  },
+  {
+    "id": "session-card",
+    "path": "Developer clicks a leaf of the map: the card of that session opens beside the map (label, minutes, start, tokens) and «×» closes it",
+    "input": "pointer",
+    "state": "stuck",
+    "tag": "@path:session-card",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/session-card.ts",
+      "src/panel.ts",
+      "e2e/session-card.spec.ts",
+      "e2e/journals.ts"
+    ]
+  },
+  {
+    "id": "session-card-keyboard",
+    "path": "Developer opens the card of a session with Enter or Space on its leaf, the focus moves to «×», Esc closes it and the focus comes back to the leaf",
+    "input": "keyboard",
+    "state": "stuck",
+    "tag": "@path:session-card-keyboard",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/session-card.ts",
+      "src/panel.ts",
+      "e2e/session-card.spec.ts",
+      "e2e/journals.ts"
+    ]
+  },
+  {
+    "id": "session-card-touch",
+    "path": "On a phone-wide page (390 px) the first touch of the map zooms the folder, the second opens the card of the session in the window",
+    "input": "touch",
+    "state": "map-compact",
+    "tag": "@path:session-card-touch",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/session-card.ts",
+      "src/panel.ts",
+      "e2e/session-card.spec.ts",
+      "e2e/journals.ts"
+    ]
+  },
+  {
+    "id": "session-card-panel",
+    "path": "The button «Open session card» in a row of «Waiting for you» opens the card of that session, and «×» puts the focus back on the button",
+    "input": "pointer",
+    "state": "waiting-some",
+    "tag": "@path:session-card-panel",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/session-card.ts",
+      "src/panel.ts",
+      "e2e/session-card.spec.ts",
+      "e2e/journals.ts",
+      "src/strings.ts"
+    ]
+  },
+  {
+    "id": "session-card-failed",
+    "path": "A session that ended with an error (from `claude agents --json --all`) has a card with the tone of failure and no minutes",
+    "input": "data",
+    "state": "session-failed",
+    "tag": "@path:session-card-failed",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/session-card.ts",
+      "src/panel.ts",
+      "e2e/session-card.spec.ts",
+      "e2e/journals.ts",
+      "src/sources/claude.ts"
+    ]
+  },
+  {
+    "id": "session-card-no-journal",
+    "path": "A session with no transcript has a card with no «Tokens» row and no label",
+    "input": "data",
+    "state": "no-journal",
+    "tag": "@path:session-card-no-journal",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/session-card.ts",
+      "src/panel.ts",
+      "e2e/session-card.spec.ts",
+      "e2e/journals.ts",
+      "src/cost/transcripts.ts"
+    ]
+  },
+  {
+    "id": "session-card-live",
+    "path": "An open card follows the frames: its tokens and its minutes change, it stays open with the focus on «×»; a card of a session that leaves the frame closes and the focus goes to the first stop of the map",
+    "input": "data",
+    "state": "stuck",
+    "tag": "@path:session-card-live",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/session-card.ts",
+      "src/panel.ts",
+      "e2e/session-card.spec.ts",
+      "e2e/journals.ts",
+      "src/watch.ts"
     ]
   }
 ]

@@ -9,22 +9,32 @@
     {
       "name": "default-dark-1440",
       "file": "default-dark-1440-linux.png",
-      "sha256": "f78a2dd82ea591904a3da128ae9a671db1fb9c454dc615ffa26241a67bce6840"
+      "sha256": "267bebb2d66b8407b18950a83e73887aacca85b08ed53e1f180e9e0138c00ec4"
     },
     {
       "name": "default-light-1440",
       "file": "default-light-1440-linux.png",
-      "sha256": "93e8f758ef8fc3bf35a21c91f483dbce76ee45fefdc34136f77afd41977c6f07"
+      "sha256": "f506c89f0221989a3712f98b2594f4b857a662b3b372d17a435d6afe37f53ffc"
     },
     {
       "name": "empty-dark-1440",
       "file": "empty-dark-1440-linux.png",
-      "sha256": "bf7087b320e30cb536de396a71a88ba091242372603b6f1cd6c3c1bacd5e2a02"
+      "sha256": "daa6da1a5c565159c7659d2fed1fe2c74529cc293f37d4a2d16a6062e6f1faf8"
     },
     {
       "name": "empty-light-1440",
       "file": "empty-light-1440-linux.png",
       "sha256": "d1adbc31c8cf95c2368400ebad911adf31ecd33195aae82d8235d94dfdfdc0f8"
+    },
+    {
+      "name": "stuck-dark-1440",
+      "file": "stuck-dark-1440-linux.png",
+      "sha256": "2f4448e582b58de80ebd59df42de39875973f92ebcd9d8ad63cb9c58fdb39b10"
+    },
+    {
+      "name": "stuck-light-1440",
+      "file": "stuck-light-1440-linux.png",
+      "sha256": "449c5bc29767606a81e9d8100219394a33a066ad042b2fbb5e89adeb2e2c828d"
     }
   ]
 }

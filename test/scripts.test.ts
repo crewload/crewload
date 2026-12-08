@@ -422,7 +422,7 @@ describe('check:paths (S13)', () => {
     expect(result.stderr).toContain(`row ${stand.id}`);
   });
   const inputs = ['data', 'pointer', 'keyboard', 'touch'];
-  const states = ['map-default', 'map-branch-window', 'map-many', 'map-empty', 'map-loading', 'map-compact', 'map-reduced-motion', 'map-motion-on', 'map-depth-5', 'map-depth-8', 'map-queue', 'waiting-some', 'waiting-none', 'notify-error', 'server'];
+  const states = ['map-default', 'map-branch-window', 'map-many', 'map-empty', 'map-loading', 'map-compact', 'map-reduced-motion', 'map-motion-on', 'map-depth-5', 'map-depth-8', 'map-queue', 'waiting-some', 'waiting-none', 'notify-error', 'stuck', 'session-failed', 'no-journal', 'server'];
   for (const input of inputs) {
     it(`S8c accepts the input ${input}`, () => {
       expect(node('check-path-coverage.mjs', pwTree([{ ...stand, input }], pwSpec(`x ${stand.tag}`))).status).toBe(0);

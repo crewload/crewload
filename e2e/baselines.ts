@@ -11,7 +11,7 @@ export const SNAPSHOT_PATH_TEMPLATE = '{snapshotDir}/__baselines__/{arg}-{platfo
 // The provenance says which PNG was shot by which Playwright; `approved` stays false until the founder has looked at the shots.
 export const PRODUCT_BASELINES_DIR = 'e2e/__baselines__/product';
 export const PRODUCT_PROVENANCE_FILE = `${PRODUCT_BASELINES_DIR}/PRODUCT-PROVENANCE.json`;
-export const PRODUCT_STATES = ['default', 'empty'] as const;
+export const PRODUCT_STATES = ['default', 'empty', 'stuck'] as const;
 export const PRODUCT_THEMES = ['light', 'dark'] as const;
 export const PRODUCT_WIDTH = 1440;
 // The name of a shot: the spec passes ['product', `${name}.png`] to toHaveScreenshot, the file is `${name}-linux.png` in PRODUCT_BASELINES_DIR.

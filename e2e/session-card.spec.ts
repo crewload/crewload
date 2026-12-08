@@ -70,7 +70,7 @@ const focus = (page: Page): Promise<{ card: string | null; where: string }> =>
     return { card: el?.getAttribute('data-card') ?? null, where };
   });
 
-test('C2 + C13a: Enter on a leaf opens its card with the focus on "×", Esc closes it and the focus comes back to the leaf, Space opens it too', async ({ page }) => {
+test('C2 + C13a @path:session-card-keyboard: Enter on a leaf opens its card with the focus on "×", Esc closes it and the focus comes back to the leaf, Space opens it too', async ({ page }) => {
   await open(page, { sessions: [agent('web', 'busy', 1), agent('api', 'busy', 2)] }, 2);
   const key = await toLeaf(page, 'web');
   await expect(shown(page), 'no card is open before a key').toHaveCount(0);
@@ -88,7 +88,7 @@ test('C2 + C13a: Enter on a leaf opens its card with the focus on "×", Esc clos
   expect(await page.evaluate(() => window.scrollY), 'Space does not scroll the page').toBe(0);
 });
 
-test('C3: "×" closes the card; a second leaf opened over the first leaves one card, the second one', async ({ page }) => {
+test('C3 @path:session-card: "×" closes the card; a second leaf opened over the first leaves one card, the second one', async ({ page }) => {
   await open(page, { sessions: [agent('web', 'busy', 1), agent('api', 'busy', 2)] }, 2);
   const web = await toLeaf(page, 'web');
   await page.keyboard.press('Enter');
@@ -104,7 +104,7 @@ test('C3: "×" closes the card; a second leaf opened over the first leaves one c
   expect(api).not.toBe(web);
 });
 
-test('C4 + C13c: the button of each row of "Waiting for you" opens the card of its own session; "×" puts the focus back on that button', async ({ page }) => {
+test('C4 + C13c @path:session-card-panel: the button of each row of "Waiting for you" opens the card of its own session; "×" puts the focus back on that button', async ({ page }) => {
   await open(page, { sessions: [agent('api', 'waiting', 1), agent('ops', 'waiting', 2)] }, 2);
   const buttons = page.locator('#wf li [data-card]');
   await expect(buttons, 'a button in each row').toHaveCount(2);
@@ -125,7 +125,7 @@ test('C4 + C13c: the button of each row of "Waiting for you" opens the card of i
   expect(await focus(page), 'the focus comes back to the button that opened the card').toEqual({ card: key, where: 'panel' });
 });
 
-test('C13d: Esc while the focus is outside the card closes it and leaves the focus where it is', async ({ page }) => {
+test('C13d @path:session-card-keyboard: Esc while the focus is outside the card closes it and leaves the focus where it is', async ({ page }) => {
   await open(page, { sessions: [agent('api', 'waiting', 1)] }, 1);
   await page.locator('#wf li [data-card]').click();
   await expect(closer(page)).toBeFocused();
@@ -137,7 +137,7 @@ test('C13d: Esc while the focus is outside the card closes it and leaves the foc
   expect((await focus(page)).where, 'the focus did not move').toBe('body');
 });
 
-test('C8: the card of a session that leaves the frame closes, and the focus goes to the first stop of the map', async ({ page }) => {
+test('C8 @path:session-card-live: the card of a session that leaves the frame closes, and the focus goes to the first stop of the map', async ({ page }) => {
   const live = await open(page, { sessions: [agent('web', 'busy', 1), agent('api', 'busy', 2)] }, 2);
   await toLeaf(page, 'api');
   await page.keyboard.press('Enter');
@@ -198,7 +198,7 @@ async function clickLeaf(page: Page, name: string): Promise<void> {
   await page.mouse.up();
 }
 
-test('C1: a click of the mouse on a leaf opens its card: the label with its minutes and banner, the start in the zone of the machine, the tokens; another leaf opens its own', async ({ page }) => {
+test('C1 @path:session-card: a click of the mouse on a leaf opens its card: the label with its minutes and banner, the start in the zone of the machine, the tokens; another leaf opens its own', async ({ page }) => {
   const t = await openStuck(page);
   await expect(leafOf(page, 'web'), 'the leaf of web opens a card (data-card)').toHaveCount(1);
   await clickLeaf(page, 'web');
@@ -287,7 +287,7 @@ function everyKind(home: string, t: number): { sessions: Record<string, unknown>
 }
 
 for (const [theme, other] of [['light', 'dark'], ['dark', 'light']] as const) {
-  test(`C5 ${theme}: each kind of session has its card: the tone and the fill of the kit, the title, the banner and the rows it knows, nothing struck`, async ({ page }) => {
+  test(`C5 ${theme} @path:session-card-failed @path:session-card-no-journal: each kind of session has its card: the tone and the fill of the kit, the title, the banner and the rows it knows, nothing struck`, async ({ page }) => {
     test.setTimeout(60_000);
     const t = Date.now();
     home = tempDir();
@@ -343,7 +343,7 @@ const marks = (page: Page): Promise<{ frames: number; map: number | undefined; a
     return { frames: w.__frames, map: (document.querySelector(root) as unknown as { __mark?: number } | null)?.__mark, alive: w.__alive };
   }, SELECTORS.root);
 
-test('C6: a new answer in the transcript changes the tokens of the open card in the next frame; the card stays open with the focus on "×", the map is not redrawn, the page not reloaded', async ({ page }) => {
+test('C6 @path:session-card-live: a new answer in the transcript changes the tokens of the open card in the next frame; the card stays open with the focus on "×", the map is not redrawn, the page not reloaded', async ({ page }) => {
   test.setTimeout(60_000);
   await countFrames(page);
   await openStuck(page);
@@ -365,7 +365,7 @@ test('C6: a new answer in the transcript changes the tokens of the open card in 
   expect(after.alive, 'the page was not reloaded').toBe(1);
 });
 
-test('C7: with no new data the minutes of the open card follow the clock, "· 14 min" then "· 15 min", and the card stays open', async ({ page }) => {
+test('C7 @path:session-card-live: with no new data the minutes of the open card follow the clock, "· 14 min" then "· 15 min", and the card stays open', async ({ page }) => {
   test.setTimeout(60_000);
   const t = Date.now();
   home = tempDir();
@@ -391,7 +391,7 @@ test('C7: with no new data the minutes of the open card follow the clock, "· 14
 const mapMark = (page: Page): Promise<number | undefined> =>
   page.evaluate((root) => (document.querySelector(root) as unknown as { __mark?: number } | null)?.__mark, SELECTORS.root);
 
-test('C9: a leaf the map got from a frame opens its card, and so does the button of a row the panel got from a frame', async ({ page }) => {
+test('C9 @path:session-card-panel: a leaf the map got from a frame opens its card, and so does the button of a row the panel got from a frame', async ({ page }) => {
   await countFrames(page);
   const live = await open(page, { sessions: [agent('web', 'busy', 1), agent('qa', 'waiting', 2)] }, 2);
   expect(await mapMark(page), 'the map the server drew carries the mark').toBe(1);
@@ -412,7 +412,7 @@ test('C9: a leaf the map got from a frame opens its card, and so does the button
   await expect(shown(page)).toHaveAttribute('data-card-id', (await leafOf(page, 'ops').getAttribute('data-card')) ?? '');
 });
 
-test('C10: the names of the folders are text in the cards: the label and the line say them as they are, with no element and no script, before and after a frame', async ({ page }) => {
+test('C10 @path:session-card: the names of the folders are text in the cards: the label and the line say them as they are, with no element and no script, before and after a frame', async ({ page }) => {
   // The names of W6 (e2e/waiting-first.spec.ts): a tag, the lines of a frame of the stream, quotes and an entity; `plain` is the control.
   const hostile = ['<img src=x onerror=window.__x=1>', 'a\n\nevent: x\ndata: 1', 'a"b\'c&amp;', 'plain'];
   const waiting = hostile.map((name, i) => agent(name, 'waiting', i + 1));
@@ -471,7 +471,7 @@ async function touch(page: Page, target: Locator): Promise<void> {
 test.describe('on a phone', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test('C11: on 390 x 844 the touch of the map opens the card: the folder zooms, the leaf shows its tip, the second touch opens the card, all of it in the screen, and "×" closes it', async ({ page }) => {
+  test('C11 @path:session-card-touch: on 390 x 844 the touch of the map opens the card: the folder zooms, the leaf shows its tip, the second touch opens the card, all of it in the screen, and "×" closes it', async ({ page }) => {
     await open(page, { sessions: [agent('web', 'busy', 1), agent('api', 'busy', 2)] }, 2);
     const branch = page.locator(`${SELECTORS.compactSvg} g.br[aria-label="Folder web"]`);
     // On a phone the map stands under the panel, below the first screen: the person scrolls to it first.
@@ -508,7 +508,7 @@ test.describe('on a phone', () => {
   });
 });
 
-test('C13b: the card is open, a frame redraws the map, Esc closes the card and the focus goes to the new leaf with the same key', async ({ page }) => {
+test('C13b @path:session-card-keyboard: the card is open, a frame redraws the map, Esc closes the card and the focus goes to the new leaf with the same key', async ({ page }) => {
   await countFrames(page);
   const live = await open(page, { sessions: [agent('web', 'busy', 1), agent('api', 'busy', 2)] }, 2);
   const key = await toLeaf(page, 'web');
