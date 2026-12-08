@@ -121,12 +121,14 @@ describe('crewload command line', () => {
     }
   });
 
-  it('S5 the bin target is dist/cli.js, exists and starts with the node shebang', () => {
+  // N7a: the bin is the shim (it looks at the runtime and then loads dist/cli.js), not the program itself.
+  it('S5 the bin target is dist/bin.js, exists and starts with the node shebang; the program it loads is there too', () => {
     const pkg = readPackage();
-    expect(pkg.bin.crewload).toBe('dist/cli.js');
+    expect(pkg.bin.crewload).toBe('dist/bin.js');
     const file = join(root, pkg.bin.crewload);
     expect(existsSync(file)).toBe(true);
     expect(readFileSync(file, 'utf8').split('\n')[0]).toBe('#!/usr/bin/env node');
+    expect(existsSync(join(root, 'dist', 'cli.js'))).toBe(true);
     expect(existsSync(join(root, 'dist', 'src'))).toBe(false);
   });
   // The two flags of the notification (card N3, slice b; design §5.3 NT-1, NT-5).

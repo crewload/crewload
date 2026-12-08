@@ -5,7 +5,7 @@ data, shows it on a page served from 127.0.0.1, and sends nothing anywhere.
 
 ## Commands
 
-- `npm run build` builds the modules `packages/map` and `packages/kit`, compiles `src/` to `dist/`, then copies the `.js` of each module build into `dist/map/` and `dist/kit/` and the two faces of the page with their licence into `dist/assets/fonts/` (`scripts/copy-modules.mjs`); `src/` imports them as `#kit`, `#kit/sheets` (the strings of the sheets and of the theme script, made by `scripts/build-kit-sheets.mjs` inside `build:kit`) and `#map`. The `bin` target is `dist/cli.js`.
+- `npm run build` builds the modules `packages/map` and `packages/kit`, compiles `src/` to `dist/`, then copies the `.js` of each module build into `dist/map/` and `dist/kit/` and the two faces of the page with their licence into `dist/assets/fonts/` (`scripts/copy-modules.mjs`); `src/` imports them as `#kit`, `#kit/sheets` (the strings of the sheets and of the theme script, made by `scripts/build-kit-sheets.mjs` inside `build:kit`) and `#map`. The `bin` target is `dist/bin.js`.
 - `npm test` builds and runs the Vitest set; `npm run test:net` runs the network guard suite.
 - `npm run lint`, `npm run typecheck`, `npm run check:invariants`, `npm run check:pack`, `npm run check:paths`.
 - `.husky/pre-commit` and `.husky/pre-push` run these; CI (`.github/workflows/ci.yml`) runs the same set.

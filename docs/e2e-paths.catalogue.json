@@ -28,6 +28,34 @@
     ]
   },
   {
+    "id": "cli-preflight-old-node",
+    "path": "Developer with a Node older than 22 runs the bin (`npx crewload` or the installed link): one line on stderr says what is wrong and what to do, exit 1, no output, no stack trace",
+    "input": "cli",
+    "state": "none",
+    "tag": "@path:cli-preflight-old-node",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/bin.ts",
+      "src/preflight.ts",
+      "package.json"
+    ]
+  },
+  {
+    "id": "cli-preflight-windows",
+    "path": "Developer on Windows runs the bin: one line on stderr says Windows is not supported in this version and to use WSL, exit 1, no output",
+    "input": "cli",
+    "state": "none",
+    "tag": "@path:cli-preflight-windows",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/bin.ts",
+      "src/preflight.ts",
+      "package.json"
+    ]
+  },
+  {
     "id": "cli-sessions-json",
     "path": "Developer runs `crewload sessions --json`: one record per Claude Code session from `claude agents --json --all` (provider, id, project folder name, state, optional reason and startedAt); a source that works, exit 0",
     "input": "cli",

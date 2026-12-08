@@ -16,7 +16,7 @@ export const FONT_FILES = ['dist/assets/fonts/jetbrains-mono-latin.woff2', 'dist
 export const ALLOWED_FILES = ['package.json', 'README.md', 'LICENSE', 'SECURITY.md', ...FONT_FILES];
 // dist/kit/ and dist/map/ are the copy of the module builds (scripts/copy-modules.mjs); the page of the server imports them,
 // and the strings of its sheets (dist/kit/sheets.js) with them.
-export const REQUIRED_FILES = ['dist/cli.js', 'dist/build-info.js', 'dist/kit/index.js', 'dist/kit/sheets.js', 'dist/map/index.js', ...ALLOWED_FILES];
+export const REQUIRED_FILES = ['dist/bin.js', 'dist/preflight.js', 'dist/cli.js', 'dist/build-info.js', 'dist/kit/index.js', 'dist/kit/sheets.js', 'dist/map/index.js', ...ALLOWED_FILES];
 export const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall'];
 // The one file of dist/ that no source builds: scripts/build-kit-sheets.mjs writes packages/kit/dist/sheets.js itself (D4).
 export const NO_SOURCE = ['dist/kit/sheets.js'];

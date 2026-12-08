@@ -11,7 +11,7 @@
     "node": ">=22"
   },
   "bin": {
-    "crewload": "dist/cli.js"
+    "crewload": "dist/bin.js"
   },
   "imports": {
     "#kit": {

@@ -222,9 +222,13 @@ describe('check:pack (S12)', () => {
       LICENSE: readText('LICENSE'),
       'SECURITY.md': readText('SECURITY.md'),
       'dist/cli.js': '#!/usr/bin/env node\n',
+      'dist/bin.js': '#!/usr/bin/env node\n',
+      'dist/preflight.js': 'export {};\n',
       'dist/build-info.js': "export const BUILT = '2031-02-03';\n",
       // K0: every dist/**/*.js has the source it is built from (dist/kit/sheets.js is the one file the kit writes itself).
       'src/cli.ts': 'x\n',
+      'src/bin.ts': 'x\n',
+      'src/preflight.ts': 'x\n',
       'src/build-info.ts': 'x\n',
       'packages/kit/src/index.ts': 'x\n',
       'packages/map/src/index.ts': 'x\n',
@@ -261,12 +265,14 @@ describe('check:pack (S12)', () => {
     });
   }
 
-  // K5: the date of the build is printed by every run of the CLI; a package without it fails on the first line.
-  it('K5 fails when dist/build-info.js is missing from the package', () => {
-    const result = node('check-pack.mjs', packTree(undefined, {}, ['dist/build-info.js']));
-    expect(result.status, result.stderr).toBe(1);
-    expect(result.stderr).toContain('missing from the package: dist/build-info.js');
-  });
+  // K5 (Р-12): every run of the CLI goes bin.js → preflight.js → cli.js → build-info.js; a package without one of them fails on the first line.
+  for (const path of ['dist/bin.js', 'dist/preflight.js', 'dist/build-info.js']) {
+    it(`K5 fails when ${path} is missing from the package`, () => {
+      const result = node('check-pack.mjs', packTree(undefined, {}, [path]));
+      expect(result.status, result.stderr).toBe(1);
+      expect(result.stderr).toContain(`missing from the package: ${path}`);
+    });
+  }
   // K1, K2 (Р-1): a dist/**/*.js nobody builds any more (the source was renamed, the build did not clean) is refused, by name.
   it('K1 fails on dist/**/*.js without src/<p>.ts and names every such file', () => {
     const result = node('check-pack.mjs', packTree(undefined, { 'dist/old-name.js': 'x\n', 'dist/gone/nested.js': 'x\n' }));
