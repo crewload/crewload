@@ -51,6 +51,7 @@ export interface RunOptions {
   timeoutMs?: number;
   home?: string; // given: the run uses it as HOME and neither creates nor removes it (the test owns it)
   preload?: string[]; // more `--import` files after the network guard (the witness of listen)
+  cwd?: string; // where the program runs (default: the directory of the test run); a test that watches the project directory owns it
 }
 
 export interface StubCall {
@@ -150,6 +151,7 @@ export function runCli(cli: string, args: string[], options: RunOptions = {}): C
     }
     const started = Date.now();
     const run = spawnSync(process.execPath, [...imports(options.preload), cli, ...args], {
+      cwd: options.cwd,
       encoding: 'utf8',
       timeout: options.timeoutMs ?? 15000,
       killSignal: 'SIGKILL',
@@ -215,6 +217,7 @@ export interface ServerOptions {
   args?: string[];
   home?: string; // as in RunOptions
   preload?: string[]; // as in RunOptions
+  cwd?: string; // as in RunOptions
 }
 
 // The address line of the product: a whole line, so the line of a second instance ("… already running at <address>") is not one (D7).
@@ -229,6 +232,7 @@ export async function startServer(cli: string, options: ServerOptions = {}): Pro
   mkdirSync(binDir);
   const stubLog = options.stub ? writeStub(dir, binDir, options.stub) : undefined;
   const child = spawn(process.execPath, [...imports(options.preload), cli, ...(options.args ?? [])], {
+    cwd: options.cwd,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       ...process.env,

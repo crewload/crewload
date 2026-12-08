@@ -159,6 +159,8 @@ describe('manifest (S17)', () => {
       'CHANGELOG.md',
       // N7 (slice B): the picture of the map the README shows.
       'docs/map.png',
+      // N7 (slice C): the sentence of the purpose, kept beside the README it must stand in (test/readme.test.ts, R1).
+      'docs/purpose.txt',
     ]) {
       expect(files, must).toContain(must);
     }
@@ -294,13 +296,6 @@ describe('texts and fields (S19)', () => {
   });
   it('SECURITY.md names an address to write to', () => {
     expect(readText('SECURITY.md')).toMatch(/[\w.+-]+@[\w-]+\.[\w.-]+/);
-  });
-  it('the README says only what the product promises', () => {
-    const lines = readText('README.md')
-      .split('\n')
-      .map((l) => l.trim())
-      .filter((l) => l && l !== '# crewload');
-    expect(lines).toEqual(['Runs locally. Nothing is sent.']);
   });
   it('the issue template is a valid form that asks for three requests, not for votes', () => {
     const form = parse(readText('.github/ISSUE_TEMPLATE/new-agent.yml')) as { name: string; description: string; body: { type: string; attributes: { value?: string } }[] };

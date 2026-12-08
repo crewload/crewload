@@ -185,7 +185,7 @@ describe('check:invariants (S11)', () => {
   });
 
   // C3 (N7a, R-7): the credentials rule reads the code that ends up in the package (src/, the two modules) and not the words
-  // about it: the README of the product may promise "we never read .credentials.json" (card N7).
+  // about it. The README of 0.1.0 does not name those files at all (N7, R6 of test/readme.test.ts reads it against this same rule).
   it('C3 the credentials rule reads src/ and the sources of the two modules', () => {
     for (const path of ['src/planted.ts', 'packages/kit/src/planted.ts', 'packages/map/src/planted.ts']) {
       const result = node('check-invariants.mjs', tree({ ...clean, [path]: 'line one\nsay .credentials.json here\n' }));

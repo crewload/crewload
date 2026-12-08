@@ -1353,14 +1353,21 @@
     "paid": false,
     "touches": [
       "README.md",
+      "docs/purpose.txt",
       "CHANGELOG.md",
       "SECURITY.md",
       "package.json",
       "package-lock.json",
       "src/strings.ts",
       "src/stuck.ts",
+      "src/cost/transcripts.ts",
       "src/preflight.ts",
-      "scripts/check-invariants.mjs"
+      "src/notify.ts",
+      "src/cli.ts",
+      "src/server.ts",
+      "src/sources/claude.ts",
+      "scripts/check-invariants.mjs",
+      "test/fixtures/fs-witness.mjs"
     ]
   },
   {

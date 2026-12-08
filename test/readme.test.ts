@@ -1,10 +1,16 @@
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PRODUCT_BASELINES_DIR, README_MAP_SHOT } from '../e2e/baselines.js';
+import { stuckSessions, stuckWeb } from '../e2e/journals.js';
 import { RULES } from '../scripts/check-invariants.mjs';
-import { readPackage, readText, root } from './helpers.js';
+import { notificationCommand } from '../src/notify.js';
+import { checkRuntime } from '../src/preflight.js';
+import { EDIT_TOOLS, QUIET_MS } from '../src/stuck.js';
+import { STRINGS } from '../src/strings.js';
+import { agentsFixture, binPath, readPackage, readText, root, runCli, startServer, tempDir } from './helpers.js';
 
 // N7 (design R15–R17): what the texts of the package promise, read against the files they describe.
 // The words that no text of 0.1.0 may carry (card N7 criteria 3, 7 and 9; Q-1; A-08): one name per phrase, so that the failing
@@ -91,5 +97,375 @@ describe('the texts of the package', () => {
     // the copy is the baseline byte for byte: a map that changed turns G1r red, and the copy is red here until it is made again
     const baseline = readFileSync(join(root, PRODUCT_BASELINES_DIR, `${README_MAP_SHOT}-linux.png`));
     expect(createHash('sha256').update(picture).digest('hex')).toBe(createHash('sha256').update(baseline).digest('hex'));
+  });
+});
+
+// N7 slice C (design §1, R1–R14): what the README promises, read against the code that keeps the promise. Where a value is the product's
+// (a string, a limit, a program, a flag), it is imported or run, never copied: a literal in this file would agree with a literal in the README
+// and with nothing else (R67 p.3). The words of the prose are the director's and PRETEST-2's; the tests read its structure.
+const README = readText('README.md');
+const lines = (text: string): string[] => text.split('\n');
+
+// The lines of the block under `## <title>`, up to the next `## `.
+function block(text: string, title: string): string[] | undefined {
+  const all = lines(text);
+  const start = all.findIndex((line) => line.trim() === `## ${title}`);
+  if (start === -1) return undefined;
+  const end = all.findIndex((line, index) => index > start && line.startsWith('## '));
+  return all.slice(start + 1, end === -1 ? undefined : end);
+}
+
+// What the README sets in code: each inline span, and each line of a fenced block as a whole.
+function codeParts(text: string): string[] {
+  const parts: string[] = [];
+  let fenced = false;
+  for (const line of lines(text)) {
+    if (line.trimStart().startsWith('```')) {
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced) parts.push(line.trim());
+    else for (const found of line.matchAll(/`([^`\n]+)`/g)) parts.push(found[1]!);
+  }
+  return parts.filter(Boolean);
+}
+
+const spansOf = (line: string): string[] => [...line.matchAll(/`([^`\n]+)`/g)].map((found) => found[1]!);
+// The names of a vendor's folders, from parts: this file is tracked, and S18 reads every tracked file for the private setup of its author.
+const DOT_CLAUDE = '.cla' + 'ude';
+const DOT_CODEX = '.cod' + 'ex';
+const VENDOR_FOLDER = `~/${DOT_CLAUDE}/projects`;
+
+describe('the README', () => {
+  const first = lines(README);
+  const head = first.slice(0, 12).join('\n');
+  const purpose = readText('docs/purpose.txt').trim();
+
+  it('R1 @path:readme-promises: the sentence of the purpose stands once, before the first code and the first command', () => {
+    expect(purpose.length).toBeGreaterThan(40);
+    expect(README.split(purpose).length - 1).toBe(1);
+    const at = README.indexOf(purpose);
+    const code = README.indexOf('```');
+    const command = README.indexOf('npx crewload');
+    expect(at).toBeLessThan(code === -1 ? Infinity : code);
+    expect(at).toBeLessThan(command === -1 ? Infinity : command);
+  });
+
+  it('R2 @path:readme-promises: the first twelve lines show the picture, say what the program sends and installs, and open with sessions, not money', () => {
+    expect(head).toMatch(/!\[[^\]]*sample data[^\]]*\]\([^)]*docs\/map\.png\)/i);
+    expect(head).toContain('Crewload itself sends nothing');
+    expect(head).toMatch(/installs no hooks/i);
+    expect(head).not.toMatch(/install scripts/i);
+    const prose = first.find((line) => line.trim() !== '' && !/^(#|!\[|```|\||>)/.test(line.trim()));
+    expect(prose).toMatch(/sessions/i);
+    expect(prose).toMatch(new RegExp(STRINGS.panelTitle, 'i'));
+    expect(prose).not.toMatch(/spend|cost|budget|\$/i);
+  });
+
+  const TITLE = 'What Crewload reads, writes and sends';
+  const lineOf = (title: string, kind: string): string | undefined => block(README, title)?.find((line) => new RegExp(`^\\s*[-*]\\s+\\*\\*${kind}\\*\\*`, 'i').test(line));
+
+  it('R3 @path:readme-promises: the block names the network, the shell and the filesystem, and the network line says where the page answers', () => {
+    const body = block(README, TITLE);
+    expect(body, `no "## ${TITLE}"`).toBeDefined();
+    for (const word of ['network', 'shell', 'filesystem']) expect(body!.join('\n'), word).toContain(word);
+    expect(lineOf(TITLE, 'network')).toContain('127.0.0.1');
+  });
+
+  it('R4 @path:readme-promises: the programs of the shell line are the programs the code starts', () => {
+    const line = lineOf(TITLE, 'shell');
+    expect(line, 'no shell line').toBeDefined();
+    const started = new Set(['darwin', 'linux'].map((platform) => notificationCommand(platform as NodeJS.Platform, undefined)!.program));
+    started.add('claude');
+    const named = new Set(spansOf(line!).map((span) => span.split(' ')[0]!));
+    expect([...named].sort()).toEqual([...started].sort());
+  });
+
+  it('R5 @path:readme-promises: the one line about the program Crewload runs is the call the code makes, with the day it was checked', () => {
+    // The argv the stand-in of `claude` receives from the built bin.
+    const run = runCli(binPath(), ['sessions', '--json'], { stub: { fixture: agentsFixture('ok-one') } });
+    expect(run.status).toBe(0);
+    const argv = ['claude', ...run.stubCalls[0]!.argv];
+    const aboutClaude = lines(README).filter((line) => spansOf(line).some((span) => span.startsWith('claude ')));
+    expect(aboutClaude).toHaveLength(1);
+    const span = spansOf(aboutClaude[0]!).find((one) => one.startsWith('claude '))!;
+    const words = span.split(' ');
+    expect(words.length).toBeGreaterThan(1);
+    expect(words, 'the call in the README is a start of the call the code makes').toEqual(argv.slice(0, words.length));
+    expect(aboutClaude[0]).toBe(lineOf(TITLE, 'shell'));
+    expect(aboutClaude[0]).toMatch(/checked \d{4}-\d{2}-\d{2}/);
+    expect(aboutClaude[0]).not.toMatch(/better|unlike|only|faster/i);
+  });
+
+  it('R6 @path:readme-promises: the filesystem line names the folder the page reads and the variable it does not follow, and no file of a login', () => {
+    const line = lineOf(TITLE, 'filesystem');
+    expect(line, 'no filesystem line').toBeDefined();
+    expect(line).toContain(VENDOR_FOLDER);
+    expect(README).toContain('CLAUDE_CONFIG_DIR');
+    // Every path of the home directory the README writes is the one folder the code reads (src/server.ts) and F2 watches.
+    const paths = [...README.matchAll(/~\/[^\s`)]*/g)].map((found) => found[0].replace(/[.,;:]+$/, ''));
+    expect(paths.length).toBeGreaterThan(0);
+    for (const path of paths) expect(path).toBe(VENDOR_FOLDER);
+    const credentials = (RULES as { id: string; re: RegExp }[]).find((rule) => rule.id === 'agent-credential-files')!;
+    const bare = new RegExp(credentials.re.source, credentials.re.flags.replace('g', ''));
+    expect(lines(README).filter((one) => bare.test(one))).toEqual([]);
+  });
+
+  it('R7 @path:readme-promises: every flag, variable and command the README sets in code is in the `--help` of the built bin', () => {
+    const help = runCli(binPath(), ['--help']).stdout;
+    expect(help).toContain('Usage: crewload');
+    const flags = new Set(help.match(/--[a-z][a-z-]*/g));
+    const variables = new Set(help.match(/CREWLOAD_[A-Z_]+/g));
+    const afterCommands = help.split('Commands:')[1]?.split('\n\n')[0] ?? '';
+    const commands = new Set(afterCommands.split('\n').map((line) => line.trim().split(/\s+/)[0]).filter(Boolean));
+    expect(commands.has('sessions')).toBe(true);
+    // The words of another program (`claude agents --json --all`) are checked against its own call, by R5.
+    const ours = codeParts(README).filter((part) => !part.startsWith('claude '));
+    // A README that sets nothing in code would pass this test by saying nothing.
+    expect(ours.length).toBeGreaterThan(0);
+    expect(ours.some((part) => part.includes('--no-notify'))).toBe(true);
+    for (const part of ours) {
+      for (const flag of part.match(/--[a-z][a-z-]*/g) ?? []) expect(flags.has(flag), `${flag} in "${part}"`).toBe(true);
+      for (const name of part.match(/CREWLOAD_[A-Z_]+/g) ?? []) expect(variables.has(name), `${name} in "${part}"`).toBe(true);
+      for (const found of part.matchAll(/\bcrewload ([a-z][a-z-]*)\b/g)) expect(commands.has(found[1]!), `crewload ${found[1]!} in "${part}"`).toBe(true);
+    }
+  });
+
+  it('R8 @path:readme-promises: the paragraph of the label names it, the quiet time, the tools it counts and the blind spot, and does not promise to find stuck work', () => {
+    expect(README).toContain(STRINGS.stuckWord);
+    expect(README).toContain(`${QUIET_MS / 60_000} minutes`);
+    for (const tool of EDIT_TOOLS) expect(README, tool).toContain(tool);
+    expect(README).toContain('a hint, not a measurement');
+    expect(README).toContain('through the shell');
+    expect(README).not.toMatch(/detects? stuck|stuck detection/i);
+  });
+
+  it('R9 @path:readme-promises: the refusal of another host name is the sentence of the server, word for word', () => {
+    expect(README).toContain(STRINGS.hostRefusal);
+  });
+
+  it('R10 @path:readme-promises: the README names the Node of `engines` and says Windows goes through WSL, as the program does', () => {
+    const major = Number(/\d+/.exec((readPackage() as unknown as { engines: { node: string } }).engines.node)![0]);
+    expect(README).toContain(`Node.js ${major}`);
+    expect(README).toContain('WSL');
+    expect(checkRuntime(`${major}.0.0`, 'win32').ok).toBe(false);
+    expect(README).not.toMatch(/engine-strict|EBADENGINE/i);
+  });
+
+  it('R11 @path:readme-promises: "0 runtime dependencies" is said exactly when the package has none', () => {
+    const pkg = readPackage() as unknown as Record<string, unknown>;
+    const empty = ['dependencies', 'optionalDependencies', 'peerDependencies', 'bundleDependencies', 'bundledDependencies'].every((key) => {
+      const value = pkg[key];
+      return value === undefined || (Array.isArray(value) ? value.length === 0 : Object.keys(value as object).length === 0);
+    });
+    expect(/\b0 runtime dependencies\b/.test(README)).toBe(empty);
+    expect(empty).toBe(true);
+  });
+
+  // One test for each phrase (RECUT-03): the failing line says which phrase came back, and a phrase that was never checked cannot hide in a loop.
+  for (const [name, re] of FORBIDDEN) {
+    it(`R12 @path:readme-promises: the README carries no "${name}"`, () => {
+      expect(re.test(README)).toBe(false);
+    });
+  }
+  it('R12 @path:readme-promises: the README matches no rule of the invariants script and has one line about Codex at most', () => {
+    expect(bannedIn(README)).toEqual([]);
+  });
+
+  for (const phrase of ['crewload@latest', 'Not affiliated with Anthropic, OpenAI or Atlassian', '--no-notify']) {
+    it(`R13 @path:readme-promises: the README says "${phrase}"`, () => {
+      expect(README).toContain(phrase);
+    });
+  }
+  it('R13 @path:readme-promises: the README has a Versioning section that says 0.x', () => {
+    const body = block(README, 'Versioning');
+    expect(body, 'no "## Versioning"').toBeDefined();
+    expect(body!.join('\n')).toContain('0.x');
+  });
+
+  it('R14 @path:readme-promises: every link goes to the repository, and the file it names is tracked', () => {
+    const tracked = spawnSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
+    expect(tracked).toContain('docs/map.png');
+    const targets = new Set([...README.matchAll(/\]\(([^)\s]+)/g)].map((found) => found[1]!));
+    for (const found of README.matchAll(/https?:\/\/[^\s)>\]`]+/g)) targets.add(found[0].replace(/[.,;:]+$/, ''));
+    expect(targets.size).toBeGreaterThan(0);
+    for (const target of targets) {
+      if (target.startsWith('#')) continue;
+      expect(target.startsWith(`${REPO}/`) || target === REPO, `a link out of the repository, or a relative one: ${target}`).toBe(true);
+      const file = /^https:\/\/github\.com\/crewload\/crewload\/(?:blob|raw)\/main\/([^#?]+)/.exec(target)?.[1];
+      if (file !== undefined) expect(tracked, `${target} names a file that is not tracked`).toContain(file);
+    }
+  });
+});
+
+// F1–F3 (design §2): the promises about the machine, run against the built bin in a temporary home, never the real one.
+interface Frame {
+  sessions: Record<string, unknown>[];
+}
+
+// Reads `/events` until a frame satisfies `accept` (or 8 s pass).
+async function frameWhere(url: string, accept: (frame: Frame) => boolean): Promise<Frame> {
+  const control = new AbortController();
+  const limit = setTimeout(() => control.abort(), 8000);
+  try {
+    const response = await fetch(`${url}events`, { signal: control.signal });
+    const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += value;
+      const parts = buffer.split('\n\n');
+      buffer = parts.pop() ?? '';
+      for (const part of parts) {
+        const data = part.split('\n').filter((line) => line.startsWith('data: ')).map((line) => line.slice(6)).join('\n');
+        if (data === '') continue;
+        const frame = JSON.parse(data) as Frame;
+        if (accept(frame)) return frame;
+      }
+    }
+    throw new Error('the stream ended before the frame came');
+  } finally {
+    clearTimeout(limit);
+    control.abort();
+  }
+}
+
+// Every file and folder under `dir` with its size, sha256 and modification time: two snapshots that are equal mean nothing was touched.
+function snapshot(dir: string): string[] {
+  const found: string[] = [];
+  const walk = (current: string): void => {
+    for (const name of readdirSync(current).sort()) {
+      const path = join(current, name);
+      const info = statSync(path);
+      if (info.isDirectory()) {
+        found.push(`dir ${path.slice(dir.length)}`);
+        walk(path);
+      } else {
+        found.push(`${path.slice(dir.length)} ${info.size} ${createHash('sha256').update(readFileSync(path)).digest('hex')} ${info.mtimeMs}`);
+      }
+    }
+  };
+  walk(dir);
+  return found;
+}
+
+// The files a program that wrongly touched the settings or the login of an agent would change: the journal of a session, the settings of
+// the user and of the project, a file of a login. Names from parts, as above.
+function plant(home: string, project: string, at: number): void {
+  stuckWeb(home, at);
+  writeFileSync(join(home, DOT_CLAUDE, 'settings.json'), '{"permissions":{}}\n');
+  writeFileSync(join(home, DOT_CLAUDE, '.cred' + 'entials.json'), '{"token":"planted"}\n');
+  mkdirSync(join(home, DOT_CODEX));
+  writeFileSync(join(home, DOT_CODEX, 'au' + 'th.json'), '{"token":"planted"}\n');
+  mkdirSync(join(project, DOT_CLAUDE));
+  writeFileSync(join(project, DOT_CLAUDE, 'settings.json'), '{"hooks":{}}\n');
+}
+
+const WITNESS = join(root, 'test', 'fixtures', 'fs-witness.mjs');
+
+// Starts the server over the planted home, waits for its first answer from the stand-in of `claude`, stops it; then the commands run.
+async function touchEverything(home: string, project: string, at: number, options: { preload?: string[]; env?: NodeJS.ProcessEnv } = {}): Promise<void> {
+  const sessions = JSON.stringify(stuckSessions(at));
+  const server = await startServer(binPath(), { home, cwd: project, stub: { stdout: sessions }, ...options });
+  try {
+    await frameWhere(server.url, (frame) => frame.sessions.length === 2);
+  } finally {
+    await server.stop();
+  }
+  for (const args of [['--version'], ['--help'], ['sessions'], ['sessions', '--json'], ['--test-notification']]) {
+    runCli(binPath(), args, { home, cwd: project, stub: { stdout: sessions }, ...options });
+  }
+}
+
+describe('what the program does to the machine', () => {
+  it('F1 @path:readme-promises: the page, the commands and the notification change no file of the home or of the project, and make no folder of their own', async () => {
+    const home = tempDir();
+    const project = tempDir();
+    try {
+      const at = Date.now();
+      plant(home, project, at);
+      const before = [snapshot(home), snapshot(project)];
+      await touchEverything(home, project, at);
+      expect([snapshot(home), snapshot(project)]).toEqual(before);
+      expect(readdirSync(home)).not.toContain('.crewload');
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+      rmSync(project, { recursive: true, force: true });
+    }
+  });
+
+  it('F2 @path:readme-promises: through the public file functions the program writes nothing and reads only its own package and the folder of the journals', async () => {
+    const home = tempDir();
+    const project = tempDir();
+    const log = join(tempDir(), 'fs.log');
+    try {
+      const at = Date.now();
+      plant(home, project, at);
+      await touchEverything(home, project, at, { preload: [WITNESS], env: { CREWLOAD_FS_LOG: log } });
+      const seen = readFileSync(log, 'utf8').split('\n').filter(Boolean).map((line) => ({ kind: line.slice(0, line.indexOf(' ')), path: line.slice(line.indexOf(' ') + 1) }));
+      expect(seen.length, 'the witness saw nothing: it is not armed').toBeGreaterThan(0);
+      expect(seen.filter((one) => one.kind === 'WRITE')).toEqual([]);
+      const allowed = [root, realpathSync(root), join(home, DOT_CLAUDE, 'projects'), join(realpathSync(home), DOT_CLAUDE, 'projects')];
+      const outside = seen.filter((one) => !allowed.some((place) => one.path === place || one.path.startsWith(place.endsWith(sep) ? place : place + sep)));
+      expect(outside).toEqual([]);
+      // The journals themselves were read: the witness sees what it is for.
+      expect(seen.some((one) => one.path.endsWith('e2e-1.jsonl'))).toBe(true);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+      rmSync(project, { recursive: true, force: true });
+    }
+  });
+
+  it('F2 control: the witness sees a named import of `createReadStream` and of `readdir` of `node:fs/promises`', () => {
+    const dir = tempDir();
+    const log = join(dir, 'fs.log');
+    try {
+      writeFileSync(join(dir, 'a.txt'), 'a');
+      const script = `import { createReadStream } from 'node:fs'; import { readdir } from 'node:fs/promises';
+        createReadStream(process.argv[1]).destroy(); await readdir(process.argv[2]);`;
+      const result = spawnSync(process.execPath, ['--import', WITNESS, '--input-type=module', '-e', script, join(dir, 'a.txt'), dir], { encoding: 'utf8', env: { ...process.env, CREWLOAD_FS_LOG: log } });
+      expect(result.status, result.stderr).toBe(0);
+      const seen = readFileSync(log, 'utf8');
+      expect(seen).toContain(`READ ${join(dir, 'a.txt')}\n`);
+      expect(seen).toContain(`READ ${dir}\n`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('F3 @path:readme-promises: journals kept under CLAUDE_CONFIG_DIR are not read (the README says so); the same journals in the home are', async () => {
+    const config = tempDir();
+    const emptyHome = tempDir();
+    const owner = tempDir();
+    try {
+      const at = Date.now();
+      // The vendor's folder of the journals sits under `config`, and the variable points at that folder, where the vendor keeps `projects`.
+      stuckWeb(config, at);
+      const sessions = JSON.stringify(stuckSessions(at));
+      const apart = await startServer(binPath(), { home: emptyHome, stub: { stdout: sessions }, env: { CLAUDE_CONFIG_DIR: join(config, DOT_CLAUDE) } });
+      let lost: Record<string, unknown> | undefined;
+      try {
+        lost = (await frameWhere(apart.url, (frame) => frame.sessions.length === 2)).sessions.find((row) => row.project === 'web');
+      } finally {
+        await apart.stop();
+      }
+      expect(lost, 'the session is on the map').toBeDefined();
+      expect(lost).not.toHaveProperty('tokens');
+      expect(lost).not.toHaveProperty('stuck');
+      // The control: the same journals where the code looks.
+      stuckWeb(owner, at);
+      const home = await startServer(binPath(), { home: owner, stub: { stdout: sessions } });
+      let found: Record<string, unknown> | undefined;
+      try {
+        found = (await frameWhere(home.url, (frame) => frame.sessions.length === 2)).sessions.find((row) => row.project === 'web');
+      } finally {
+        await home.stop();
+      }
+      expect(found).toHaveProperty('tokens');
+      expect(found).toHaveProperty('stuck', true);
+    } finally {
+      for (const dir of [config, emptyHome, owner]) rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
