@@ -2,7 +2,7 @@
 // Product invariants guard (rules 1-5 of the product). Fails when the public surface of the repository
 // names something the product must never offer: a ranking of people, voting on estimates,
 // a person-level field, a code-access scope.
-// Scope: src/, README.md, test/fixtures/, package.json, SECURITY.md, .github/ISSUE_TEMPLATE/ and the module of the
+// Scope: src/, README.md, CHANGELOG.md, test/fixtures/, package.json, SECURITY.md, .github/ISSUE_TEMPLATE/ and the module of the
 // map (packages/map/src, fixtures, harness): of `packages/` only text of a known kind is read, built pages of the
 // stand (packages/map/harness/out) and binary files (fonts) are not source.
 // CLAUDE.md is not scanned: it names the forbidden words to forbid them.
@@ -59,7 +59,7 @@ export const SCOPE = {
     'packages/map/fixtures',
     'packages/map/harness',
   ],
-  files: ['README.md', 'package.json', 'SECURITY.md'],
+  files: ['README.md', 'package.json', 'SECURITY.md', 'CHANGELOG.md'],
   // Not source: pages the stands build, the built screen kit and its tests.
   skip: ['packages/map/harness/out', 'packages/kit/harness/out', 'packages/kit/dist', 'packages/kit/test'],
   // Under `packages/` only these kinds are read (a font or an unknown file is not text of the product).

@@ -155,6 +155,8 @@ describe('manifest (S17)', () => {
       'package-lock.json',
       'LICENSE',
       'SECURITY.md',
+      // N7: the history of the releases, the same text for GitHub and for a reader of the repository.
+      'CHANGELOG.md',
     ]) {
       expect(files, must).toContain(must);
     }

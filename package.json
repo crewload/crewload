@@ -1,6 +1,16 @@
 {
   "name": "crewload",
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "Local page of your Claude Code agents: who is waiting for you. No account, no telemetry.",
+  "keywords": [
+    "claude code agents",
+    "agent radar"
+  ],
+  "homepage": "https://github.com/crewload/crewload#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/crewload/crewload.git"
+  },
   "private": true,
   "license": "MIT",
   "bugs": {

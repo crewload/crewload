@@ -50,6 +50,8 @@ describe('check:invariants (S11)', () => {
     ['test/fixtures', 'test/fixtures/planted.json'],
     ['package.json', 'package.json'],
     ['SECURITY', 'SECURITY.md'],
+    // N7: the history of the releases is public surface too.
+    ['CHANGELOG', 'CHANGELOG.md'],
     ['issue template', '.github/ISSUE_TEMPLATE/planted.yml'],
     // N4 (S4i): the module of the map is public surface too.
     ['packages/map/src', 'packages/map/src/planted.ts'],
@@ -381,7 +383,7 @@ describe('check:pack (S12)', () => {
     expect(traces()).toEqual([]);
     // positive control: a real pack of the same copy leaves all three
     expect(run('npm', ['pack'], dir, home).status).toBe(0);
-    expect(traces()).toEqual(['crewload-0.0.0.tgz', 'ran-postpack', 'ran-prepack']);
+    expect(traces()).toEqual([`crewload-${readPackage().version}.tgz`, 'ran-postpack', 'ran-prepack']);
   });
   it('says what npm printed when it cannot read the pack', () => {
     const dir = packTree((pkg) => {

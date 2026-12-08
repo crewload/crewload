@@ -2,7 +2,7 @@
 +++ b/scripts/check-invariants.mjs
 @@ -48,7 +48,7 @@
    ],
-   files: ['README.md', 'package.json', 'SECURITY.md'],
+   files: ['README.md', 'package.json', 'SECURITY.md', 'CHANGELOG.md'],
    // Not source: pages the stands build, the built screen kit and its tests.
 -  skip: ['packages/map/harness/out', 'packages/kit/harness/out', 'packages/kit/dist', 'packages/kit/test'],
 +  skip: ['packages/map/harness/out', 'packages/kit/dist', 'packages/kit/test'],

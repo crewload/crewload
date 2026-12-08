@@ -1342,5 +1342,41 @@
       "e2e/journals.ts",
       "src/watch.ts"
     ]
+  },
+  {
+    "id": "readme-promises",
+    "path": "A reader of the README, the CHANGELOG, SECURITY.md or the page of the package on npm finds only promises the program keeps: what it reads, writes and sends, the flags, the Node and the system it needs, the label, the links that lead to the repository",
+    "input": "data",
+    "state": "none",
+    "tag": "@path:readme-promises",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "README.md",
+      "CHANGELOG.md",
+      "SECURITY.md",
+      "package.json",
+      "package-lock.json",
+      "src/strings.ts",
+      "src/stuck.ts",
+      "src/preflight.ts",
+      "scripts/check-invariants.mjs"
+    ]
+  },
+  {
+    "id": "pack-install",
+    "path": "A stranger installs the tarball of the package into an empty directory offline with its scripts, runs the installed bin: it prints the version and serves the page on 127.0.0.1",
+    "input": "cli",
+    "state": "claude-ok",
+    "tag": "@path:pack-install",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "package.json",
+      "scripts/check-pack.mjs",
+      "src/bin.ts",
+      "src/cli.ts",
+      "src/server.ts"
+    ]
   }
 ]
