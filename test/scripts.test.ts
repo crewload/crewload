@@ -64,7 +64,8 @@ describe('check:invariants (S11)', () => {
     ['packages/kit/fonts/fonts.css', 'packages/kit/fonts/fonts.css'],
     ['packages/kit/package.json', 'packages/kit/package.json'],
   ];
-  for (const rule of RULES) {
+  // A rule with its own `scope` (a list of path prefixes) is pinned by C3 below, with the places written out by hand.
+  for (const rule of RULES.filter((rule) => (rule as { scope?: string[] }).scope === undefined)) {
     for (const [place, path] of places) {
       it(`finds "${rule.id}" in ${place}`, () => {
         const dir = tree({ ...clean, [path]: `line one\nsay ${rule.example} here\n` });
@@ -118,6 +119,8 @@ describe('check:invariants (S11)', () => {
   // S42 (finding C0-05): the forms the first edition of the regular expressions missed, per rule, written here from
   // the list of the product rules (not taken from `rule.example`). Every positive form sits on its own line of
   // src/planted.ts; the prose forms that must stay allowed are planted in a second tree.
+  // Built from pieces: a tracked file must not hold the folder of a private setup whole (test/repo.test.ts, S18).
+  const CLAUDE_DIR = '.cla' + 'ude';
   const FORMS: Record<string, string[]> = {
     'ranking-of-people': [
       'leaderboard', 'leader board', 'leader_board', 'leader-boards', 'top performers', 'top 10 developers',
@@ -131,6 +134,13 @@ describe('check:invariants (S11)', () => {
       'emailAddress', 'avatarUrls',
     ],
     'code-access-scope': ['read:repo', 'write:jira', 'manage:jira', 'contents:read', 'READ:REPO'],
+    // C1 (N7a, FB-97): where the credentials of an agent live: the file by its name wherever the path is built, the word
+    // "credentials" only on a line that names .claude or .codex (either order); case does not matter (APFS).
+    'agent-credential-files': [
+      `read ~/${CLAUDE_DIR}/.credentials.json`, "join(configDir, '.credentials.json')", "join(codexHome, 'auth.json')",
+      '~/.codex/auth.json', `cat ~/${CLAUDE_DIR.replace('c', 'C')}/.Credentials.json`, 'the .claude credentials', 'the credentials of .codex',
+      '$CLAUDE_CONFIG_DIR/.credentials.json', '"auth.json"',
+    ],
   };
   const PROSE = ['user email', 'userland', 'owner', 'top-level', 'leaders of the pack', 'ranking', 'devote', 'revealed'];
 
@@ -155,6 +165,41 @@ describe('check:invariants (S11)', () => {
     const result = node('check-invariants.mjs', tree({ ...clean, 'src/planted.ts': `${PROSE.map((text) => `say ${text} here`).join('\n')}\n` }));
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
+  });
+
+  // C2 (N7a): what must stay allowed next to the credentials rule: the four lines of the real tree that name .claude or
+  // code.claude.com, and the near misses of the file names (a rule as wide as `credentials|auth` fails on these).
+  const CREDENTIAL_PROSE = [
+    "join(homedir(), '.claude', 'projects')", '~/.claude/projects', 'code.claude.com/docs/en/tools-reference',
+    'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', 'no account and no credentials are needed', 'oauth.json',
+    "join(homedir(), '.codex', 'sessions')", 'author.json',
+  ];
+  it('C2 prose and names that are not the credentials of an agent pass', () => {
+    const files = { ...clean, 'src/planted.ts': `${CREDENTIAL_PROSE.map((text) => `say ${text} here`).join('\n')}\n` };
+    const result = node('check-invariants.mjs', tree(files));
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
+  // C3 (N7a, R-7): the credentials rule reads the code that ends up in the package (src/, the two modules) and not the words
+  // about it: the README of the product may promise "we never read .credentials.json" (card N7).
+  it('C3 the credentials rule reads src/ and the sources of the two modules', () => {
+    for (const path of ['src/planted.ts', 'packages/kit/src/planted.ts', 'packages/map/src/planted.ts']) {
+      const result = node('check-invariants.mjs', tree({ ...clean, [path]: 'line one\nsay .credentials.json here\n' }));
+      expect(result.status, path).toBe(1);
+      expect(result.stderr, path).toContain(`${path}:2:`);
+    }
+  });
+  it('C3 the credentials rule does not read the words about it', () => {
+    const outside = [
+      'README.md', 'SECURITY.md', 'package.json', 'test/fixtures/planted.json', '.github/ISSUE_TEMPLATE/planted.yml',
+      'packages/map/fixtures/planted.json', 'packages/kit/styles/planted.css',
+    ];
+    for (const path of outside) {
+      const result = node('check-invariants.mjs', tree({ ...clean, [path]: 'line one\nsay .credentials.json here\n' }));
+      expect(result.stderr, path).toBe('');
+      expect(result.status, path).toBe(0);
+    }
   });
 
   it('exits 2 when src/ is missing', () => {

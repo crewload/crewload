@@ -11,7 +11,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-// Case-insensitive. `example` is a violation of the rule; the tests plant it in every place of the scope.
+// Case-insensitive. `example` is a violation of the rule; the tests plant it in every place of the scope. A rule with
+// `scope` (path prefixes) is read only there; the tests of such a rule name its places by hand.
 export const RULES = [
   {
     id: 'ranking-of-people',
@@ -32,6 +33,17 @@ export const RULES = [
     id: 'code-access-scope',
     re: /read:repo|write:jira|manage:jira|contents:read/i,
     example: 'read:repo',
+  },
+  // Product rule 6 (FB-97): the product never reads the credentials of an agent. The file by its name (`.credentials.json`,
+  // `auth.json`) anywhere in the code, since the path is often built in two parts (`join(codexHome, 'auth.json')`); the word
+  // "credentials" only on a line that names `.claude` or `.codex`, in either order. A rule of text: it does not see a path put
+  // together at run time, nor the macOS keychain, nor an environment variable. `scope` limits it to the code of the package
+  // (the README of the product may promise that these files are never read).
+  {
+    id: 'agent-credential-files',
+    re: /\.credentials\.json|\bauth\.json\b|\.(claude|codex)\b.*\bcredentials?\b|\bcredentials?\b.*\.(claude|codex)\b/i,
+    example: '.credentials.json',
+    scope: ['src/', 'packages/kit/src/', 'packages/map/src/'],
   },
 ];
 
@@ -72,12 +84,14 @@ export function scan(root) {
   for (const file of SCOPE.files) if (existsSync(join(root, file))) files.push(join(root, file));
   const findings = [];
   for (const file of files) {
+    const rel = relative(root, file).split(sep).join('/');
+    const rules = RULES.filter((rule) => rule.scope === undefined || rule.scope.some((prefix) => rel.startsWith(prefix)));
     readFileSync(file, 'utf8')
       .split('\n')
       .forEach((line, index) => {
-        for (const rule of RULES) {
+        for (const rule of rules) {
           const match = rule.re.exec(line);
-          if (match) findings.push({ file: relative(root, file), line: index + 1, rule: rule.id, text: match[0] });
+          if (match) findings.push({ file: rel, line: index + 1, rule: rule.id, text: match[0] });
         }
       });
   }
