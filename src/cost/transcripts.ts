@@ -1,6 +1,6 @@
 // The tokens of one Claude Code session, read from its own transcripts: `<project>/<sessionId>.jsonl` and the files of its
-// subagents `<project>/<sessionId>/subagents/*.jsonl`. Of a line only four counters, the time and the two ids of the answer
-// are read; no text, no model, no price. Claude Code writes one answer as several lines (one per block) and copies it into
+// subagents `<project>/<sessionId>/subagents/*.jsonl`. Of a line only four counters, the time, the two ids of the answer and
+// the names of its file edits (card N6a) are read; no text, no input of a tool, no model, no price. Claude Code writes one answer as several lines (one per block) and copies it into
 // the transcript of a subagent, so an answer is counted once per session, keyed by (message.id, requestId).
 import { createReadStream, type Dirent } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
@@ -14,10 +14,19 @@ export interface Tokens {
   cacheCreation: number;
 }
 
-interface Answer {
+export interface Answer {
   tokens: Tokens;
   time: number | undefined; // the earliest readable time of its lines, milliseconds since the epoch
 }
+
+// What one reading of the transcripts of a session gives (card N6a): its answers and the time of its last file edit.
+export interface Journal {
+  answers: Answer[];
+  lastEdit?: number;
+}
+
+// The tools of Claude Code that edit a file: the ones the rule `Edit(...)` covers (code.claude.com/docs/en/tools-reference, decision Q-1 p.7).
+export const EDIT_TOOLS: ReadonlySet<string> = new Set(['Edit', 'Write', 'NotebookEdit']);
 
 const FIELDS = [
   ['input', 'input_tokens'],
@@ -83,7 +92,7 @@ function timeOf(value: unknown): number | undefined {
   return Number.isFinite(time) ? time : undefined;
 }
 
-const total = (t: Tokens): number => t.input + t.output + t.cacheRead + t.cacheCreation;
+export const total = (t: Tokens): number => t.input + t.output + t.cacheRead + t.cacheCreation;
 
 // The bigger sum of the four wins; on a tie the bigger counters in their order, so the order of reading does not matter.
 function bigger(a: Tokens, b: Tokens): boolean {
@@ -92,10 +101,21 @@ function bigger(a: Tokens, b: Tokens): boolean {
   return false;
 }
 
-async function answersOf(projectsRoot: string, sessionId: string): Promise<Answer[]> {
+// An edit is a top-level `tool_use` block of an assistant line whose name is exactly one of EDIT_TOOLS; its input is not read.
+function hasEdit(line: Record<string, unknown>, message: Record<string, unknown>): boolean {
+  return line.type === 'assistant' && Array.isArray(message.content) && message.content.some((b) => isObject(b) && b.type === 'tool_use' && typeof b.name === 'string' && EDIT_TOOLS.has(b.name));
+}
+
+// One pass over the files of a session; undefined when it has none (no journal is not zero tokens, N5A-08).
+export async function readJournal(projectsRoot: string, sessionId: string): Promise<Journal | undefined> {
+  const files = await sessionFiles(projectsRoot, sessionId);
+  if (files.length === 0) return undefined;
   const keyed = new Map<string, Answer>();
   const unkeyed: Answer[] = [];
-  for (const file of await sessionFiles(projectsRoot, sessionId)) {
+  // The time of an edit is the time of its answer (the rule of N5a); a line of an edit without counters falls back to its own time.
+  const edits = new Map<string, number | undefined>();
+  const unkeyedEdits: number[] = [];
+  for (const file of files) {
     const stream = createReadStream(file, { encoding: 'utf8' });
     try {
       for await (const raw of createInterface({ input: stream, crlfDelay: Infinity })) {
@@ -105,17 +125,27 @@ async function answersOf(projectsRoot: string, sessionId: string): Promise<Answe
         } catch {
           continue; // a broken line, or the last line while Claude Code is still writing it
         }
-        if (!isObject(line) || !isObject(line.message) || !isObject(line.message.usage)) continue;
-        const tokens = countersOf(line.message.usage);
-        if (tokens === undefined) continue;
-        const answer: Answer = { tokens, time: timeOf(line.timestamp) };
+        if (!isObject(line) || !isObject(line.message)) continue;
+        const time = timeOf(line.timestamp);
         const id = line.message.id;
         const request = line.requestId;
-        if (typeof id !== 'string' || typeof request !== 'string') {
+        const key = typeof id === 'string' && typeof request === 'string' ? JSON.stringify([id, request]) : undefined;
+        if (hasEdit(line, line.message)) {
+          if (key === undefined) {
+            if (time !== undefined) unkeyedEdits.push(time);
+          } else {
+            const before = edits.get(key);
+            edits.set(key, time === undefined ? before : before === undefined ? time : Math.min(before, time));
+          }
+        }
+        if (!isObject(line.message.usage)) continue;
+        const tokens = countersOf(line.message.usage);
+        if (tokens === undefined) continue;
+        const answer: Answer = { tokens, time };
+        if (key === undefined) {
           unkeyed.push(answer);
           continue;
         }
-        const key = JSON.stringify([id, request]);
         const seen = keyed.get(key);
         if (seen === undefined) {
           keyed.set(key, answer);
@@ -130,10 +160,22 @@ async function answersOf(projectsRoot: string, sessionId: string): Promise<Answe
       stream.destroy();
     }
   }
-  return [...keyed.values(), ...unkeyed];
+  let lastEdit: number | undefined;
+  const later = (time: number | undefined) => {
+    if (time !== undefined && (lastEdit === undefined || time > lastEdit)) lastEdit = time;
+  };
+  unkeyedEdits.forEach(later);
+  for (const [key, own] of edits) later(keyed.get(key)?.time ?? own);
+  const journal: Journal = { answers: [...keyed.values(), ...unkeyed] };
+  if (lastEdit !== undefined) journal.lastEdit = lastEdit;
+  return journal;
 }
 
-function sum(answers: Answer[]): Tokens {
+async function answersOf(projectsRoot: string, sessionId: string): Promise<Answer[]> {
+  return (await readJournal(projectsRoot, sessionId))?.answers ?? [];
+}
+
+export function sum(answers: readonly Answer[]): Tokens {
   const tokens = zero();
   for (const answer of answers) for (const [name] of FIELDS) tokens[name] += answer.tokens[name];
   return tokens;
