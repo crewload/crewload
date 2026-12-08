@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto';
 import type { Session, SessionState, WaitReason } from './model.js';
 import { isSyntheticId, type SourceReason, type SourceResult } from './sources/claude.js';
+import { labelOf, tokensOf, type Journal, type Tokens } from './stuck.js';
 
 // The memory of the polls of the page (card N3, slice b). `step` is a pure function: (memory, the answer of the source, the clock)
 // gives the new memory, the snapshot for the pages, who is to be notified and whether the snapshot is worth a push.
 
 export const POLL_MS = 10_000;
+const MINUTE = 60_000;
 
 // One session as the page gets it. `id` is a hash of the key: the id the source gave never leaves the memory.
 export interface Row {
@@ -15,6 +17,12 @@ export interface Row {
   reason?: WaitReason;
   startedAt?: number;
   since?: number; // only for a waiting row: when the server saw it wait (at the first poll: when the session started)
+  // Card N6a (D6): numbers and a flag from the transcripts, never the time of an edit, a name of a tool or a text.
+  age?: number; // whole minutes since the start; not for done and failed, whose card shows no minutes
+  tokens?: Tokens; // since the start; no field when the session has no transcript
+  stuck?: true; // the label "spending, no edits"
+  quiet?: number; // with `stuck`: whole minutes without an edit
+  spent?: Tokens; // with `stuck`: the tokens in those minutes
 }
 
 export interface Snapshot {
@@ -79,7 +87,8 @@ function gate(memory: Memory): { memory: Memory; snapshot: Snapshot; publish: bo
   return { memory: { ...memory, published: hash }, snapshot, publish: true };
 }
 
-export function step(memory: Memory, result: SourceResult, now: number, notifyOn: boolean): Step {
+// `journals`: the transcripts of the sessions of this answer by their id in the source (card N6a), read before the step.
+export function step(memory: Memory, result: SourceResult, now: number, notifyOn: boolean, journals: ReadonlyMap<string, Journal | undefined> = new Map()): Step {
   if (!result.ok) {
     // A failed poll changes nothing of what is remembered about who waits (B4).
     return { ...gate({ ...memory, source: result.reason }), notify: [] };
@@ -98,6 +107,15 @@ export function step(memory: Memory, result: SourceResult, now: number, notifyOn
       row.since = before ?? (memory.seen ? now : Math.min(s.startedAt ?? now, now));
       waitingSince.set(key, row.since);
       if (before === undefined && memory.seen && notifyOn) notify.push(row);
+    }
+    if (s.startedAt !== undefined && s.state !== 'done' && s.state !== 'failed') row.age = Math.max(0, Math.floor((now - s.startedAt) / MINUTE));
+    const journal = journals.get(s.id);
+    if (journal !== undefined) row.tokens = tokensOf(journal);
+    const label = labelOf(s, journal, now);
+    if (label !== undefined) {
+      row.stuck = true;
+      row.quiet = label.quiet;
+      row.spent = label.spent;
     }
     return row;
   });
@@ -124,6 +142,8 @@ export interface WatchOptions {
   publish: (snapshot: Snapshot) => void;
   // Without it nobody is notified. Resolves to undefined when the notification was sent, to the reason when it was not.
   notify?: (row: Row) => Promise<string | undefined>;
+  // The transcripts of the sessions of an answer, read once per poll (card N6a); without it no row has tokens or the label.
+  journals?: (ids: string[]) => Promise<ReadonlyMap<string, Journal | undefined>>;
   on?: boolean; // the switch at the start (default on): `--no-notify` and CREWLOAD_NOTIFY=0 start it off
   now?: () => number;
   intervalMs?: number;
@@ -149,8 +169,9 @@ export function startWatching(options: WatchOptions): Watch {
     } catch {
       answer = { ok: false, reason: 'stopped' };
     }
+    const journals = answer.ok && options.journals ? await options.journals(answer.sessions.map((s) => s.id)) : undefined;
     if (stopped) return;
-    const moved = step(memory, answer, clock(), notify !== undefined && memory.notifyOff !== true);
+    const moved = step(memory, answer, clock(), notify !== undefined && memory.notifyOff !== true, journals);
     memory = moved.memory;
     if (moved.publish) publish(moved.snapshot);
     if (notify === undefined || moved.notify.length === 0) return;

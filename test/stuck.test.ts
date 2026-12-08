@@ -4,8 +4,20 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { SessionState } from '../src/model.js';
+import type { Session, SessionState } from '../src/model.js';
+import { startWatching, type Snapshot } from '../src/watch.js';
 import { tempDir } from './helpers.js';
+
+// U10 counts the files opened in one poll: a wrapper of createReadStream that only counts, the reading itself is the real one.
+const opened = vi.hoisted(() => ({ count: 0 }));
+vi.mock('node:fs', async (importOriginal) => {
+  const fs = await importOriginal<typeof import('node:fs')>();
+  const createReadStream = ((...args: Parameters<typeof fs.createReadStream>) => {
+    opened.count += 1;
+    return fs.createReadStream(...args);
+  }) as typeof fs.createReadStream;
+  return { ...fs, createReadStream };
+});
 
 type Mod = typeof import('../src/stuck.js');
 let mod: Partial<Mod> = {};
@@ -191,5 +203,26 @@ describe('the label "spending, no edits" (card N6a)', () => {
     expect(empty).toBeDefined();
     expect(api().tokensOf(empty!)).toStrictEqual(ZERO);
     expect(api().labelOf(working(), undefined, NOW)).toBeUndefined();
+  });
+
+  it('U10 one poll reads every file of every session once: 3 sessions with 5 files are 5 openings', async () => {
+    const projects = root({
+      [`P/${S}.jsonl`]: [tokens(MIN)],
+      [`P/${S}/subagents/a.jsonl`]: [tokens(MIN)],
+      [`P/${S}/subagents/b.jsonl`]: [tokens(MIN)],
+      'P/sess-two.jsonl': [tokens(MIN)],
+      'Q/sess-three.jsonl': [tokens(MIN)],
+    });
+    const sessions: Session[] = [S, 'sess-two', 'sess-three', 'sess-none'].map((id) => ({ provider: 'claude-code', id, state: 'working', project: id }));
+    opened.count = 0;
+    let stop = () => {};
+    const snapshot = await new Promise<Snapshot>((resolve) => {
+      const watch = startWatching({ read: async () => ({ ok: true, sessions }), journals: (ids) => api().journalsOf(projects, ids), publish: resolve, intervalMs: 3_600_000 });
+      stop = watch.stop;
+    });
+    stop();
+    expect(opened.count).toBe(5);
+    const tokensOf = Object.fromEntries(snapshot.sessions.map((r) => [r.project, r.tokens]));
+    expect(tokensOf).toStrictEqual({ [S]: { input: 3, output: 6, cacheRead: 0, cacheCreation: 0 }, 'sess-two': { input: 1, output: 2, cacheRead: 0, cacheCreation: 0 }, 'sess-three': { input: 1, output: 2, cacheRead: 0, cacheCreation: 0 }, 'sess-none': undefined });
   });
 });

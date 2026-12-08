@@ -3,11 +3,12 @@ import { readFile } from 'node:fs/promises';
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { connect } from 'node:net';
 import { homedir } from 'node:os';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { sendNotification } from './notify.js';
 import { renderCard, renderPage, renderPanel, renderSource } from './panel.js';
 import { guardWrite, hostAllowed, newToken, NOTIFY_PATH, readJsonBody, type Refusal } from './server/guard.js';
 import { readClaudeSessions } from './sources/claude.js';
+import { journalsOf } from './stuck.js';
 import { STRINGS } from './strings.js';
 import { startWatching, type Snapshot, type Watch } from './watch.js';
 
@@ -225,8 +226,11 @@ export async function serve({ notify, writes = {} }: { notify: boolean; writes?:
   const port = await listenFirstFree(server, FIRST_PORT, LAST_PORT, (p) => askWhoami(p, id));
   if (typeof port !== 'number') return port;
   const clients = new Set<ServerResponse>();
+  // The transcripts of Claude Code (card N6a; CLAUDE_CONFIG_DIR is later, decision Q-1 p.8).
+  const projects = join(homedir(), '.claude', 'projects');
   const watch = startWatching({
     read: readClaudeSessions,
+    journals: (ids) => journalsOf(projects, ids),
     publish: (snapshot) => {
       const text = frame(snapshot);
       for (const client of clients) client.write(text);

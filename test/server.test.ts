@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { STRINGS } from '../src/strings.js';
-import { agentsFixture, binPath, root, startServer, type Server } from './helpers.js';
+import { agentsFixture, binPath, root, startServer, tempDir, type Server } from './helpers.js';
 
 // The local server against the built CLI (card N3, design §4.2). Raw requests are written by hand where
 // `fetch` cannot say what is asked (no Host header, a target in absolute form, a target `new URL` refuses).
@@ -193,11 +193,26 @@ async function frameWhere(url: string, accept: (frame: Frame) => boolean, host?:
 
 describe('the stream of the page', () => {
   let polled: Server;
+  let home: string;
   beforeAll(async () => {
-    polled = await startServer(binPath(), { stub: { fixture: agentsFixture('privacy') } });
+    // Session p-1 (busy) has a transcript: an edit 20 min ago and tokens 1 min ago, so its row carries the label (card N6a, V7).
+    home = tempDir();
+    const now = Date.now();
+    const line = (ago: number, blocks: unknown[]) => JSON.stringify({
+      type: 'assistant', cwd: '/w/SENTINEL-transcript', timestamp: new Date(now - ago).toISOString(), requestId: `r-${ago}`,
+      message: { id: `m-${ago}`, role: 'assistant', usage: { input_tokens: 3, output_tokens: 5, cache_read_input_tokens: 7, cache_creation_input_tokens: 11 }, content: blocks },
+    });
+    const project = join(home, '.claude', 'projects', 'P');
+    mkdirSync(project, { recursive: true });
+    writeFileSync(join(project, 'p-1.jsonl'), [
+      line(20 * 60_000, [{ type: 'tool_use', id: 't-1', name: 'Edit', input: { file_path: '/w/SENTINEL-transcript' } }]),
+      line(60_000, [{ type: 'text', text: 'SENTINEL-transcript' }]),
+    ].map((l) => `${l}\n`).join(''));
+    polled = await startServer(binPath(), { home, stub: { fixture: agentsFixture('privacy') } });
   });
   afterAll(async () => {
     await polled.stop();
+    rmSync(home, { recursive: true, force: true });
   });
 
   it('W5 @path:events-resync: `/events` is an event stream and a new subscriber gets the current snapshot', async () => {
@@ -234,7 +249,20 @@ describe('the stream of the page', () => {
     const { frames } = await frameWhere(polled.url, (f) => f.waiting.length === 1);
     const text = JSON.stringify(frames);
     expect(text).not.toMatch(/sessionId|pid|\/Users\/|\/home\/|SENTINEL/);
-    for (const row of frames.at(-1)!.sessions) expect(Object.keys(row).sort().every((k) => ['id', 'project', 'reason', 'since', 'startedAt', 'state'].includes(k))).toBe(true);
+    // Card N6a (D6): five keys more, each a whole number of at least 0, true, or the four counters; no time of an edit, no text.
+    const added = ['age', 'quiet', 'spent', 'stuck', 'tokens'];
+    const counters = (v: unknown) => typeof v === 'object' && v !== null && Object.keys(v).sort().join() === 'cacheCreation,cacheRead,input,output'
+      && Object.values(v).every((n) => Number.isSafeInteger(n) && (n as number) >= 0);
+    const rows = frames.at(-1)!.sessions;
+    for (const row of rows) {
+      expect(Object.keys(row).every((k) => ['id', 'project', 'reason', 'since', 'startedAt', 'state', ...added].includes(k))).toBe(true);
+      for (const key of added.filter((k) => k in row)) {
+        const value = row[key];
+        expect(value === true || (Number.isSafeInteger(value) && (value as number) >= 0) || counters(value), key).toBe(true);
+      }
+    }
+    const lit = rows.find((row) => row.project === 'leaf-project')!;
+    expect(Object.keys(lit).filter((k) => added.includes(k)).sort()).toEqual(added);
   });
 
   it('V2 the host guard holds on `/events`: a Host that is not this server gets the 403 that says why', async () => {

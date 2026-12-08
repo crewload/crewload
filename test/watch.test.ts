@@ -188,8 +188,54 @@ describe('the rows of the snapshot', () => {
   it('carry the folder, the state and the reason, and no more than the page needs', () => {
     const { steps } = run([ok(session('a', 'waiting', { reason: 'permission', startedAt: T0 - 5_000 }))]);
     const row = steps[0]!.snapshot.waiting[0] as Row;
-    expect(Object.keys(row).sort()).toEqual(['id', 'project', 'reason', 'since', 'startedAt', 'state']);
+    expect(Object.keys(row).sort()).toEqual(['age', 'id', 'project', 'reason', 'since', 'startedAt', 'state']);
     expect(row.id).toMatch(/^[0-9a-f]{16}$/);
+  });
+});
+
+// Card N6a (D6, U13): the minutes since the start and the label are in the row, so the clock alone publishes when they change.
+describe('U13 the minutes and the label of a row (card N6a)', () => {
+  const MIN = 60_000;
+  const counters = { input: 1, output: 2, cacheRead: 3, cacheCreation: 4 };
+
+  it('age: whole minutes since the start, not for done and failed; the same answer a minute later is published, within the minute it is not', () => {
+    const answer = ok(session('a', 'working', { startedAt: T0 - 5 * MIN - 20_000 }), session('d', 'done', { startedAt: T0 - MIN }), session('f', 'failed', { startedAt: T0 - MIN }));
+    const first = step(startMemory(), answer, T0, true);
+    const byProject = (s: Snapshot) => Object.fromEntries(s.sessions.map((r) => [r.project, r]));
+    expect(byProject(first.snapshot).a!.age).toBe(5);
+    expect('age' in byProject(first.snapshot).d!).toBe(false);
+    expect('age' in byProject(first.snapshot).f!).toBe(false);
+    const same = step(first.memory, answer, T0 + 10_000, true);
+    expect(same.publish).toBe(false);
+    const next = step(same.memory, answer, T0 + MIN, true);
+    expect(next.publish).toBe(true);
+    expect(byProject(next.snapshot).a!.age).toBe(6);
+  });
+
+  it('a start in the future is age 0', () => {
+    const { snapshot } = step(startMemory(), ok(session('a', 'working', { startedAt: T0 + MIN })), T0, true);
+    expect(snapshot.sessions[0]!.age).toBe(0);
+  });
+
+  it('tokens only with a journal; stuck, quiet and spent only with the label; the minutes of the label alone publish', () => {
+    // No start: only the minutes since the edit change with the clock.
+    const answer = ok(session('a', 'working'), session('b', 'working'));
+    const journals = new Map([['a', { answers: [{ tokens: counters, time: T0 - 30_000 }], lastEdit: T0 - 12 * MIN - 20_000 }]]);
+    const first = step(startMemory(), answer, T0, true, journals);
+    const [a, b] = first.snapshot.sessions.sort((x, y) => (x.project! < y.project! ? -1 : 1));
+    expect(a).toMatchObject({ stuck: true, quiet: 12, tokens: counters, spent: counters });
+    expect(Object.keys(b!).sort()).toEqual(['id', 'project', 'state']);
+    const same = step(first.memory, answer, T0 + 10_000, true, journals);
+    expect(same.publish).toBe(false);
+    const next = step(same.memory, answer, T0 + MIN, true, journals);
+    expect(next.publish).toBe(true);
+    expect(next.snapshot.sessions.find((r) => r.project === 'a')!.quiet).toBe(13);
+  });
+
+  it('a journal without the label gives tokens and no stuck, quiet or spent', () => {
+    const journals = new Map([['a', { answers: [{ tokens: counters, time: T0 - 30_000 }], lastEdit: T0 - 2 * MIN }]]);
+    const { snapshot } = step(startMemory(), ok(session('a', 'working')), T0, true, journals);
+    expect(Object.keys(snapshot.sessions[0]!).sort()).toEqual(['id', 'project', 'state', 'tokens']);
   });
 });
 
