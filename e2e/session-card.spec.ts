@@ -2,7 +2,7 @@ import { rmSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { STRINGS } from '../src/strings.js';
 import { tempDir } from '../test/helpers.js';
-import { answer, journal, stuckSessions, stuckWeb } from './journals.js';
+import { answer, journal, SENTINEL, stuckSessions, stuckWeb } from './journals.js';
 import { SELECTORS } from './map-contract.js';
 import { agent, startStand, type Stand, type StandOptions } from './server.js';
 
@@ -38,9 +38,9 @@ test.afterEach(async () => {
   expect(seen, 'no error on the page').toEqual([]);
 });
 
-async function open(page: Page, options: StandOptions, folders: number): Promise<Stand> {
+async function open(page: Page, options: StandOptions, folders: number, query = ''): Promise<Stand> {
   stand = await startStand({ ...options, env: { ...NO_NOTIFY, ...options.env } });
-  await page.goto(stand.url);
+  await page.goto(`${stand.url}${query}`);
   await expect(page.locator(`${SELECTORS.wideSvg} ${SELECTORS.hub}`)).toHaveCount(folders, { timeout: POLL });
   return stand;
 }
@@ -230,6 +230,95 @@ test('C1: a click of the mouse on a leaf opens its card: the label with its minu
   await expect(shown(page).locator('.tfu-badge')).toHaveText(STRINGS.stateWord.working);
 });
 
+// The token of the fill of the badge of each tone (packages/kit/styles/base.css:49-52).
+const FILL = { ok: '--ok-soft', warn: '--warn-soft', fail: '--fail-soft', neutral: '--background-tertiary' } as const;
+type Tone = keyof typeof FILL;
+
+// The colour a token gives, read by the browser from the sheet of the kit (the probe of notify-switch.spec.ts:440-449), not a literal of the test;
+// `theme`: in a box that carries the other theme, whose rules the sheet also has (`[data-theme="dark"]`, `[data-theme="light"]`).
+const fill = (page: Page, token: string, theme?: string): Promise<string> =>
+  page.evaluate(([name, other]) => {
+    const box = document.createElement('div');
+    if (other !== null) box.setAttribute('data-theme', other);
+    const probe = document.createElement('div');
+    probe.style.backgroundColor = `var(${name})`;
+    box.appendChild(probe);
+    document.body.appendChild(box);
+    const color = getComputedStyle(probe).backgroundColor;
+    box.remove();
+    return color;
+  }, [token, theme ?? null] as const);
+
+// What the mock N-3 had and F2-A and decision Q-1 struck: no card may say it (word bounds: "Spending" is the label, not "Spend").
+const STRUCK = [/\bbranch\b/i, /\bsub-?agents?\b/i, /\bAsks?\b/, /\bSpend\b/, /Last 3 actions/i, /≈/, /\$/];
+
+// Eight folders, one session each (no fold): every kind of row the card draws. The starts are 20 min 5 s (3 min 5 s for `api`) before T, so the
+// whole minutes hold 55 s; `web` is the stand of L1 and its card is read first (its minutes hold 30 s).
+function everyKind(home: string, t: number): { sessions: Record<string, unknown>[]; cards: { name: string; tone: Tone; word: string; title?: string; started: string; tokens?: [string, string, string] }[] } {
+  stuckWeb(home, t);
+  journal(home, '-work-api', 'e2e-3', [answer({ at: t - MIN, id: 'msg-x', usage: { input: 1_000, output: 700, cacheRead: 4_000 } })]);
+  // A transcript with no answer in it: a line of the person only, so the session has tokens, all zero.
+  journal(home, '-work-log', 'e2e-5', [JSON.stringify({ type: 'user', timestamp: new Date(t - MIN).toISOString(), cwd: `/work/${SENTINEL}`, message: { role: 'user', content: SENTINEL } })]);
+  const at = (session: Record<string, unknown>, ms: number): Record<string, unknown> => ({ ...session, startedAt: t - ms });
+  const long = 20 * MIN + 5_000;
+  const since = `${hhmm(t - long)} · 20 min`;
+  return {
+    sessions: [
+      ...stuckSessions(t).slice(0, 1),
+      at(agent('api', 'busy', 3), 3 * MIN + 5_000),
+      at(agent('ops', 'busy', 4), long),
+      at(agent('log', 'busy', 5), long),
+      at(agent('hold', 'waiting', 6), long),
+      at({ ...agent('bad', 'busy', 7), state: 'failed' }, long),
+      at(agent('nap', 'idle', 8), long),
+      at({ ...agent('fin', 'busy', 9), state: 'done' }, long),
+    ],
+    cards: [
+      { name: 'web', tone: 'fail', word: `${STRINGS.stuckWord} · 14 min`, started: `${hhmm(t - 20.5 * MIN)} · 20 min`, tokens: ['2.3M', '24k', '2.2M'] },
+      { name: 'api', tone: 'ok', word: STRINGS.stateWord.working, started: `${hhmm(t - 3 * MIN - 5_000)} · 3 min`, tokens: ['5k', '700', '4k'] },
+      { name: 'ops', tone: 'ok', word: STRINGS.stateWord.working, started: since },
+      { name: 'log', tone: 'ok', word: STRINGS.stateWord.working, started: since, tokens: ['0', '0', '0'] },
+      { name: 'hold', tone: 'warn', word: STRINGS.stateWord.waiting, title: STRINGS.cardWaitingTitle, started: since },
+      { name: 'bad', tone: 'fail', word: STRINGS.stateWord.failed, title: STRINGS.cardFailedTitle, started: hhmm(t - long) },
+      { name: 'nap', tone: 'neutral', word: STRINGS.stateWord.idle, started: since },
+      { name: 'fin', tone: 'neutral', word: STRINGS.stateWord.done, started: hhmm(t - long) },
+    ],
+  };
+}
+
+for (const [theme, other] of [['light', 'dark'], ['dark', 'light']] as const) {
+  test(`C5 ${theme}: each kind of session has its card: the tone and the fill of the kit, the title, the banner and the rows it knows, nothing struck`, async ({ page }) => {
+    test.setTimeout(60_000);
+    const t = Date.now();
+    home = tempDir();
+    const { sessions, cards } = everyKind(home, t);
+    await open(page, { home, env: ZONE, sessions }, cards.length, `?theme=${theme}`);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    for (const { name, tone, word, title, started, tokens } of cards) {
+      await toLeaf(page, name);
+      const dd = tokens === undefined ? [started] : [started, STRINGS.tokensLine(...tokens)];
+      await page.keyboard.press('Enter');
+      const card = shown(page);
+      await expect(card, `Enter opens the card of ${name}`).toHaveAttribute('aria-label', `${STRINGS.cardAria}${name}`);
+      const badge = card.locator('.tfu-badge');
+      await expect(badge, `the tone of ${name}`).toHaveAttribute('data-tone', tone);
+      expect(await spoken(badge), `the word of ${name}`).toBe(word);
+      const own = await fill(page, FILL[tone]);
+      await expect(badge, `the fill of the badge of ${name} is ${FILL[tone]} of the ${theme} theme`).toHaveCSS('background-color', own);
+      expect(own, `the ${other} theme gives ${FILL[tone]} another colour`).not.toBe(await fill(page, FILL[tone], other));
+      if (title === undefined) await expect(card.locator('h2'), `no title on the card of ${name}`).toHaveCount(0);
+      else await expect(card.locator('h2'), `the title of ${name}`).toHaveText(title);
+      await expect(card.locator('.portal-banner--error'), `the banner only on the label`).toHaveCount(name === 'web' ? 1 : 0);
+      await expect(card.locator('dl.cl-dl dt'), `the rows of ${name}`).toHaveText([STRINGS.cardStarted, STRINGS.cardTokens].slice(0, dd.length));
+      await expect(card.locator('dl.cl-dl dd'), `the start and the tokens of ${name}`).toHaveText(dd);
+      const words = await spoken(card);
+      for (const struck of STRUCK) expect(words, `the card of ${name} does not say ${struck}`).not.toMatch(struck);
+      await page.keyboard.press('Escape');
+      await expect(shown(page)).toHaveCount(0);
+    }
+  });
+}
+
 // Before the first script of the page: the frames of `/events` counted, and a mark on the map the server drew, put when the page opens the stream
 // (a redrawn map loses it); the method of e2e/page-live.spec.ts.
 async function countFrames(page: Page): Promise<void> {
@@ -297,4 +386,145 @@ test('C7: with no new data the minutes of the open card follow the clock, "· 14
     .toBe(`${STRINGS.stuckWord} · 15 min`);
   await expect(shown(page), 'the card stays open').toHaveCount(1);
   await expect(closer(page), 'with the focus on "×"').toBeFocused();
+});
+
+const mapMark = (page: Page): Promise<number | undefined> =>
+  page.evaluate((root) => (document.querySelector(root) as unknown as { __mark?: number } | null)?.__mark, SELECTORS.root);
+
+test('C9: a leaf the map got from a frame opens its card, and so does the button of a row the panel got from a frame', async ({ page }) => {
+  await countFrames(page);
+  const live = await open(page, { sessions: [agent('web', 'busy', 1), agent('qa', 'waiting', 2)] }, 2);
+  expect(await mapMark(page), 'the map the server drew carries the mark').toBe(1);
+  live.setSessions([agent('web', 'busy', 1), agent('api', 'busy', 3), agent('ops', 'waiting', 4)]);
+  await expect(page.locator(`${SELECTORS.wideSvg} ${SELECTORS.hub}`), 'the frame brings the folders api and ops').toHaveCount(3, { timeout: POLL });
+  expect(await mapMark(page), 'the map was redrawn: its leaves are new elements').toBeUndefined();
+  await expect(leafOf(page, 'api'), 'the new leaf opens a card (data-card)').toHaveCount(1);
+  const rows = page.locator('#wf li');
+  await expect(rows, 'the panel has the row of ops in place of qa').toHaveCount(1);
+  await expect(rows.locator('b')).toHaveText('ops');
+  // The hand of PG-9 holds the disc still 30 frames running; the redrawn map may still move, so the hand tries again until it is still.
+  await expect(async () => clickLeaf(page, 'api')).toPass({ timeout: POLL });
+  await expect(shown(page), 'the new leaf opens its card').toHaveAttribute('aria-label', `${STRINGS.cardAria}api`);
+  await expect(shown(page)).toHaveAttribute('data-card-id', (await leafOf(page, 'api').getAttribute('data-card')) ?? '');
+  await closer(page).click();
+  await rows.locator('[data-card]').click();
+  await expect(shown(page), 'the button of the new row opens the card of its session').toHaveAttribute('aria-label', `${STRINGS.cardAria}ops`);
+  await expect(shown(page)).toHaveAttribute('data-card-id', (await leafOf(page, 'ops').getAttribute('data-card')) ?? '');
+});
+
+test('C10: the names of the folders are text in the cards: the label and the line say them as they are, with no element and no script, before and after a frame', async ({ page }) => {
+  // The names of W6 (e2e/waiting-first.spec.ts): a tag, the lines of a frame of the stream, quotes and an entity; `plain` is the control.
+  const hostile = ['<img src=x onerror=window.__x=1>', 'a\n\nevent: x\ndata: 1', 'a"b\'c&amp;', 'plain'];
+  const waiting = hostile.map((name, i) => agent(name, 'waiting', i + 1));
+  const live = await open(page, { sessions: [...waiting, agent('calm', 'busy', 9)] }, 5);
+  // Read exactly: `getAttribute` and `textContent`, not `toHaveText`, which folds the lines of a name into spaces.
+  const cards = (): Promise<{ label: string | null; line: string | null; inside: number; elements: number }[]> =>
+    page.locator(DRAWER).evaluateAll((all) => all.map((card) => {
+      const line = card.querySelector('p.t2.sm');
+      return { label: card.getAttribute('aria-label'), line: line?.textContent ?? null, inside: line?.children.length ?? -1, elements: card.querySelectorAll('*').length };
+    }));
+  // `calm` works at first: its card has no title, so it is left out of the count of elements until it waits too.
+  const check = async (names: string[], when: string, busy?: string): Promise<void> => {
+    const seen = (await cards()).filter((card) => card.label !== `${STRINGS.cardAria}${busy}`);
+    expect(seen.map((card) => card.label).sort(), `${when}: each card is labelled with its name as it is`).toEqual(names.map((name) => `${STRINGS.cardAria}${name}`).sort());
+    expect(seen.map((card) => card.line).sort(), `${when}: the line of each card says the name as it is`).toEqual(names.map((name) => `${name} · ${STRINGS.provider}`).sort());
+    expect(seen.every((card) => card.inside === 0), `${when}: no element in the line of the name`).toBe(true);
+    expect(new Set(seen.map((card) => card.elements)).size, `${when}: every card of a waiting session has as many elements as the card of plain`).toBe(1);
+    await expect(page.locator('img'), `${when}: no image on the page`).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { __x?: number }).__x), `${when}: no script ran`).toBeUndefined();
+  };
+  await check(hostile, 'the page the server drew', 'calm');
+  const buttons = page.locator('#wf li [data-card]');
+  await expect(buttons).toHaveCount(hostile.length);
+  const opened: string[] = [];
+  for (let i = 0; i < hostile.length; i += 1) {
+    await buttons.nth(i).click();
+    opened.push((await shown(page).getAttribute('aria-label')) ?? '');
+    await closer(page).click();
+    await expect(shown(page)).toHaveCount(0);
+  }
+  expect(opened.sort(), 'each button opens the card of its own name').toEqual(hostile.map((name) => `${STRINGS.cardAria}${name}`).sort());
+  // One more session begins to wait: the cards come again in a frame of `/events`.
+  live.setSessions([...waiting, agent('calm', 'waiting', 9)]);
+  await expect(buttons, 'the frame brings the row of calm').toHaveCount(hostile.length + 1, { timeout: POLL });
+  await check([...hostile, 'calm'], 'after a frame');
+});
+
+// A finger on the middle of an element in the screen. The zoom put the leaf above the screen (y -76 at 390 x 844), and `locator.tap()` then waited
+// 30 s on "element is not stable" (08.12). So, while the zoom may still be moving it, the element is scrolled to the middle each time it is out of
+// the screen, and the finger touches once its box stands in the screen two reads running.
+async function touch(page: Page, target: Locator): Promise<void> {
+  let last = '';
+  await expect.poll(async () => {
+    const box = await target.boundingBox();
+    const inside = box !== null && box.y >= 0 && box.y + box.height <= 844;
+    if (!inside) await target.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const now = JSON.stringify(box);
+    const still = inside && now === last;
+    last = now;
+    return still;
+  }, { message: 'the element stands still in the screen', intervals: [150], timeout: 10_000 }).toBe(true);
+  const box = JSON.parse(last) as { x: number; y: number; width: number; height: number };
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+test.describe('on a phone', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('C11: on 390 x 844 the touch of the map opens the card: the folder zooms, the leaf shows its tip, the second touch opens the card, all of it in the screen, and "×" closes it', async ({ page }) => {
+    await open(page, { sessions: [agent('web', 'busy', 1), agent('api', 'busy', 2)] }, 2);
+    const branch = page.locator(`${SELECTORS.compactSvg} g.br[aria-label="Folder web"]`);
+    // On a phone the map stands under the panel, below the first screen: the person scrolls to it first.
+    await branch.scrollIntoViewIfNeeded();
+    // Before the zoom the hub and the leaves of the compact picture take no touch: the finger meets the branch at the place of the hub.
+    const hub = await branch.locator(SELECTORS.hub).boundingBox();
+    if (!hub) throw new Error('the hub of web has no box on the compact picture');
+    await page.touchscreen.tap(hub.x + hub.width / 2, hub.y + hub.height / 2);
+    await expect(page.locator(SELECTORS.zoomOut), 'the touch on the folder zooms onto it').toBeVisible();
+    const leaf = branch.locator(`${SELECTORS.leaf}[data-card]`);
+    await expect(leaf, 'the leaf of web opens a card (data-card)').toHaveCount(1);
+    const key = (await leaf.getAttribute('data-card')) ?? '';
+    // The finger aims at the hit disc of the leaf: the drawing of a working leaf moves, the disc stands still (the aim of `clickLeaf`).
+    const disc = leaf.locator('.lhit');
+    await touch(page, disc);
+    await expect(page.locator(SELECTORS.tip), 'the first touch on the leaf shows its tip').toBeVisible();
+    await expect(shown(page), 'and opens no card').toHaveCount(0);
+    await touch(page, disc);
+    const card = shown(page);
+    await expect(card, 'the second touch on the same leaf opens its card').toHaveAttribute('data-card-id', key);
+    await expect(card).toHaveCSS('position', 'fixed');
+    await expect(card, 'the width of the mock: min(380px, 100vw - 32px)').toHaveCSS('width', '358px');
+    const box = await card.boundingBox();
+    if (!box) throw new Error('the card has no box');
+    expect(box.x, 'the card starts in the screen').toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, 'and ends in it').toBeLessThanOrEqual(390);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(844);
+    const close = await closer(page).boundingBox();
+    if (!close) throw new Error('"×" has no box');
+    expect(close.x >= box.x && close.x + close.width <= box.x + box.width && close.y >= box.y && close.y + close.height <= box.y + box.height, '"×" is inside the card').toBe(true);
+    await closer(page).tap();
+    await expect(shown(page), 'a touch on "×" closes the card').toHaveCount(0);
+  });
+});
+
+test('C13b: the card is open, a frame redraws the map, Esc closes the card and the focus goes to the new leaf with the same key', async ({ page }) => {
+  await countFrames(page);
+  const live = await open(page, { sessions: [agent('web', 'busy', 1), agent('api', 'busy', 2)] }, 2);
+  const key = await toLeaf(page, 'web');
+  await leafOf(page, 'web').evaluate((leaf) => ((leaf as unknown as { __old: number }).__old = 1));
+  await page.keyboard.press('Enter');
+  await expect(closer(page)).toBeFocused();
+  live.setSessions([agent('web', 'busy', 1), agent('api', 'busy', 2), agent('ops', 'busy', 3)]);
+  await expect(page.locator(`${SELECTORS.wideSvg} ${SELECTORS.hub}`), 'the frame brings the folder ops').toHaveCount(3, { timeout: POLL });
+  expect(await mapMark(page), 'the map was redrawn').toBeUndefined();
+  await expect(shown(page), 'the card of web is still open').toHaveAttribute('data-card-id', key);
+  await expect(closer(page), 'with the focus on "×"').toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(shown(page), 'Esc closes the card').toHaveCount(0);
+  expect(await focus(page), 'the focus goes to the leaf of web, which has the same key').toEqual({ card: key, where: 'map' });
+  expect(await page.evaluate(() => {
+    const el = document.activeElement as (Element & { __old?: number }) | null;
+    return { connected: el?.isConnected ?? false, old: el?.__old };
+  }), 'the leaf of the new map, not the one the redraw took away').toEqual({ connected: true, old: undefined });
 });
