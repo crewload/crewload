@@ -1244,6 +1244,7 @@
     "paid": false,
     "touches": [
       "src/session-card.ts",
+      "src/strings.ts",
       "src/panel.ts",
       "e2e/session-card.spec.ts",
       "e2e/journals.ts"

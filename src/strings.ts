@@ -73,7 +73,8 @@ export const STRINGS = {
   stuckWord: 'Spending, no edits',
   opensCard: 'Opens session card.',
   // The session card (N-3, `npm.mjs:120-129`), less what F2-A and decision Q-1 struck (the title of what it does, the branch, the sub-agents, the
-  // question, spend, the last actions). The phrase of the label is variant A of the founder, 02.12: "No file edits for 14 min. It kept working
+  // question, spend, the last actions). The phrase of the label is variant A of the founder, 02.12, with "seen" in its title since 08.12 (N6A-04,
+  // variant A: the rule sees only the edits of the file editing tools): "No file edits seen for 14 min. It kept working
   // and used 1.9M tokens in and 21k out in that time. Check whether it is stuck."; "in" is the whole input of the model (Q-2, 08.12).
   cardAria: 'Session card: ',
   openCard: 'Open session card',
@@ -83,7 +84,7 @@ export const STRINGS = {
   cardStarted: 'Started',
   cardTokens: 'Tokens',
   escCloses: 'Esc closes the card.',
-  stuckTitle: (quiet: string): string => `No file edits for ${quiet}`,
+  stuckTitle: (quiet: string): string => `No file edits seen for ${quiet}`,
   stuckBody: (input: string, output: string): string => `It kept working and used ${input} tokens in and ${output} out in that time. Check whether it is stuck.`,
   tokensLine: (input: string, output: string, cache: string): string => `in ${input} · out ${output} · cache ${cache}`,
   // The card of the map, its line of sums and its legend (the mock of card N3, `sumline()` and `legendNpm()`; F2-A: no spend, no Codex, "idle" in

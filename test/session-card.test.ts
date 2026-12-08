@@ -65,7 +65,7 @@ describe('U12 the card of one session (decisions Q-1 p.1-3 and Q-2 D4)', () => {
     expect(html).toContain('<span class="tfu-badge" data-tone="fail">');
     expect(text(html)).toContain('Spending, no edits · 14 min');
     expect(html).toContain('portal-banner--error');
-    expect(text(html)).toContain('No file edits for 14 min');
+    expect(text(html)).toContain('No file edits seen for 14 min');
     expect(text(html)).toContain('It kept working and used 1.9M tokens in and 21k out in that time. Check whether it is stuck.');
     expect(html).not.toContain('<h2');
     expect(text(html)).toContain('web · Claude Code');
