@@ -117,6 +117,7 @@ test('C4 + C13c @path:session-card-panel: the button of each row of "Waiting for
   await expect(shown(page), 'the card of the button is the card of the leaf of the same session').toHaveAttribute('data-card-id', key ?? '');
   await expect(shown(page).locator('.tfu-badge')).toHaveText(STRINGS.stateWord.waiting);
   await expect(shown(page).locator('h2')).toHaveText(STRINGS.cardWaitingTitle);
+  await expect(shown(page).locator('p.t2.sm'), 'one line of the folder and the program, and no line for why the session waits').toHaveText(`ops · ${STRINGS.provider}`);
   const text = (await shown(page).textContent()) ?? '';
   for (const word of ['synthetic question', 'synthetic name']) expect(text, `the card does not say ${JSON.stringify(word)}`).not.toContain(word);
   await expect(closer(page)).toBeFocused();
