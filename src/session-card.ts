@@ -9,7 +9,7 @@ import type { Row, Snapshot } from './watch.js';
 // the server. Only what the row knows is written (decision Q-1 p.1): the state, the folder, the provider, the start and the tokens; the label adds
 // its minutes and its banner. Every name of a folder goes through `esc`.
 
-// The three rules of the drawer, byte for byte from the accepted mock (`team-radar-mocks-show-v5/build/lib.mjs:357-359`, fileSha256 `10fdcb7c5725b3b4…`):
+// The three rules of the drawer, byte for byte from the accepted mock (fileSha256 `10fdcb7c5725b3b4…`):
 // the own `cl-` rules of the screen N-3, last on the page after the CSS of the map (decision Q-2 D1; not the kit: only this screen draws it).
 export const CARD_CSS = `.cl-drawer{position:fixed;right:16px;top:96px;bottom:16px;z-index:50;width:min(380px,calc(100vw - 32px));overflow:auto;background:var(--background-secondary);border:1px solid var(--border-primary);border-radius:16px;box-shadow:var(--shadow-lift);padding:var(--spacing-xs-plus)}
 .cl-drawer[hidden]{display:none}
@@ -42,7 +42,7 @@ export function clock(ms: number): string {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 }
 
-// "in" is the whole input of the model, "cache" what of it was read from the cache (variant A of the founder, Q-2, 08.12).
+// "in" is the whole input of the model, "cache" what of it was read from the cache (variant A, Q-2).
 const input = (t: Tokens): number => t.input + t.cacheRead + t.cacheCreation;
 
 // `id`: the key of the leaf of this session on the map (`data-card` of the leaf), never the id of the session.

@@ -2,7 +2,7 @@
 +++ b/src/strings.ts
 @@ -44,7 +44,7 @@
    // The card with no session and the card before the first poll ended (the mock `n1-agent-map--empty.html` and `--loading.html`), less the words
-   // the founder struck: Codex and spend (F2-A), "Sessions you sent to the background appear first." (06.12).
+   // that were struck: Codex and spend (F2-A), "Sessions you sent to the background appear first."
    emptyTitle: 'No agents in sight',
 -  emptyLine: 'Start <code>claude</code> in any terminal — Crewload finds them on its own.',
 +  emptyLine: 'Start <code>claude</code> or <code>codex</code> in any terminal — Crewload finds them on its own.',

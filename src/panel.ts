@@ -63,7 +63,7 @@ export function renderPanel(snapshot: Snapshot): string {
 // already shows (each on its own: when the source fails the panel stays the same and the banner comes), and a `<details>` the person opened
 // stays open through the redraw. "Reload" is caught once, on the place that holds it. The stream reconnects by itself; the first frame after
 // it tells the truth.
-// The switch of the sound (card N3c, decision Q-1 of the director): one listener on the panel, in the capture phase, stops the click before the
+// The switch of the sound (card N3c, decision Q-1): one listener on the panel, in the capture phase, stops the click before the
 // switch of the kit (theme.js) flips the button, and does the whole work of the click: the write with the token of the <meta>, and the state
 // only from the body of a 200 (or from a frame), never from the click itself. A frame that replaces the panel while the focus sits on the switch
 // puts the focus on the new switch.
@@ -205,7 +205,7 @@ export function renderSummary(snapshot: Snapshot): string {
 
 const mapOf = (snapshot: Snapshot): ReturnType<typeof renderMap> => renderMap(buildModel(snapshot), { theme: 'light', legend: buildLegend(snapshot) });
 
-// The card of the mock, the whole section with its attributes (decision Q-4 of the director, 07.12): the map with its line of sums and its legend;
+// The card of the mock, the whole section with its attributes (decision Q-4): the map with its line of sums and its legend;
 // the machine with no session (the core and the words of the mock `n1-agent-map--empty.html`); the page before the first poll ended (the breathing
 // core of `--loading.html`, busy). The `style` attributes are the mock's markup byte for byte, no rule of CSS. The banner of the source stands above
 // the card. The key is made from the markup: the page writes it on the place of the card and every frame of `/events` carries it, so the page puts

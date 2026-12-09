@@ -1,4 +1,4 @@
-// The words of the product that a person reads, in one table (card N3, decision of the founder 03.12 and 06.12).
+// The words of the product that a person reads, in one table (card N3).
 // A word changes here and in no other file; the tests of the server and of the notifier check the form (the classes, the
 // arguments), and compare the words with this table.
 import type { SourceReason } from './sources/claude.js';
@@ -29,13 +29,13 @@ export const STRINGS = {
   blockedMac: 'macOS: System Settings → Notifications → your terminal app → Allow notifications.',
   blockedLinux: 'Linux: make sure a notification daemon is running (for example, <code>dunst</code>).',
   blockedCheck: 'Run <code>npx crewload --test-notification</code> to check.',
-  // The header (the mock of card N3, `header()`): the line before the printed address, the quiet line and the tip it points at. The tip is variant A
-  // of the founder, 08.12 (card N6a, Q-1 p.6), byte for byte: it names the session logs the label reads and the only things read from them.
+  // The header (the mock of card N3, `header()`): the line before the printed address, the quiet line and the tip it points at. The tip is fixed
+  // byte for byte: it names the session logs the label reads and the only things read from them.
   headerWhere: 'this machine',
   headerQuiet: 'Local only · sends nothing · no telemetry',
   headerTip: 'Crewload listens only on 127.0.0.1. It reads <code>claude agents --json</code> and, from Claude Code’s session logs in <code>~/.claude/projects</code>, takes only token counts and the times of file edits — never the conversation. Crewload itself sends nothing over the network; there is no account and no telemetry.',
-  // The banner of a source that failed (decision F1-A of the founder, `Q-1-decision.md`; `stopped`: the card, "Решения founder", 06.12): the title of
-  // the mock, one description for each reason. The words are the founder's, byte for byte; `Report this` follows the description of `bad-output` as a link.
+  // The banner of a source that failed (decision F1-A): the title of the mock, one description for each reason (`stopped` has its own words).
+  // The words are fixed, byte for byte; `Report this` follows the description of `bad-output` as a link.
   sourceTitle: '<code>claude agents</code> didn’t answer',
   sourceBody: {
     'not-found': 'Crewload can’t find the <code>claude</code> command on this machine. Install Claude Code or add it to your PATH, then reload.',
@@ -47,11 +47,11 @@ export const STRINGS = {
   reportThis: 'Report this',
   reload: 'Reload',
   // The map (the mock of card N3, N-1). The tiers are not drawn: a tier label is data the module asks for and never prints. The words of the
-  // states are for the tip and the reading aloud of a leaf; `Idle` and `Unknown` are not in the mock (it draws no such session), see HANDOFF.
+  // states are for the tip and the reading aloud of a leaf; `Idle` and `Unknown` are not in the mock (it draws no such session).
   machine: 'This machine',
   noSessions: 'no sessions yet',
   // The card with no session and the card before the first poll ended (the mock `n1-agent-map--empty.html` and `--loading.html`), less the words
-  // the founder struck: Codex and spend (F2-A), "Sessions you sent to the background appear first." (06.12).
+  // that were struck: Codex and spend (F2-A), "Sessions you sent to the background appear first."
   emptyTitle: 'No agents in sight',
   emptyLine: 'Start <code>claude</code> in any terminal — Crewload finds them on its own.',
   emptyHow: 'How Crewload finds them',
@@ -72,8 +72,8 @@ export const STRINGS = {
   // every leaf (`npm.mjs:68`), now that a leaf opens the card of its session.
   stuckWord: 'Spending, no edits',
   opensCard: 'Opens session card.',
-  // The session card (N-3, `npm.mjs:120-129`), less what F2-A and decision Q-1 struck (the title of what it does, the branch, the sub-agents, the
-  // question, spend, the last actions). The phrase of the label is variant A of the founder, 02.12, with "seen" in its title since 08.12 (N6A-04,
+  // The session card (N-3 of the mock), less what F2-A and decision Q-1 struck (the title of what it does, the branch, the sub-agents, the
+  // question, spend, the last actions). The phrase of the label is variant A, with "seen" in its title (N6A-04,
   // variant A: the rule sees only the edits of the file editing tools): "No file edits seen for 14 min. It kept working
   // and used 1.9M tokens in and 21k out in that time. Check whether it is stuck."; "in" is the whole input of the model (Q-2, 08.12).
   cardAria: 'Session card: ',
@@ -89,7 +89,7 @@ export const STRINGS = {
   tokensLine: (input: string, output: string, cache: string): string => `in ${input} · out ${output} · cache ${cache}`,
   // The card of the map, its line of sums and its legend (the mock of card N3, `sumline()` and `legendNpm()`; F2-A: no spend, no Codex, "idle" in
   // the legend). The words of the states in both are `stateWord` in lower case; the steps after `legendThreads` are the module's, from its bins.
-  // `foldNote` is the sentence of the state `many` the founder kept (06.12, "three phrases"); the number in it is the fold of `view.ts`.
+  // `foldNote` is the sentence of the state `many` the mock kept ("three phrases"); the number in it is the fold of `view.ts`.
   mapAria: 'Agent map',
   summaryAria: 'Summary',
   legendAria: 'Legend',

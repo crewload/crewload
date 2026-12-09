@@ -12,7 +12,7 @@ import type { Row, Snapshot } from './watch.js';
 export const NODE_STATE: Record<SessionState, NodeState> = { working: 'working', waiting: 'waiting', idle: 'idle', done: 'done', failed: 'failed', unknown: 'idle' };
 
 // The label "spending, no edits" (card N6a) is a flag on a working row, not a state of a session (the CLI does not change): the page draws it as
-// one more kind, the module's `burning`, with its own word (decision Q-2 D4 of the director). A stuck row stays `working` for `active` and `going`.
+// one more kind, the module's `burning`, with its own word (decision Q-2 D4). A stuck row stays `working` for `active` and `going`.
 export type Kind = SessionState | 'stuck';
 export const kindOf = (row: Row): Kind => (row.stuck ? 'stuck' : row.state);
 export const KIND_STATE: Record<Kind, NodeState> = { ...NODE_STATE, stuck: 'burning' };

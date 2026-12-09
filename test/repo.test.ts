@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -377,6 +377,29 @@ describe('public hygiene (S18)', () => {
       if (!existsSync(path)) continue;
       expect(hits(scrub(readFileSync(path, 'utf8')), forbidden), file).toEqual([]);
     }
+  });
+  // P-1 (code review, round 1): the comments of src/ went into dist/ with the code, and the package is frozen when it is published. The words of the
+  // workspace (who decided, which hand-over file) and Cyrillic stay out of the sources, and no comment of src/ is built into dist/.
+  // `dist/kit` and `dist/map` are the byte copies of the module builds (scripts/copy-modules.mjs): they are looked at for the words, not for comments.
+  const workspace = [/\bfounder\b/i, /\bdirector\b/i, /\bhandoff\b/i, /team-radar/i, /[\u0400-\u04FF]/];
+  const found = (text: string): string[] => workspace.filter((re) => re.test(text)).map((re) => String(re));
+  const filesUnder = (dir: string, ext: string): string[] => readdirSync(join(root, dir), { recursive: true }).map(String).filter((f) => f.endsWith(ext)).sort().map((f) => join(dir, f));
+  const commentLines = (text: string): string[] => text.split('\n').slice(1).filter((line) => /^\s*(\/\/|\/\*|\*)/.test(line));
+  it('the finder sees each word of the workspace and Cyrillic, and a comment line (positive control)', () => {
+    for (const text of ['the Founder said', 'a director', 'see HANDOFF', 'team-radar-mocks', 'Решения']) expect(found(text), text).toHaveLength(1);
+    expect(found('a directory of folders'), 'a word that only starts like one').toEqual([]);
+    expect(commentLines('#!/usr/bin/env node\n// a comment\n  /* two */\ncode();')).toEqual(['// a comment', '  /* two */']);
+  });
+  it('no source of src/ names a word of the workspace or writes Cyrillic (P-1)', () => {
+    const sources = filesUnder('src', '.ts');
+    expect(sources.length, 'the sources are found').toBeGreaterThan(10);
+    for (const file of sources) expect(found(readText(file)), file).toEqual([]);
+  });
+  it('the built dist/ names no word of the workspace, and no comment of src/ is built into it (P-1)', () => {
+    const built = filesUnder('dist', '.js');
+    expect(built.length, 'the build is there').toBeGreaterThan(10);
+    for (const file of built) expect(found(readText(file)), file).toEqual([]);
+    for (const file of built.filter((f) => !f.startsWith(join('dist', 'kit')) && !f.startsWith(join('dist', 'map')))) expect(commentLines(readText(file)), file).toEqual([]);
   });
   it('the history has no attribution lines and only the project address (an empty history is fine)', () => {
     if (git(['rev-parse', '--verify', '-q', 'HEAD']).status !== 0) return;
