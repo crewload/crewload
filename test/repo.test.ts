@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import config from '../vitest.config.js';
@@ -442,5 +442,29 @@ describe('the tests of the map module are in the run (S8g)', () => {
     expect(list.stderr).not.toContain('No test files found');
     expect(list.status).toBe(0);
     expect(list.stdout).toContain('packages/map/test/');
+  });
+});
+
+// CI-03 (09.12, the first CI run of the repository, check (22) and (24) red): the first step of CI, `npm run check:paths`, lists the Playwright specs, which
+// import src/, which imports `#kit` and `#map` from dist/. A fresh clone has no dist/; the local pre-push stayed green only because dist/ was left over from
+// earlier builds. This copy has the tracked and the not-ignored files and nothing built, and runs the step as a clone does: the step builds first or it is red.
+describe('check:paths on a copy with nothing built (CI-03)', () => {
+  it('is green on the files of this clone with no dist/ anywhere, and leaves dist/ behind it', { timeout: 300_000 }, () => {
+    const copy = tempDir();
+    try {
+      for (const file of git(['ls-files', '-z', '-co', '--exclude-standard']).stdout.split('\0').filter(Boolean)) {
+        if (!existsSync(join(root, file))) continue;
+        mkdirSync(dirname(join(copy, file)), { recursive: true });
+        copyFileSync(join(root, file), join(copy, file));
+      }
+      symlinkSync(join(root, 'node_modules'), join(copy, 'node_modules'));
+      for (const built of ['dist', 'packages/map/dist', 'packages/kit/dist']) expect(existsSync(join(copy, built)), `${built} is in the copy`).toBe(false);
+      const run = spawnSync('npm', ['run', 'check:paths'], { cwd: copy, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+      expect(run.status, `${run.stdout}\n${run.stderr}`).toBe(0);
+      expect(run.stdout).toMatch(/path catalogue: \d+ rows .* 0 problem\(s\)/);
+      expect(existsSync(join(copy, 'dist', 'kit', 'index.js')), 'the step built the module it needs').toBe(true);
+    } finally {
+      rmSync(copy, { recursive: true, force: true });
+    }
   });
 });

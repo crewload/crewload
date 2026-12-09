@@ -20,7 +20,8 @@ if [ "$has_branch_ref" -eq 0 ]; then
   exit 0
 fi
 
-# Path catalogue first: a row without a test is the cheapest failure.
+# Path catalogue first: a row without a test is the cheapest failure. The step builds first (the `precheck:paths` of package.json): the specs it
+# lists import dist/, and a clone has none (CI-03).
 npm run check:paths
 npm run lint
 npm run typecheck
