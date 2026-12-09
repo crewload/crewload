@@ -332,6 +332,17 @@ describe('T1 the schedule', () => {
     watch.stop();
   });
 
+  // The flag of C-1 holds a poll between its read and its answer, not its notification: a notifier that never answers (the program hangs) must not stop the polls.
+  it('C-1: a notifier that does not answer does not hold the polls: the source is read at every interval', async () => {
+    const notify = vi.fn<(row: Row) => Promise<string | undefined>>(() => new Promise(() => {}));
+    const read = vi.fn(async () => ok(session('a', read.mock.calls.length === 1 ? 'working' : 'waiting')));
+    const watch = startWatching({ read, publish: () => {}, notify });
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(notify, 'the session is notified once').toHaveBeenCalledTimes(1);
+    expect(read, 'a poll at 0, 10, 20, 30 and 40 s').toHaveBeenCalledTimes(5);
+    watch.stop();
+  });
+
   it('a transition calls the notifier once, and a failure it reports is published as the notification error', async () => {
     const notify = vi.fn((row: Row) => Promise.resolve<string | undefined>(row.project === 'a' ? 'blocked by the system' : undefined));
     const { published, watch } = make([ok(session('a', 'working')), ok(session('a', 'waiting')), ok(session('a', 'waiting'))], notify);
