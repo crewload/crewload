@@ -1,8 +1,8 @@
 diff --git a/src/server.ts b/src/server.ts
-index 7b6fcc8..d206a10 100644
+index 9cab17a..5a0dd82 100644
 --- a/src/server.ts
 +++ b/src/server.ts
-@@ -211,7 +211,13 @@ export async function serve({ notify, writes = {} }: { notify: boolean; writes?:
+@@ -226,7 +226,13 @@ export async function serve({ notify, writes = {} }: { notify: boolean; writes?:
    const server = createServer();
    const id = instanceId();
    const port = await listenFirstFree(server, FIRST_PORT, LAST_PORT, (p) => askWhoami(p, id));
@@ -15,5 +15,5 @@ index 7b6fcc8..d206a10 100644
 +    return port;
 +  }
    const clients = new Set<ServerResponse>();
-   const watch = startWatching({
-     read: readClaudeSessions,
+   // The transcripts of Claude Code (card N6a; CLAUDE_CONFIG_DIR is later, decision Q-1 p.8).
+   const projects = join(homedir(), '.claude', 'projects');
