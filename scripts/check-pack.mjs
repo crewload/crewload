@@ -49,7 +49,7 @@ export function violations(packed, pkg) {
   for (const name of INSTALL_SCRIPTS) if (pkg.scripts && name in pkg.scripts) problems.push(`install script in package.json: ${name}`);
   if (pkg.dependencies && Object.keys(pkg.dependencies).length > 0) problems.push('package.json has runtime dependencies');
   if (pkg.engines?.node !== '>=22') problems.push('package.json: engines.node must be >=22');
-  if (pkg.private !== true) problems.push('package.json: private is not true (it stays true until the publish card)');
+  if ('private' in pkg) problems.push('package.json: private is set (npm refuses to publish a private package; the publish card took the key away)');
   return problems;
 }
 

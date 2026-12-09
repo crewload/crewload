@@ -341,9 +341,9 @@ describe('check:pack (S12)', () => {
     const result = node('check-pack.mjs', dir);
     expect(result.status, result.stderr).toBe(1);
   });
-  it('fails on private: false', () => {
+  it('fails on private: true', () => {
     const dir = packTree((pkg) => {
-      pkg.private = false;
+      pkg.private = true;
     });
     const result = node('check-pack.mjs', dir);
     expect(result.status, result.stderr).toBe(1);

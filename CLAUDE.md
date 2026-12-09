@@ -18,7 +18,7 @@ data, shows it on a page served from 127.0.0.1, and sends nothing anywhere.
 - Every user path in `docs/e2e-paths.catalogue.json` has a test whose title carries its `@path:<id>` tag.
 - A bug fix comes with a test that fails on the old code.
 - No skipped tests, no `only`. A failing test is fixed, not silenced.
-- The package stays `private: true` until the publish card says otherwise.
+- `package.json` has no `private` key since the publish card (0.1.0); `npm publish` is done by the owner, never by an agent.
 
 ## Style
 

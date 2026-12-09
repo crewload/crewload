@@ -415,8 +415,9 @@ describe('texts and fields (S19)', () => {
     expect(note.toLowerCase()).toContain('request');
   });
   it('package.json carries the fields the contour reads', () => {
-    const pkg = readPackage() as unknown as { private: boolean; type: string; license: string; engines: unknown; files: string[]; scripts: Record<string, string> };
-    expect(pkg.private).toBe(true);
+    const pkg = readPackage() as unknown as { private?: boolean; type: string; license: string; engines: unknown; files: string[]; scripts: Record<string, string> };
+    // the commit "chore: ready to publish 0.1.0" took the key away: npm refuses to publish a package that has it, and an agent never publishes
+    expect(pkg).not.toHaveProperty('private');
     expect(pkg.type).toBe('module');
     expect(pkg.license).toBe('MIT');
     expect(pkg.engines).toEqual({ node: '>=22' });
