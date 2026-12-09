@@ -222,6 +222,7 @@ test('C1 @path:session-card: a click of the mouse on a leaf opens its card: the 
   const banner = card.locator('.portal-banner--error');
   await expect(banner, 'one banner, the one of the label').toHaveCount(1);
   await expect(banner.locator('.portal-banner__message')).toHaveText(STRINGS.stuckTitle('14 min'));
+  await expect(banner.locator('.portal-banner__message'), 'the words of the founder, 08.12 (variant A, "seen"), letter for letter: STRINGS is not the source of the words it checks').toHaveText('No file edits seen for 14 min');
   await expect(banner.locator('.portal-banner__description'), 'the answers at T - 12:00 and T - 2:00, not the one at T - 16:00 before the edit').toHaveText(STRINGS.stuckBody('1.9M', '21k'));
   await expect(card).toContainText(STRINGS.escCloses);
   await clickLeaf(page, 'api');
