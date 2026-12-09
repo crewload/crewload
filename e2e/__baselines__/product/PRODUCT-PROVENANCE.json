@@ -1,6 +1,6 @@
 {
   "source": "product",
-  "approved": false,
+  "approved": true,
   "playwright": {
     "version": "1.57.0",
     "image": "mcr.microsoft.com/playwright:v1.57.0-noble"

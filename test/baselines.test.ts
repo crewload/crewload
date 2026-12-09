@@ -261,6 +261,13 @@ describe('the baselines of the page of the product (G1)', () => {
     expect(p.shots.map((s) => s.name)).toEqual([...PRODUCT_SHOTS].sort());
     expect(PRODUCT_SHOTS).toHaveLength(6);
   });
+  // The founder looked at the six frames of 0.1.0 and accepted them on 09.12.2026 (after the header "sends nothing"). A shot again writes `approved: false`
+  // (e2e/page-snapshot.spec.ts), and the sha256 test below holds each PNG to the provenance: so a frame that is not the one the founder saw turns this red.
+  it('the six frames are the ones the founder accepted: the mark is a yes (R64)', () => {
+    const p = product();
+    expect(p.approved).toBe(true);
+    expect(p.shots).toHaveLength(6);
+  });
   it('every PNG is the file the provenance names: same sha256, linux only, as wide as the window it was shot in', () => {
     for (const shot of product().shots) {
       expect(shot.file, shot.name).toBe(`${shot.name}-linux.png`);
