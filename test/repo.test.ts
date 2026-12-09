@@ -1,10 +1,10 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import config from '../vitest.config.js';
-import { readPackage, readText, root } from './helpers.js';
+import { isolatedEnv, readPackage, readText, root, tempDir, writeTree } from './helpers.js';
 
 // F5: the repository as a whole: CI equals the local matrix, the right files are tracked and the wrong
 // ones are not, nothing private is in the public history, the texts and fields are filled in.
@@ -136,6 +136,82 @@ describe('ci.yml equals the local matrix (S16)', () => {
     expect(upload).toHaveLength(1);
     expect((upload[0]?.with as { path: string }).path).toBe('test-results/linux');
   });
+  // CL-CI-PARITY: scripts/ci-local.sh reads the steps and the cells of the check job from the workflow (it has no list
+  // of its own). The script is only run here, inside the `it`s: before it exists these two are red, the file collects.
+  const localScript = (args: string[], cwd: string, home: string) => {
+    const result = spawnSync('/bin/bash', [join(root, 'scripts', 'ci-local.sh'), ...args], { cwd, encoding: 'utf8', timeout: 30_000, env: isolatedEnv(home) });
+    return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
+  };
+  it('scripts/ci-local.sh lists the run steps of the check job and the cells of its matrix, as the workflow and the hook have them', () => {
+    const home = tempDir();
+    try {
+      const own = steps.flatMap((s) => (typeof s.run === 'string' ? [s.run] : []));
+      const listed = localScript(['--list', root], root, home);
+      expect(listed.status, listed.stderr).toBe(0);
+      expect(listed.stdout.split('\n').filter(Boolean)).toEqual(own);
+      expect(own[0]).toBe('npm ci');
+      const withoutE2e = (names: string[]) => names.filter((n) => n !== 'test:e2e').sort();
+      const names = npmNames(own.join('\n'));
+      for (const name of CONTRACT.filter((n) => n !== 'test:e2e')) expect(names).toContain(name);
+      expect(withoutE2e([...new Set(names)])).toEqual(withoutE2e([...new Set(npmNames(readText('.husky/pre-push')))]));
+      const cells = localScript(['--cells', root], root, home);
+      expect(cells.status, cells.stderr).toBe(0);
+      expect(cells.stdout.split('\n').filter(Boolean)).toEqual((job.strategy?.matrix.node ?? []).map(String));
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+  it('scripts/ci-local.sh takes the steps and the cells from the workflow it is given, not from a list of its own (planted)', () => {
+    const home = tempDir();
+    const dir = tempDir();
+    try {
+      writeTree(dir, {
+        '.github/workflows/ci.yml': [
+          'name: planted',
+          'on:',
+          '  push:',
+          '    branches: [main]',
+          'jobs:',
+          '  docs:',
+          '    runs-on: ubuntu-latest',
+          '    steps:',
+          '      - run: npm run decoy-first',
+          '  check-docs:',
+          '    runs-on: ubuntu-latest',
+          '    steps:',
+          '      - run: npm run decoy-mask',
+          '  check:',
+          '    runs-on: ubuntu-latest',
+          '    strategy:',
+          '      matrix:',
+          '        node: [22, 24, 26]',
+          '    steps:',
+          '      - uses: actions/checkout@v7',
+          '      - uses: actions/setup-node@v7',
+          '        with:',
+          '          node-version: ${{ matrix.node }}',
+          '      - run: npm ci',
+          '      - run: npm run planted-a',
+          '      - run: npm run lint:planted',
+          '      - run: npm test',
+          '  e2e:',
+          '    runs-on: ubuntu-latest',
+          '    steps:',
+          '      - run: npm run test:e2e',
+          '',
+        ].join('\n'),
+      });
+      const listed = localScript(['--list', dir], dir, home);
+      expect(listed.status, listed.stderr).toBe(0);
+      expect(listed.stdout.split('\n').filter(Boolean)).toEqual(['npm ci', 'npm run planted-a', 'npm run lint:planted', 'npm test']);
+      const cells = localScript(['--cells', dir], dir, home);
+      expect(cells.status, cells.stderr).toBe(0);
+      expect(cells.stdout.split('\n').filter(Boolean)).toEqual(['22', '24', '26']);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
   it('a commented-out step is not counted (the helper reads the YAML text without comment lines)', () => {
     expect(npmNames('# - run: npm run check:pack\n- run: npm run lint\n')).toEqual(['lint']);
   });
@@ -158,6 +234,11 @@ describe('manifest (S17)', () => {
       'scripts/stamp-build.mjs',
       'src/build-info.ts',
       'scripts/e2e-linux.sh',
+      // CL-CI-PARITY: the local matrix of CI (the three scripts and their test).
+      'scripts/ci-local.sh',
+      'scripts/ci-local-cell.sh',
+      'scripts/ci-steps.mjs',
+      'test/ci-local.test.ts',
       'scripts/serve-stand.mjs',
       'playwright.config.ts',
       'e2e/map-stand.spec.ts',
