@@ -162,7 +162,12 @@ export function startWatching(options: WatchOptions): Watch {
   let memory: Memory = options.on === false ? { ...startMemory(), notifyOff: true } : startMemory();
   let stopped = false;
 
-  async function poll(): Promise<void> {
+  // A poll that is still reading is not overtaken (C-1): a later poll would be applied before it, and the older answer, applied last, would put back
+  // what the newer one had changed (a session that waits would be "working" again, and the next poll would notify it a second time). The ticks
+  // that come meanwhile are skipped; the notification of an answer is outside this: a slow notifier does not hold the polls.
+  let reading = false;
+
+  async function look(): Promise<Step | undefined> {
     let answer: SourceResult;
     try {
       answer = await read();
@@ -170,11 +175,23 @@ export function startWatching(options: WatchOptions): Watch {
       answer = { ok: false, reason: 'stopped' };
     }
     const journals = answer.ok && options.journals ? await options.journals(answer.sessions.map((s) => s.id)) : undefined;
-    if (stopped) return;
+    if (stopped) return undefined;
     const moved = step(memory, answer, clock(), notify !== undefined && memory.notifyOff !== true, journals);
     memory = moved.memory;
     if (moved.publish) publish(moved.snapshot);
-    if (notify === undefined || moved.notify.length === 0) return;
+    return moved;
+  }
+
+  async function poll(): Promise<void> {
+    if (reading) return;
+    reading = true;
+    let moved: Step | undefined;
+    try {
+      moved = await look();
+    } finally {
+      reading = false;
+    }
+    if (moved === undefined || notify === undefined || moved.notify.length === 0) return;
     const outcomes = await Promise.all(moved.notify.map((row) => notify(row).catch(() => 'the notification could not be sent')));
     if (stopped) return;
     const done = afterNotify(memory, outcomes.find((text) => text !== undefined));

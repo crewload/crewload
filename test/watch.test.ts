@@ -297,6 +297,41 @@ describe('T1 the schedule', () => {
     expect(read).toHaveBeenCalledTimes(1);
   });
 
+  // C-1 (code review, round 1): a read that takes longer than the interval must not be overtaken by the next ones. The session waits from 20 s on; the
+  // read of 10 s is slow (it comes at 35 s) and holds the answer "working" of its own moment. Applied after the newer ones it would put the session back
+  // to "working" after the sound for its wait, and the next poll would sound again.
+  it('C-1: a poll that is still reading is not overtaken by the ones after it: the session that waits is notified once, not again when the slow read comes', async () => {
+    const t0 = Date.now();
+    const read = vi.fn(async () => {
+      const at = Date.now() - t0;
+      const answer = ok(session('a', at >= 20_000 ? 'waiting' : 'working'));
+      if (at === 10_000) await new Promise((resolve) => setTimeout(resolve, 25_000));
+      return answer;
+    });
+    const notify = vi.fn<(row: Row) => Promise<string | undefined>>(async () => undefined);
+    const watch = startWatching({ read, publish: () => {}, notify });
+    await vi.advanceTimersByTimeAsync(45_000);
+    expect(notify, 'one sound for one wait').toHaveBeenCalledTimes(1);
+    expect(notify.mock.calls[0]![0]!.project).toBe('a');
+    watch.stop();
+  });
+
+  it('C-1: the polls go on after a slow read ends: one more poll comes at the next interval', async () => {
+    let calls = 0;
+    const read = vi.fn(async () => {
+      calls += 1;
+      if (calls === 2) await new Promise((resolve) => setTimeout(resolve, 25_000));
+      return ok(session('a', 'working'));
+    });
+    const watch = startWatching({ read, publish: () => {} });
+    await vi.advanceTimersByTimeAsync(34_999);
+    expect(read, 'at 0 s and at 10 s; the polls of 20 s and 30 s wait for the slow read').toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(read, 'at 40 s the poll runs again').toHaveBeenCalledTimes(3);
+    watch.stop();
+  });
+
   it('a transition calls the notifier once, and a failure it reports is published as the notification error', async () => {
     const notify = vi.fn((row: Row) => Promise.resolve<string | undefined>(row.project === 'a' ? 'blocked by the system' : undefined));
     const { published, watch } = make([ok(session('a', 'working')), ok(session('a', 'waiting')), ok(session('a', 'waiting'))], notify);
