@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { request } from 'node:http';
+import { createServer, type Server, type Socket } from 'node:net';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import * as server from '../src/server.js';
@@ -260,12 +261,15 @@ async function stripped(page: Page): Promise<void> {
     await r.continue({ headers });
   });
   const answered = page.waitForResponse((answer) => answer.url().endsWith(NOTIFY_PATH));
+  const loaded = page.waitForEvent('framenavigated', { predicate: (frame) => frame === page.mainFrame(), timeout: 10_000 });
   await SWITCH(page).click();
   expect((await answered).status(), 'the real guard refused the write without the token').toBe(403);
+  await loaded; // C-3: a refused token means the page is not the one of this server, so it loads again
+  await page.waitForLoadState('load');
   await page.unroute(`**${NOTIFY_PATH}`);
 }
 
-test('NS-5: the switch a frame drew changes only from the answer: held — still on; a 200 — off; a 403 — stays off', async ({ page }) => {
+test('NS-5: the switch a frame drew changes only from the answer: held — still on; a 200 — off; a 403 — the page loads again and shows what the server says (off)', async ({ page }) => {
   const s = await stand({ sessions: [agent('api', 'waiting', 1)] });
   await open(page, s.url);
   const h = await hold(page);
@@ -304,6 +308,81 @@ test('NS-6: the switch the server drew, with the stream broken: the click of the
   await SWITCH(page).click();
   await checked(page, 'true');
   expect(await serverOn(s)).toBe(true);
+});
+
+// The free ports of the range below `port`, held by servers that say nothing (the way e2e/second-instance.spec.ts holds one): a crewload started now
+// finds `port` the first free one, as the restart of a person does on a machine where nothing else of the range is free.
+async function holdBelow(port: number): Promise<Server[]> {
+  const held: Server[] = [];
+  for (let at = server.FIRST_PORT; at < port; at += 1) {
+    const holder = createServer((socket) => {
+      sockets.get(holder)!.add(socket);
+      socket.resume();
+    });
+    sockets.set(holder, new Set());
+    const ours = await new Promise<boolean>((resolve, reject) => {
+      holder.once('error', (error: Error) => ((error as NodeJS.ErrnoException).code === 'EADDRINUSE' ? resolve(false) : reject(error)));
+      holder.listen(at, '127.0.0.1', () => resolve(true));
+    });
+    if (ours) held.push(holder);
+  }
+  return held;
+}
+const sockets = new WeakMap<Server, Set<Socket>>();
+const letGo = (held: Server[]): Promise<unknown> =>
+  Promise.all(
+    held.map(
+      (holder) =>
+        new Promise<void>((resolve) => {
+          for (const socket of sockets.get(holder) ?? []) socket.destroy();
+          holder.close(() => resolve());
+        }),
+    ),
+  );
+
+// C-3 (code review, round 1): a page that outlives its server. The restart is the one a person makes: the process is stopped and the same command runs
+// again, on the same port of the range; the new process has a new token, and the page still open sends the old one, which the guard refuses with 403.
+// The page then loads again from the new process, and the next click is a click of a page with its token. The new process must come up on the port of
+// the old one: if a neighbour's stand takes that port in the moment between, the arrangement is made again (a precondition, not a retry of the assertions).
+test('NS-R @path:notify-switch-restart: Crewload is started again on the same address while its page stays open: the click on the switch loads the page again, and the next click turns the switch', async ({ page }) => {
+  test.setTimeout(180_000);
+  const home = tempDir();
+  dirs.push(home);
+  const options: StandOptions = { home, sessions: [agent('api', 'waiting', 1)] };
+  let again: Stand | undefined;
+  let oldToken = '';
+  for (let attempt = 1; again === undefined; attempt += 1) {
+    const first = await stand(options);
+    await page.goto(first.url);
+    oldToken = await tokenOf(first);
+    const held = await holdBelow(first.port);
+    await first.stop();
+    const next = await stand(options);
+    await letGo(held);
+    if (next.port === first.port) again = next;
+    else {
+      expect(attempt, `no restart came up on the port ${first.port} of the first process in 5 tries (the second: ${next.port})`).toBeLessThan(5);
+      await next.stop();
+    }
+  }
+  expect(await tokenOf(again), 'a new process has a new token').not.toBe(oldToken);
+  expect(await page.locator(`meta[name="${TOKEN_META}"]`).getAttribute('content'), 'the page open is the one of the old process').toBe(oldToken);
+  await checked(page, 'true', 0);
+  let navigations = 0;
+  page.on('framenavigated', (frame) => frame === page.mainFrame() && (navigations += 1));
+  const refused = page.waitForResponse((answer) => answer.url().endsWith(NOTIFY_PATH));
+  const loaded = page.waitForEvent('framenavigated', { predicate: (frame) => frame === page.mainFrame(), timeout: 10_000 });
+  await SWITCH(page).click();
+  expect((await refused).status(), 'the new process refuses the token of the old one').toBe(403);
+  await loaded;
+  await page.waitForLoadState('load');
+  expect(await page.locator(`meta[name="${TOKEN_META}"]`).getAttribute('content'), 'the page loaded again carries the token of the new process').toBe(await tokenOf(again));
+  expect(await serverOn(again), 'the refused click changed nothing').toBe(true);
+  await checked(page, 'true', 0);
+  await SWITCH(page).click();
+  await checked(page, 'false');
+  expect(await serverOn(again), 'the click of the page loaded again reached the new process').toBe(false);
+  expect(navigations, 'one load, for the refusal, and none for the click that worked').toBe(1);
 });
 
 test('NS-K @path:notify-switch-keyboard: Space and Enter switch, one key one write; the focus stays on the switch through the frames, and is not taken from elsewhere', async ({ page }) => {

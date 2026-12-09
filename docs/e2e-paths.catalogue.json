@@ -1180,6 +1180,22 @@
     ]
   },
   {
+    "id": "notify-switch-restart",
+    "path": "Developer starts Crewload again, on the same address, while its page stays open: the next click on the switch «Sound and notification» is refused by the new process (the token of the old launch, 403), the page loads again from the new process with its token and shows what it says, and the next click turns the switch",
+    "input": "pointer",
+    "state": "waiting-some",
+    "tag": "@path:notify-switch-restart",
+    "status": "covered",
+    "paid": false,
+    "touches": [
+      "src/panel.ts",
+      "src/server.ts",
+      "src/server/guard.ts",
+      "e2e/notify-switch.spec.ts",
+      "e2e/server.ts"
+    ]
+  },
+  {
     "id": "stuck-label",
     "path": "Developer holds a session that spends tokens and edits no file for 10 minutes: its leaf gets the sign $ and the tip, the legend and the line of sums say «spending, no edits» (the transcripts are read for counters only, nothing of their text reaches the page)",
     "input": "data",

@@ -66,7 +66,8 @@ export function renderPanel(snapshot: Snapshot): string {
 // The switch of the sound (card N3c, decision Q-1): one listener on the panel, in the capture phase, stops the click before the
 // switch of the kit (theme.js) flips the button, and does the whole work of the click: the write with the token of the <meta>, and the state
 // only from the body of a 200 (or from a frame), never from the click itself. A frame that replaces the panel while the focus sits on the switch
-// puts the focus on the new switch.
+// puts the focus on the new switch. A 403 means the page is not the one this server knows (Crewload was started again while the page stayed
+// open, and the token of the old launch is refused): the page loads again, with the token of this launch, and the next click is a click of that page.
 // The card of the map is put in place only when the frame brings another key than the one it shows (D9): the first frame of a page drawn from
 // the same data leaves the map alone. The new map takes the theme of <html> before it is shown, then the scripts of the map start on it (E8).
 // The session cards (card N6a, decision Q-2 D5, WAI-ARIA APG Dialog and Button): one listener on the document, so a leaf or a button drawn by a
@@ -87,7 +88,10 @@ const SCRIPT = `(() => {
     const on = event.target.closest(SWITCH).getAttribute('aria-checked') !== 'true';
     const token = document.querySelector('meta[name="${TOKEN_META}"]')?.content ?? '';
     fetch('${NOTIFY_PATH}', { method: 'POST', headers: { 'content-type': 'application/json', '${TOKEN_HEADER}': token }, body: JSON.stringify({ on }) })
-      .then((answer) => (answer.status === 200 ? answer.json() : undefined))
+      .then((answer) => {
+        if (answer.status === 403) return void location.reload();
+        return answer.status === 200 ? answer.json() : undefined;
+      })
       .then((body) => {
         const now = wf.querySelector(SWITCH);
         if (now && typeof body?.on === 'boolean') now.setAttribute('aria-checked', String(body.on));
