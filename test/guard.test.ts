@@ -188,6 +188,14 @@ describe('the write guard (card N3b, block A)', () => {
     }
   });
 
+  // S-2 (code review, round 1): the page holds the token of the launch in its <meta>, so no cache keeps it: the browser asks again at every visit.
+  it('U-T1g the HTML answers, which carry the token in the <meta>, are not kept by a cache: cache-control no-store (S-2)', async () => {
+    for (const [method, path] of [['GET', '/'], ['GET', '/waiting'], ['HEAD', '/']] as const) {
+      const { headers } = await send(p, method, path, { Host: `127.0.0.1:${p}` });
+      expect(headers['cache-control'], `${method} ${path}`).toBe('no-store');
+    }
+  });
+
   it('U-G1 a write route answers only POST: any other method is 405 with allow POST', async () => {
     for (const method of ['PUT', 'PATCH', 'DELETE', 'GET', 'HEAD', 'OPTIONS']) {
       const answer = await row({}, method === 'GET' || method === 'HEAD' ? '' : '{"n":1}', method);

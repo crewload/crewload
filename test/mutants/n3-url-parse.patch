@@ -7,5 +7,5 @@
 -    if (!PAGES.has(target)) return answer(response, 404);
 +    if (!PAGES.has(new URL(request.url ?? '/', 'http://127.0.0.1').pathname)) return answer(response, 404);
      // No site may frame the page (D11, OWASP Clickjacking): in a frame it is our own origin with its token.
-     answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff', 'content-security-policy': "frame-ancestors 'none'", 'x-frame-options': 'DENY' }, renderPage(watch.snapshot(), port, token));
+     answer(response, 200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "frame-ancestors 'none'", 'x-frame-options': 'DENY' }, renderPage(watch.snapshot(), port, token));
    };
