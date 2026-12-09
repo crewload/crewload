@@ -15,7 +15,7 @@ Without a command, crewload serves its page on 127.0.0.1, prints the address, an
 notification when an agent waits for you.
 
 Commands:
-  sessions   list the AI coding sessions on this machine (--json: one record per session)
+  sessions   list the Claude Code sessions on this machine (--json: one record per session)
 
 Options:
   --no-notify          serve the page without system notifications (the same: CREWLOAD_NOTIFY=0)

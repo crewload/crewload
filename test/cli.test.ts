@@ -60,6 +60,13 @@ describe('crewload command line', () => {
     });
   }
 
+  // AL-08: the line of the command says what the command lists, in the words of the lawyer (ad-law-review §3): the sessions of Claude Code and nobody else's.
+  it('S3 @path:cli-help: the line of the command `sessions` says it lists the Claude Code sessions on this machine, and does not call them AI coding sessions', () => {
+    const run = runCli(binPath(), ['--help']);
+    expect(run.stdout.split('\n'), describeRun(run)).toContain('  sessions   list the Claude Code sessions on this machine (--json: one record per session)');
+    expect(run.stdout, describeRun(run)).not.toContain('AI coding sessions');
+  });
+
   it('S4 an unknown option exits 2, says so on stderr and prints nothing on stdout', () => {
     const run = runCli(binPath(), ['--bogus']);
     expect(run.status, describeRun(run)).toBe(2);
