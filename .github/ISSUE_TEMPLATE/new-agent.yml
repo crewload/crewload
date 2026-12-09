@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        A new agent is added once at least three separate requests for it are open as issues. Search the open issues first and add your request to the existing one instead of opening a duplicate.
+        We consider adding a new agent once at least three separate requests for it are open as issues. Search the open issues first and add your request to the existing one instead of opening a duplicate.
   - type: input
     id: agent
     attributes:
@@ -18,6 +18,6 @@ body:
     id: location
     attributes:
       label: Where the agent keeps its sessions on disk
-      description: Folder paths only. Do not paste the content of any session.
+      description: Folder paths only, with your home folder written as ~ (for example ~/.claude/projects). Do not paste the content of any session.
     validations:
       required: true

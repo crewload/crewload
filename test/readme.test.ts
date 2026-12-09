@@ -22,6 +22,7 @@ const FORBIDDEN: [string, RegExp][] = [
   ['planning poker', /planning poker/i],
   ['nothing leaves', /nothing leaves/i],
   ['nothing is sent', /nothing is sent/i],
+  ['no request of its own', /no request of its own/i],
   ['the only', /the only/i],
   ['no other', /no other/i],
   ['nobody else', /nobody else/i],
@@ -61,9 +62,15 @@ describe('the texts of the package', () => {
     expect(bannedIn(text)).toEqual([]);
   });
 
-  it('R16 @path:readme-promises: SECURITY.md says how often the address is read, once', () => {
+  // AL-10, the founder 09.12 "Без сроков": SECURITY.md promises no time of reading or of an answer (the old R16 asked for "read at least once a day"),
+  // asks for no public issue, and says which version gets the fixes (GitHub: a security policy names the supported versions and how to report).
+  it('R23 @path:readme-promises: SECURITY.md asks for no public issue, names the supported versions and promises no time', () => {
     const text = readText('SECURITY.md');
-    expect(text.split('This address is read at least once a day.').length - 1).toBe(1);
+    expect(text).toContain('Please do not open a public issue for it.');
+    const body = block(text, 'Supported versions');
+    expect(body, 'no "## Supported versions"').toBeDefined();
+    expect(body!.join('\n').trim()).toBe('Security fixes go to the latest published version only.');
+    expect(text).not.toMatch(/at least once a day|working days|within (a|an|\d)/i);
   });
 
   it('R17 @path:readme-promises: the description and the links of package.json say what the page is, and lead to the repository', () => {
@@ -152,6 +159,11 @@ describe('the README', () => {
     expect(at).toBeLessThan(command === -1 ? Infinity : command);
   });
 
+  // AL-03 (ad-law 09.12): one label for the sentence of the purpose in the README, the privacy text, the DPA and the footer of the site.
+  it('R1b @path:readme-promises: the line of the purpose is the label "Intended purpose of Crewload: " and the sentence of docs/purpose.txt', () => {
+    expect(first.find((one) => one.includes(purpose))).toBe(`Intended purpose of Crewload: ${purpose}`);
+  });
+
   it('R2 @path:readme-promises: the first twelve lines show the picture, say what the program sends and installs, and open with sessions, not money', () => {
     expect(head).toMatch(/!\[[^\]]*sample data[^\]]*\]\([^)]*docs\/map\.png\)/i);
     expect(head).toContain('Crewload itself sends nothing');
@@ -169,6 +181,14 @@ describe('the README', () => {
     expect(head).toContain('127.0.0.1');
   });
 
+  // AL-05: "sample data" is in the alt of the picture, which GitHub and npm do not show; the line under the picture says it where it can be read.
+  it('R2c @path:readme-promises: the line under the picture says that its folders and sessions are made up', () => {
+    const picture = first.findIndex((line) => line.startsWith('!['));
+    expect(picture).toBeGreaterThan(-1);
+    expect(first[picture + 1]).toBe('');
+    expect(first[picture + 2]).toMatch(/^\*Sample data: .*made up\.\*$/);
+  });
+
   const TITLE = 'What Crewload reads, writes and sends';
   const lineOf =(title: string, kind: string): string | undefined => block(README, title)?.find((line) => new RegExp(`^\\s*[-*]\\s+\\*\\*${kind}\\*\\*`, 'i').test(line));
 
@@ -177,6 +197,12 @@ describe('the README', () => {
     expect(body, `no "## ${TITLE}"`).toBeDefined();
     for (const word of ['network', 'shell', 'filesystem']) expect(body!.join('\n'), word).toContain(word);
     expect(lineOf(TITLE, 'network')).toContain('127.0.0.1');
+  });
+
+  // AL-01 (ad-law 09.12): at every start Crewload asks 127.0.0.1:4760-4770 whether a copy of it already runs (`isTaken`, `askWhoami` in src/server.ts); the
+  // network guard of test/net.test.ts (N-S, S7) lets nothing but the loopback pass. "No request of its own" was false; it is a FORBIDDEN phrase now (R12).
+  it('R3b @path:readme-promises: the network line says that Crewload connects only to 127.0.0.1, to find a copy of itself', () => {
+    expect(lineOf(TITLE, 'network')).toContain('connects only to `127.0.0.1`, to find a copy of itself already running');
   });
 
   it('R4 @path:readme-promises: the programs of the shell line are the programs the code starts', () => {
@@ -279,7 +305,7 @@ describe('the README', () => {
     expect(bannedIn(README)).toEqual([]);
   });
 
-  for (const phrase of ['crewload@latest', 'Not affiliated with Anthropic, OpenAI or Atlassian', '--no-notify']) {
+  for (const phrase of ['crewload@latest', 'Crewload is made by Webappski (info@webappski.com)', 'Not affiliated with Anthropic, OpenAI or Atlassian', '--no-notify']) {
     it(`R13 @path:readme-promises: the README says "${phrase}"`, () => {
       expect(README).toContain(phrase);
     });
@@ -302,6 +328,21 @@ describe('the README', () => {
       const file = /^https:\/\/github\.com\/crewload\/crewload\/(?:blob|raw)\/main\/([^#?]+)/.exec(target)?.[1];
       if (file !== undefined) expect(tracked, `${target} names a file that is not tracked`).toContain(file);
     }
+  });
+
+  // AL-04 (ad-law 09.12): the README of a published version is frozen on npm and the picture is not: a link to `main` shows the picture of the NEXT
+  // version on the page of this one. The link names a commit (40 hex digits, the last commit that changed docs/map.png). Where the history is there (a full
+  // clone: the pre-push hook, a working tree) the picture at that commit is the picture of HEAD; a depth-1 clone (actions/checkout, scripts/ci-local-cell.sh)
+  // has no such commit, so there the form is all this test can read and the comparison is done by the gate of the release (`git rev-parse <sha>:docs/map.png`).
+  it('R21 @path:readme-map: the picture of the README is linked to a commit, not to a branch, and that commit holds the picture of HEAD', () => {
+    expect(README).not.toMatch(/\/raw\/(main|master|HEAD)\//);
+    const sha = new RegExp(`\\]\\(${REPO}/raw/([0-9a-f]{40})/docs/map\\.png\\)`).exec(README)?.[1];
+    expect(sha, 'the picture of the README is not linked to a commit of 40 hex digits').toBeDefined();
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+    const shallow = git('rev-parse', '--is-shallow-repository').stdout.trim() === 'true';
+    const present = git('cat-file', '-e', `${sha}^{commit}`).status === 0;
+    if (!shallow) expect(present, `the commit ${sha} of the picture is not in this clone`).toBe(true);
+    if (present) expect(git('rev-parse', `${sha}:docs/map.png`).stdout.trim()).toBe(git('rev-parse', 'HEAD:docs/map.png').stdout.trim());
   });
 });
 

@@ -2,11 +2,13 @@
 
 Crewload shows your Claude Code sessions on a local page and tells you which of them are waiting for you.
 
-![The Crewload map, sample data](https://github.com/crewload/crewload/raw/main/docs/map.png)
+![The Crewload map, sample data](https://github.com/crewload/crewload/raw/bdd85a88901df5146163ed0bf20ef6a642e4182c/docs/map.png)
+
+*Sample data: the folders and sessions in the picture are made up.*
 
 Crewload itself sends nothing over the network, and its page listens on 127.0.0.1 only. It learns which sessions are waiting from Claude Code's own list of sessions, and takes from the session logs only token counts and the times of file edits — never the conversation; what Claude Code itself sends is up to Claude Code. Installs no hooks and does not change your Claude Code settings.
 
-Intended purpose: Not intended for evaluating, ranking or monitoring people, or for decisions on hiring, promotion, dismissal or the allocation of tasks to people.
+Intended purpose of Crewload: Not intended for evaluating, ranking or monitoring people, or for decisions on hiring, promotion, dismissal or the allocation of tasks to people.
 
 ```bash
 npx crewload
@@ -26,7 +28,7 @@ Requires Node.js 22+. Windows: not supported in this version — use WSL. Crewlo
 
 ## What Crewload reads, writes and sends
 
-- **network**: it listens on `127.0.0.1` and makes no request of its own. Crewload answers only on 127.0.0.1 and localhost. Port forwarding through another host name is not supported.
+- **network**: it listens on `127.0.0.1` and connects only to `127.0.0.1`, to find a copy of itself already running. Crewload answers only on 127.0.0.1 and localhost. Port forwarding through another host name is not supported.
 - **shell**: it runs `claude agents --json --all` to list your sessions (Claude Code CLI reference, checked 2026-12-08), and `osascript` on macOS or `notify-send` on Linux to show a system notification.
 - **filesystem**: it reads the journals of your sessions in `~/.claude/projects` and writes no file. It does not follow `CLAUDE_CONFIG_DIR`: a session whose journal lives there is listed, but shows no tokens and no label.
 
@@ -44,4 +46,4 @@ How to report a vulnerability: [SECURITY.md](https://github.com/crewload/crewloa
 
 ## License
 
-MIT. Not affiliated with Anthropic, OpenAI or Atlassian.
+MIT. Crewload is made by Webappski (info@webappski.com). Not affiliated with Anthropic, OpenAI or Atlassian.

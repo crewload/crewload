@@ -1,7 +1,7 @@
 # crewload
 
 A radar of AI coding agents that runs on the developer's own machine. It reads local session
-data, shows it on a page served from 127.0.0.1, and sends nothing anywhere.
+data, shows it on a page served from 127.0.0.1, and itself sends nothing over the network.
 
 ## Commands
 
@@ -12,7 +12,7 @@ data, shows it on a page served from 127.0.0.1, and sends nothing anywhere.
 
 ## Rules
 
-- Nothing leaves the machine: no network call, no telemetry. `test/net-guard.mjs` fails any attempt.
+- Crewload itself sends nothing over the network: it connects only to 127.0.0.1, and has no telemetry. `test/net-guard.mjs` fails any other attempt.
 - No runtime dependencies, no install scripts, no native addons in the package.
 - Never rank people, never vote on estimates, never keep a field about a person.
 - Every user path in `docs/e2e-paths.catalogue.json` has a test whose title carries its `@path:<id>` tag.
