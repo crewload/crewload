@@ -4,7 +4,8 @@ import { mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, w
 import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PRODUCT_BASELINES_DIR, README_MAP_SHOT } from '../e2e/baselines.js';
-import { stuckSessions, stuckWeb } from '../e2e/journals.js';
+import { SENTINEL, stuckSessions, stuckWeb } from '../e2e/journals.js';
+import { agent } from '../e2e/server.js';
 import { RULES } from '../scripts/check-invariants.mjs';
 import { notificationCommand } from '../src/notify.js';
 import { checkRuntime } from '../src/preflight.js';
@@ -162,8 +163,14 @@ describe('the README', () => {
     expect(prose).not.toMatch(/spend|cost|budget|\$/i);
   });
 
+  // PRETEST-2 (two personas of 08.12): the first screen answers "on which address" before the first command. The words are the director's; the
+  // test reads where the address stands, the code that keeps it is R3 (the network line), R9 and `server.listen` (guard.test.ts).
+  it('R2b @path:readme-promises: the first twelve lines name the address the page answers on', () => {
+    expect(head).toContain('127.0.0.1');
+  });
+
   const TITLE = 'What Crewload reads, writes and sends';
-  const lineOf = (title: string, kind: string): string | undefined => block(README, title)?.find((line) => new RegExp(`^\\s*[-*]\\s+\\*\\*${kind}\\*\\*`, 'i').test(line));
+  const lineOf =(title: string, kind: string): string | undefined => block(README, title)?.find((line) => new RegExp(`^\\s*[-*]\\s+\\*\\*${kind}\\*\\*`, 'i').test(line));
 
   it('R3 @path:readme-promises: the block names the network, the shell and the filesystem, and the network line says where the page answers', () => {
     const body = block(README, TITLE);
@@ -466,6 +473,63 @@ describe('what the program does to the machine', () => {
       expect(found).toHaveProperty('stuck', true);
     } finally {
       for (const dir of [config, emptyHome, owner]) rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // The README (first screen) says Crewload "learns which sessions are waiting from Claude Code's own list of sessions". The journals of the
+  // same sessions are fresh and busy; the list says the opposite of what they look like: the state follows the list, in both directions.
+  it('R19 @path:readme-promises: a session is waiting when the list of Claude Code says so, whatever its journal looks like', async () => {
+    const home = tempDir();
+    try {
+      const at = Date.now();
+      stuckWeb(home, at); // the journal of `web` (e2e-1): answers 2 and 12 minutes ago; `api` (e2e-2) has none
+      const stateOf = async (list: Record<string, unknown>[]): Promise<Record<string, unknown>> => {
+        const server = await startServer(binPath(), { home, stub: { stdout: JSON.stringify(list) } });
+        try {
+          const frame = await frameWhere(server.url, (one) => one.sessions.length === 2);
+          return Object.fromEntries(frame.sessions.map((row) => [row.project, row.state]));
+        } finally {
+          await server.stop();
+        }
+      };
+      expect(await stateOf([agent('web', 'waiting', 1), agent('api', 'busy', 2)])).toEqual({ web: 'waiting', api: 'working' });
+      expect(await stateOf([agent('web', 'busy', 1), agent('api', 'waiting', 2)])).toEqual({ web: 'working', api: 'waiting' });
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  // The README says Crewload takes from the session logs "only token counts and the times of file edits — never the conversation". Every text, thought,
+  // tool input and folder of the journal of `web` carries SENTINEL; the control is that the journal is read (the row has its tokens and its label).
+  it('R20 @path:readme-promises: nothing of the conversation in a journal reaches the page, the stream or the commands', async () => {
+    const home = tempDir();
+    try {
+      const at = Date.now();
+      stuckWeb(home, at);
+      const sessions = JSON.stringify(stuckSessions(at));
+      const server = await startServer(binPath(), { home, stub: { stdout: sessions } });
+      try {
+        const frame = await frameWhere(server.url, (one) => one.sessions.length === 2);
+        const row = frame.sessions.find((one) => one.project === 'web');
+        expect(row, 'the journal was not read: the check below would say nothing').toHaveProperty('tokens');
+        expect(row).toHaveProperty('stuck', true);
+        const page = await (await fetch(server.url)).text();
+        expect(page.length).toBeGreaterThan(1000);
+        expect(page).not.toContain(SENTINEL);
+        expect(JSON.stringify(frame)).not.toContain(SENTINEL);
+      } finally {
+        await server.stop();
+      }
+      // The commands read no journal at all today (the stand-in of `claude` is the only source of `sessions`), so this holds by construction;
+      // the line is here for the day a command starts to read the logs.
+      for (const args of [['sessions'], ['sessions', '--json']]) {
+        const run = runCli(binPath(), args, { home, stub: { stdout: sessions } });
+        expect(run.status).toBe(0);
+        expect(run.stdout.length).toBeGreaterThan(0);
+        expect(run.stdout + run.stderr).not.toContain(SENTINEL);
+      }
+    } finally {
+      rmSync(home, { recursive: true, force: true });
     }
   });
 });

@@ -1,7 +1,7 @@
 {
   "name": "crewload",
   "version": "0.1.0",
-  "description": "Local page of your Claude Code agents: who is waiting for you. No account, no telemetry.",
+  "description": "See which of your Claude Code agents is waiting for you, on a local page. No account, no telemetry, no hooks.",
   "keywords": [
     "claude code agents",
     "agent radar"

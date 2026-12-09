@@ -4,9 +4,9 @@ Crewload shows your Claude Code sessions on a local page and tells you which of 
 
 ![The Crewload map, sample data](https://github.com/crewload/crewload/raw/main/docs/map.png)
 
-Crewload itself sends nothing over the network; Claude Code, which it reads, works by its own rules. Installs no hooks and does not change your Claude Code settings.
+Crewload itself sends nothing over the network, and its page listens on 127.0.0.1 only. It learns which sessions are waiting from Claude Code's own list of sessions, and takes from the session logs only token counts and the times of file edits — never the conversation; what Claude Code itself sends is up to Claude Code. Installs no hooks and does not change your Claude Code settings.
 
-Not intended for evaluating, ranking or monitoring people, or for decisions on hiring, promotion, dismissal or the allocation of tasks to people.
+Intended purpose: Not intended for evaluating, ranking or monitoring people, or for decisions on hiring, promotion, dismissal or the allocation of tasks to people.
 
 ```bash
 npx crewload
