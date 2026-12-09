@@ -100,7 +100,7 @@ describe('C8 the table of addresses of the server is the list of the package, an
 // one line that says what Crewload does not do. The port is the one the server was bound to, given to the page; the page holds no number of its own.
 const header = (html: string): string => /<header class="header">.*?<\/header>/s.exec(html)?.[0] ?? '';
 
-describe('H the header names the port it is given and says that nothing leaves the machine', () => {
+describe('H the header names the port it is given and says what Crewload itself sends', () => {
   it('H1 prints the port of the argument and no other address with a port, for the first, a middle and the last port of the range', () => {
     expect(STRINGS.headerWhere, 'the table of words holds the line of the header').toBeTypeOf('string');
     for (const port of [4760, 4763, 4770]) {
@@ -127,11 +127,11 @@ describe('H the header names the port it is given and says that nothing leaves t
     const head = header(renderPage(snapshot, 4760));
     expect(head).not.toContain('Spend is an estimate');
     for (const word of ['Codex', '$', 'API prices', 'bill']) expect(head, word).not.toContain(word);
-    expect(STRINGS.headerTip).toContain('Nothing leaves the machine');
-    expect(STRINGS.headerQuiet).toBe('Local only · nothing is sent · no telemetry');
+    expect(STRINGS.headerTip).toContain('Crewload itself sends nothing over the network');
+    expect(STRINGS.headerQuiet).toBe('Local only · sends nothing · no telemetry');
   });
-  it('H4 names the session logs and what is read from them: variant A of the founder, 08.12 (card N6a, Q-1 p.6), byte for byte', () => {
-    expect(STRINGS.headerTip).toBe('Crewload listens only on 127.0.0.1. It reads <code>claude agents --json</code> and, from Claude Code’s session logs in <code>~/.claude/projects</code>, only token counts and the times of file edits — never the conversation. Nothing leaves the machine, there is no account and no telemetry.');
+  it('H4 names the session logs and what is taken from them, and says what Crewload itself sends: variant A of the founder, 09.12 (AL-02; the logs: 08.12, card N6a, Q-1 p.6), byte for byte', () => {
+    expect(STRINGS.headerTip).toBe('Crewload listens only on 127.0.0.1. It reads <code>claude agents --json</code> and, from Claude Code’s session logs in <code>~/.claude/projects</code>, takes only token counts and the times of file edits — never the conversation. Crewload itself sends nothing over the network; there is no account and no telemetry.');
   });
 });
 
@@ -304,7 +304,7 @@ describe('Q4 the card is the section of the mock: the map, the machine with no s
       `<section class="portal-card portal-card--centered" aria-label="Agent map" style="padding:32px 20px">${map.html}<h2 style="margin-top:8px">No agents in sight</h2>`
         + '<p class="t2" style="margin:6px auto 14px;max-width:460px">Start <code>claude</code> in any terminal — Crewload finds them on its own.</p>'
         + `<details class="ai-help__box" style="max-width:560px;margin:0 auto"><summary class="ai-help__summary"><span class="ai-help__heads"><span class="ai-help__title">How Crewload finds them</span></span>${CHEVRON}</summary>`
-        + '<div class="ai-help__body"><ul class="sm" style="padding-left:18px;margin:0"><li>Claude Code: reads <code>claude agents --json</code> every few seconds.</li></ul></div></details></section>',
+        + '<div class="ai-help__body"><ul class="sm" style="padding-left:18px;margin:0"><li>Claude Code: reads <code>claude agents --json</code> every 10 seconds.</li></ul></div></details></section>',
     );
   });
   it('reading: a busy card with the breathing core and the one source being read, no word of an empty machine', () => {

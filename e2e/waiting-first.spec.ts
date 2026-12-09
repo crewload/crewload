@@ -8,7 +8,7 @@ import { agent, startStand, type Stand } from './server.js';
 
 const PANEL = 'section[aria-labelledby="wf-h"]';
 const ROWS = `${PANEL} li`;
-const EMPTY_LINE = 'Nobody is waiting. You’ll hear a chime when an agent asks something.';
+const EMPTY_LINE = 'Nobody is waiting. With Sound and notification on, you’ll hear a chime when an agent asks something.';
 const SLOW = 25_000;
 
 test.setTimeout(120_000);

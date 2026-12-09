@@ -7,5 +7,5 @@
 -  emptyLine: 'Start <code>claude</code> in any terminal — Crewload finds them on its own.',
 +  emptyLine: 'Start <code>claude</code> or <code>codex</code> in any terminal — Crewload finds them on its own.',
    emptyHow: 'How Crewload finds them',
-   emptyHowClaude: 'Claude Code: reads <code>claude agents --json</code> every few seconds.',
+   emptyHowClaude: 'Claude Code: reads <code>claude agents --json</code> every 10 seconds.',
    loadingTitle: 'Reading sessions…',

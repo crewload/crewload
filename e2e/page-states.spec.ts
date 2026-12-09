@@ -15,7 +15,7 @@ const SESSIONS = [agent('worker', 'busy', 1), agent('api', 'waiting', 2)];
 const EMPTY_TITLE = 'No agents in sight';
 const EMPTY_LINE = 'Start claude in any terminal — Crewload finds them on its own.';
 const EMPTY_HOW = 'How Crewload finds them';
-const EMPTY_HOW_LINE = 'Claude Code: reads claude agents --json every few seconds.';
+const EMPTY_HOW_LINE = 'Claude Code: reads claude agents --json every 10 seconds.';
 const LOADING_TITLE = 'Reading sessions…';
 const LOADING_LINE = 'Claude Code — reading claude agents --json';
 

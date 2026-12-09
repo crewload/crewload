@@ -189,6 +189,15 @@ describe('the README', () => {
     expect(first[picture + 2]).toMatch(/^\*Sample data: .*made up\.\*$/);
   });
 
+  // AL-12(b), the lawyer 09.12: the README and the tip of the page said different things about the network (N7-02, N7-16). Both say what Crewload itself does,
+  // in the same words, and neither says it for the program it starts.
+  it('R22 @path:readme-promises: the first twelve lines of the README and the tip of the page both say "Crewload itself sends nothing", and neither says "nothing leaves" or "nothing is sent"', () => {
+    for (const [name, text] of [['the first twelve lines of the README', head], ['STRINGS.headerTip', STRINGS.headerTip]] as const) {
+      expect(text, name).toContain('Crewload itself sends nothing');
+      expect(text, name).not.toMatch(/nothing leaves|nothing is sent/i);
+    }
+  });
+
   const TITLE = 'What Crewload reads, writes and sends';
   const lineOf =(title: string, kind: string): string | undefined => block(README, title)?.find((line) => new RegExp(`^\\s*[-*]\\s+\\*\\*${kind}\\*\\*`, 'i').test(line));
 
@@ -303,6 +312,17 @@ describe('the README', () => {
   }
   it('R12 @path:readme-promises: the README matches no rule of the invariants script and has one line about Codex at most', () => {
     expect(bannedIn(README)).toEqual([]);
+  });
+
+  // AL-02 (the founder 09.12, variant A): the header of the page is read by every user at every start and has the same list of banned phrases as the README.
+  const HEADER = `${STRINGS.headerQuiet}\n${STRINGS.headerTip}`;
+  for (const [name, re] of FORBIDDEN) {
+    it(`R12 @path:readme-promises: the header of the page carries no "${name}"`, () => {
+      expect(re.test(HEADER)).toBe(false);
+    });
+  }
+  it('R12 @path:readme-promises: the header of the page matches no rule of the invariants script and has no line about Codex', () => {
+    expect(bannedIn(HEADER)).toEqual([]);
   });
 
   for (const phrase of ['crewload@latest', 'Crewload is made by Webappski (info@webappski.com)', 'Not affiliated with Anthropic, OpenAI or Atlassian', '--no-notify']) {

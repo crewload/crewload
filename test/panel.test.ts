@@ -16,7 +16,7 @@ describe('the panel (N3)', () => {
     const html = renderPanel(snap([row('a', 'working')]));
     expect(html).toContain('<span class="nav-badge">0</span>');
     expect(html).toContain(`<li>${STRINGS.panelNobody}</li>`);
-    expect(STRINGS.panelNobody).toBe('Nobody is waiting. You’ll hear a chime when an agent asks something.');
+    expect(STRINGS.panelNobody).toBe('Nobody is waiting. With Sound and notification on, you’ll hear a chime when an agent asks something.');
   });
   it('draws one row per waiting session with the name of its folder, and `unknown folder` without one', () => {
     const html = renderPanel(snap([row('api'), row(undefined), row('calm', 'working')]));

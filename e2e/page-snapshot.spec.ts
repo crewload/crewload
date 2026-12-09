@@ -104,7 +104,7 @@ for (const state of PRODUCT_STATES) {
 }
 
 // G1r (card N7, slice B): the picture of the README, `docs/map.png`. The default state, dark, 1440: from the top of the card of the map to the top of its
-// legend, with the panel "Waiting for you" beside it. No header (its port moves, and its line "nothing is sent" is the README's own) and no legend (it
+// legend, with the panel "Waiting for you" beside it. No header (its port moves, and its line "sends nothing" is the README's own) and no legend (it
 // draws the glyph of money). `--shoot-product -g readme-map` writes the baseline; `docs/map.png` is a copy of it (R18 compares them). The shot is not
 // one of PRODUCT_SHOTS and writes no provenance. A map that changes makes this spec red until the picture is shot again and copied.
 test(`G1r @path:readme-map: ${README_MAP_SHOT}: the picture of the README matches its baseline`, async ({ page }) => {

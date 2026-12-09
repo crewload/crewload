@@ -20,7 +20,7 @@ export const STRINGS = {
   // The panel "Waiting for you" (the mock of card N3, F3: the steps are macOS and Linux, no Windows). A value with a tag is the markup
   // of the product itself: no name of a folder and no other data is ever put through this table.
   panelTitle: 'Waiting for you',
-  panelNobody: 'Nobody is waiting. You’ll hear a chime when an agent asks something.',
+  panelNobody: 'Nobody is waiting. With Sound and notification on, you’ll hear a chime when an agent asks something.',
   notifySwitch: 'Sound and notification',
   unknownFolder: 'unknown folder',
   blockedTitle: 'Your system blocked notifications',
@@ -32,8 +32,8 @@ export const STRINGS = {
   // The header (the mock of card N3, `header()`): the line before the printed address, the quiet line and the tip it points at. The tip is variant A
   // of the founder, 08.12 (card N6a, Q-1 p.6), byte for byte: it names the session logs the label reads and the only things read from them.
   headerWhere: 'this machine',
-  headerQuiet: 'Local only · nothing is sent · no telemetry',
-  headerTip: 'Crewload listens only on 127.0.0.1. It reads <code>claude agents --json</code> and, from Claude Code’s session logs in <code>~/.claude/projects</code>, only token counts and the times of file edits — never the conversation. Nothing leaves the machine, there is no account and no telemetry.',
+  headerQuiet: 'Local only · sends nothing · no telemetry',
+  headerTip: 'Crewload listens only on 127.0.0.1. It reads <code>claude agents --json</code> and, from Claude Code’s session logs in <code>~/.claude/projects</code>, takes only token counts and the times of file edits — never the conversation. Crewload itself sends nothing over the network; there is no account and no telemetry.',
   // The banner of a source that failed (decision F1-A of the founder, `Q-1-decision.md`; `stopped`: the card, "Решения founder", 06.12): the title of
   // the mock, one description for each reason. The words are the founder's, byte for byte; `Report this` follows the description of `bad-output` as a link.
   sourceTitle: '<code>claude agents</code> didn’t answer',
@@ -55,7 +55,7 @@ export const STRINGS = {
   emptyTitle: 'No agents in sight',
   emptyLine: 'Start <code>claude</code> in any terminal — Crewload finds them on its own.',
   emptyHow: 'How Crewload finds them',
-  emptyHowClaude: 'Claude Code: reads <code>claude agents --json</code> every few seconds.',
+  emptyHowClaude: 'Claude Code: reads <code>claude agents --json</code> every 10 seconds.',
   loadingTitle: 'Reading sessions…',
   loadingClaude: 'Claude Code — reading <code>claude agents --json</code>',
   tierFolder: 'Work folder',
