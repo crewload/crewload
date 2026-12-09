@@ -134,6 +134,8 @@ export interface Stand {
   calls(): number;
   /** The argument lists the notifier was started with, in order. */
   notifyLog(): string[][];
+  /** The whole environment the notifier was started with, one record per call, in order. */
+  notifyEnv(): Record<string, string>[];
   stdout(): string;
   stderr(): string;
   stop(): Promise<void>;
@@ -190,6 +192,7 @@ export async function startStand(options: StandOptions = {}): Promise<Stand> {
     release: stand.release,
     calls: () => lines(stand.claudeLog).length,
     notifyLog: () => lines(stand.notifyLog).map((l) => JSON.parse(l) as string[]),
+    notifyEnv: () => lines(`${stand.notifyLog}.env`).map((l) => JSON.parse(l) as Record<string, string>),
     stdout: () => stdout,
     stderr: () => stderr,
     stop,

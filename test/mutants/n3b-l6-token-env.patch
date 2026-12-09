@@ -1,0 +1,21 @@
+diff --git a/src/server.ts b/src/server.ts
+index 9cab17a..40ae82b 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -227,6 +227,8 @@ export async function serve({ notify, writes = {} }: { notify: boolean; writes?:
+   const id = instanceId();
+   const port = await listenFirstFree(server, FIRST_PORT, LAST_PORT, (p) => askWhoami(p, id));
+   if (typeof port !== 'number') return port;
++  const token = newToken();
++  process.env.CREWLOAD_TOKEN = token;
+   const clients = new Set<ServerResponse>();
+   // The transcripts of Claude Code (card N6a; CLAUDE_CONFIG_DIR is later, decision Q-1 p.8).
+   const projects = join(homedir(), '.claude', 'projects');
+@@ -241,6 +243,6 @@ export async function serve({ notify, writes = {} }: { notify: boolean; writes?:
+     on: notify,
+   });
+   // Attached in the same turn as the bind resolved: no request can arrive in between.
+-  server.on('request', handler(port, clients, watch, newToken(), { [NOTIFY_PATH]: notifyRoute(watch), ...writes }, id));
++  server.on('request', handler(port, clients, watch, token, { [NOTIFY_PATH]: notifyRoute(watch), ...writes }, id));
+   return { serving: port };
+ }

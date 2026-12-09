@@ -98,6 +98,17 @@ test.describe('the notification of the page', () => {
       expect(argv.slice(dashes + 1).filter((a) => a.includes('api'))).toHaveLength(1);
       expect(argv.join(' ')).not.toContain('SENTINEL');
     });
+    // N3b-1: the launch token is the one lock of the write routes, and the notifier is started with the environment of the server. What it was
+    // given is read whole: the token is in none of its forms (hex, base64, base64url), and the record is the environment of a process (control).
+    const token = /<meta name="crewload-token" content="([0-9a-f]{64})">/.exec(await (await fetch(stands[0]!.url)).text())?.[1];
+    expect(token, 'the page of the stand carries the launch token').toBeDefined();
+    const bytes = Buffer.from(token!, 'hex');
+    const seen = stands[0]!.notifyEnv();
+    expect(seen, 'the notifier recorded its environment, once').toHaveLength(1);
+    expect(seen[0]!.NOTIFY_MODE, 'the record is the environment of the process: what the wrapper exported is in it').toBe('ok');
+    expect(seen[0]!.PATH, 'and so is what the server gave').toBeTruthy();
+    const text = JSON.stringify(seen);
+    expect([token!, bytes.toString('base64'), bytes.toString('base64url')].filter((form) => text.includes(form))).toEqual([]);
   });
 
   test('NT-2 CREWLOAD_NOTIFY=1 does not switch the notification off: one call', async () => {

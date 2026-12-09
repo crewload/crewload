@@ -613,6 +613,8 @@ describe('the launch token leaks nowhere (card N3b, block D)', () => {
 
       const calls = life.stubCalls();
       expect(calls.length, 'the stand-in claude was called').toBeGreaterThan(0);
+      // N3b-1: a call holds the whole environment of the child (keys and values), so a token put into process.env of the server is read here. Control: it is the environment.
+      expect(calls[0]!.environ, 'the call records the environment of the process').toMatchObject({ CREWLOAD_NOTIFY: '0', HOME: home });
       texts['claude calls'] = JSON.stringify(calls);
 
       const end = await life.stop('SIGTERM');

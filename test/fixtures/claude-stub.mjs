@@ -34,6 +34,9 @@ fs.appendFileSync(
       disableNonessential: process.env.CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC ?? null,
       netLog: Boolean(process.env.CREWLOAD_NET_LOG),
     },
+    // The whole environment this process was started with, keys and values (a stand-in: nothing here is a secret). The tests that look for the
+    // launch token read it too, so a token put into the environment of the server (every child inherits it) is found (N3b-1).
+    environ: { ...process.env },
   })}\n`,
 );
 

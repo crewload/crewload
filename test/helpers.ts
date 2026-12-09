@@ -59,6 +59,8 @@ export interface StubCall {
   stdin: string;
   pid: number;
   env: { disableNonessential: string | null; netLog: boolean };
+  /** The whole environment of the stand-in, keys and values (N3b-1). */
+  environ: Record<string, string>;
 }
 
 export interface CliRun {
